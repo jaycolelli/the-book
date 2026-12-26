@@ -1541,3 +1541,82 @@ body.touch-device .interact-prompt {
 .btn-cinema-sound.is-muted .icon-sound-off { display: block; }
 .btn-cinema-sound.is-muted .icon-sound-on { display: none; }
 .btn-cinema-sound.is-muted { color: rgba(236, 226, 204, 0.5); }
+
+
+/* ===== Non-blocking voice caption strip (voiced Eden encounters) ===== */
+.voice-caption {
+  position: fixed;
+  left: 50%;
+  bottom: max(118px, calc(env(safe-area-inset-bottom) + 112px));
+  transform: translate(-50%, 14px);
+  width: min(760px, calc(100vw - 32px));
+  padding: 12px 22px 14px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(14, 11, 7, 0.0) 0%, rgba(14, 11, 7, 0.62) 30%, rgba(14, 11, 7, 0.72) 100%);
+  border-radius: 16px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  z-index: 40;
+}
+.voice-caption.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.voice-speaker {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: #f1d28a;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  margin-bottom: 6px;
+}
+.voice-text {
+  margin: 0;
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(17px, 2.1vw, 22px);
+  line-height: 1.35;
+  color: #fff8e8;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.9);
+}
+.journal-pill {
+  position: fixed;
+  top: max(118px, calc(env(safe-area-inset-top) + 104px));
+  left: 50%;
+  transform: translate(-50%, -8px);
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 195, 122, 0.7);
+  background: rgba(18, 15, 10, 0.78);
+  color: #f1d28a;
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  z-index: 41;
+}
+.journal-pill.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+body.touch-device .voice-caption {
+  bottom: max(150px, calc(env(safe-area-inset-bottom) + 146px));
+  width: min(560px, calc(100vw - 150px));
+}
+@media (max-width: 600px) {
+  .voice-caption {
+    bottom: max(150px, calc(env(safe-area-inset-bottom) + 146px));
+    padding: 10px 14px 12px;
+  }
+  .voice-speaker { font-size: 10.5px; letter-spacing: 0.18em; }
+}
+
+/* Lift the interact prompt above the voice caption while someone is speaking */
+.interact-prompt { transition: bottom 0.45s ease; }
+body.voice-speaking .interact-prompt { bottom: 236px; }
+@media (max-width: 600px) {
+  body.voice-speaking .interact-prompt { bottom: 290px; }
+}

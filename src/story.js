@@ -161,6 +161,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   let activeCharacter = null;
   let beaconsEnabled = true;
   let modalOpen = false;
+  const charJournal = [];
 
   function setModalOpen(open) {
     modalOpen = open;
@@ -177,6 +178,12 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       div.innerHTML = lm.discovered
         ? `<div class="journal-entry-head"><span class="journal-entry-title">${lm.title}</span><span class="journal-entry-ref">${lm.ref}</span></div><div class="journal-entry-verse">${lm.verse}</div>`
         : `<div class="journal-entry-head"><span class="journal-entry-title">Undiscovered Passage</span><span class="journal-entry-ref">Explore Eden</span></div><div class="journal-entry-verse">Continue walking through the garden to unlock this chapter of Scripture.</div>`;
+      journalList.appendChild(div);
+    }
+    for (const cj of charJournal) {
+      const div = document.createElement('div');
+      div.className = 'journal-entry';
+      div.innerHTML = `<div class="journal-entry-head"><span class="journal-entry-title">${cj.title}</span><span class="journal-entry-ref">${cj.ref}</span></div><div class="journal-entry-verse">${cj.verse}</div>`;
       journalList.appendChild(div);
     }
   }
@@ -199,114 +206,144 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     updateJournalUI();
   }
 
-  function showStoryCard(cfg) {
-    storyTag.textContent = cfg.tag;
-    storyTitle.textContent = cfg.title;
-    storyBody.textContent = cfg.body;
-    storyVerse.textContent = cfg.verse;
-    storyRef.textContent = cfg.ref;
-    storyChoices.innerHTML = '';
-    for (const ch of cfg.choices) {
-      const btn = document.createElement('button');
-      btn.className = ch.primary ? 'btn-primary' : 'btn-secondary';
-      btn.textContent = ch.label;
-      btn.onclick = ch.onClick;
-      storyChoices.appendChild(btn);
+  // ===== Spoken encounters (no blocking popups) =====
+  // Every encounter plays a real voice clip that reads the Genesis Scripture
+  // aloud, with nature / animal / water soundscapes mixed underneath, while a
+  // soft non-blocking caption strip at the bottom shows who is speaking.
+  const VOICE_BASE = 'audio/voices/';
+  const LINES = {
+    light: {
+      file: 'wonder_light.mp3', speaker: 'NARRATOR · GENESIS 1:3–4',
+      text: '“And God said, ‘Let there be light,’ and there was light. God saw that the light was good, and He separated the light from the darkness.”',
+    },
+    waters: {
+      file: 'wonder_waters.mp3', speaker: 'NARRATOR · GENESIS 2:10',
+      text: '“A river watering the garden flowed from Eden; from there it was separated into four headwaters.”',
+    },
+    earth: {
+      file: 'wonder_earth.mp3', speaker: 'NARRATOR · GENESIS 1:11–12',
+      text: '“Then God said, ‘Let the land produce vegetation: seed-bearing plants and trees on the land that bear fruit with seed in it.’ … And God saw that it was good.”',
+    },
+    creatures: {
+      file: 'wonder_creatures.mp3', speaker: 'NARRATOR · GENESIS 1:24–25',
+      text: '“And God said, ‘Let the land produce living creatures according to their kinds.’ … And God saw that it was good.”',
+    },
+    tree_of_life: {
+      file: 'tree_of_life.mp3', speaker: 'NARRATOR · GENESIS 2:9',
+      text: '“The Lord God made all kinds of trees grow out of the ground—trees that were pleasing to the eye and good for food. In the middle of the garden were the tree of life and the tree of the knowledge of good and evil.”',
+    },
+    npc_adam: {
+      file: 'npc_adam.mp3', speaker: 'ADAM · GENESIS 2:19–20',
+      text: '“Peace to you, traveler. Now the Lord God had formed out of the ground all the wild animals and all the birds in the sky. He brought them to the man to see what he would name them; and whatever the man called each living creature, that was its name. So the man gave names to all the livestock, the birds in the sky and all the wild animals.”',
+    },
+    npc_adam_after: {
+      file: 'npc_adam_after.mp3', speaker: 'ADAM · GENESIS 3:21',
+      text: '“Even in our sorrow, the Lord did not forsake us. The Lord God made garments of skin for Adam and his wife and clothed them.”',
+    },
+    npc_eve: {
+      file: 'npc_eve.mp3', speaker: 'EVE · GENESIS 2:16–17',
+      text: '“Walk gently through this garden, friend. And the Lord God commanded the man, ‘You are free to eat from any tree in the garden; but you must not eat from the tree of the knowledge of good and evil.’”',
+    },
+    npc_eve_after: {
+      file: 'npc_eve_after.mp3', speaker: 'EVE · GENESIS 3:20',
+      text: '“Yet when the Lord walked in the garden, He spoke a promise of mercy. Adam named his wife Eve, because she would become the mother of all the living.”',
+    },
+    god_presence: {
+      file: 'npc_god.mp3', speaker: 'THE VOICE OF THE LORD · GENESIS 2:15–17',
+      text: '“The Lord God took the man and put him in the Garden of Eden to work it and take care of it. And the Lord God commanded the man, ‘You are free to eat from any tree in the garden; but you must not eat from the tree of the knowledge of good and evil, for when you eat from it you will certainly die.’”',
+    },
+    god_presence_after: {
+      file: 'npc_god_after.mp3', speaker: 'THE VOICE OF THE LORD · GENESIS 3:15',
+      text: '“And I will put enmity between you and the woman, and between your offspring and hers; he will crush your head, and you will strike his heel.”',
+    },
+    serpent_whisper: {
+      file: 'npc_serpent_early.mp3', speaker: 'THE SERPENT · GENESIS 3:1',
+      text: '“Now the serpent was more crafty than any of the wild animals the Lord God had made. He said to the woman, ‘Did God really say, “You must not eat from any tree in the garden”?’”',
+    },
+    climax_serpent: {
+      file: 'climax_serpent.mp3', speaker: 'THE SERPENT · GENESIS 3:4–5',
+      text: '“‘You will not certainly die,’ the serpent said to the woman. ‘For God knows that when you eat from it your eyes will be opened, and you will be like God, knowing good and evil.’”',
+    },
+    climax_fall: {
+      file: 'climax_fall.mp3', speaker: 'NARRATOR · GENESIS 3:6',
+      text: '“When the woman saw that the fruit of the tree was good for food and pleasing to the eye, and also desirable for gaining wisdom, she took some and ate it. She also gave some to her husband, who was with her, and he ate it.”',
+    },
+    climax_god: {
+      file: 'climax_god.mp3', speaker: 'THE VOICE OF THE LORD · GENESIS 3:9, 15',
+      text: '“But the Lord God called to the man, ‘Where are you?’ … ‘And I will put enmity between you and the woman, and between your offspring and hers; he will crush your head, and you will strike his heel.’”',
+    },
+  };
+
+  const captionEl = document.getElementById('voice-caption');
+  const captionSpeakerEl = document.getElementById('voice-speaker');
+  const captionTextEl = document.getElementById('voice-text');
+  const journalPillEl = document.getElementById('journal-pill');
+
+  let captionHideTimer = null;
+  let pillTimer = null;
+  let speakingKey = null;     // encounter currently being spoken
+  let climaxRunning = false;  // Genesis 3 sequence in progress
+  let climaxToken = 0;
+  const greeted = new Set();  // characters/landmarks already auto-voiced
+  const journaledChars = new Set();
+
+  function showCaption(line) {
+    if (!captionEl) return;
+    if (captionHideTimer) { clearTimeout(captionHideTimer); captionHideTimer = null; }
+    captionSpeakerEl.textContent = line.speaker;
+    captionTextEl.textContent = line.text;
+    captionEl.classList.remove('hidden');
+    void captionEl.offsetWidth;
+    captionEl.classList.add('visible');
+    document.body.classList.add('voice-speaking');
+  }
+
+  function hideCaption(delay = 900) {
+    if (!captionEl) return;
+    if (captionHideTimer) clearTimeout(captionHideTimer);
+    captionHideTimer = setTimeout(() => {
+      captionEl.classList.remove('visible');
+      document.body.classList.remove('voice-speaking');
+      captionHideTimer = setTimeout(() => captionEl.classList.add('hidden'), 700);
+    }, delay);
+  }
+
+  function showJournalPill(label = 'Journal Updated') {
+    if (!journalPillEl) return;
+    journalPillEl.textContent = '✦ ' + label;
+    journalPillEl.classList.remove('hidden');
+    void journalPillEl.offsetWidth;
+    journalPillEl.classList.add('visible');
+    if (pillTimer) clearTimeout(pillTimer);
+    pillTimer = setTimeout(() => {
+      journalPillEl.classList.remove('visible');
+      pillTimer = setTimeout(() => journalPillEl.classList.add('hidden'), 600);
+    }, 2600);
+  }
+
+  // Speak a line in-world. onDone(interrupted) runs when the clip ends.
+  function speak(key, onDone) {
+    const line = LINES[key];
+    if (!line) { if (onDone) onDone(false); return; }
+    speakingKey = key;
+    showCaption(line);
+    const url = VOICE_BASE + line.file + '?v=6';
+    if (audio.playVoice) {
+      audio.playVoice(url, (name, interrupted) => {
+        // An interrupted clip was replaced by a newer line, which owns the caption now
+        if (interrupted) return;
+        if (speakingKey === key) speakingKey = null;
+        hideCaption();
+        if (onDone) onDone(interrupted);
+      }, key);
+    } else {
+      setTimeout(() => { speakingKey = null; hideCaption(); if (onDone) onDone(false); }, 10000);
     }
-    storyModal.classList.remove('hidden');
-    setModalOpen(true);
   }
 
-  function closeStoryModal() {
-    storyModal.classList.add('hidden');
-    setModalOpen(false);
-  }
-
-  function triggerFallClimax() {
-    sky.setMood('storm');
-    audio.setMood('storm');
-    showStoryCard({
-      tag: 'GENESIS 3:6–8 · THE FALL',
-      title: 'Shadow Over Eden',
-      body: 'As the forbidden fruit is taken, a sudden chill sweeps across the garden. Golden skies darken with rolling storm clouds, distant thunder rumbles over the mountains, and the harmony of Eden is broken.',
-      verse: '“Then the eyes of both of them were opened, and they realized they were naked... Then the man and his wife heard the sound of the Lord God as he was walking in the garden in the cool of the day, and they hid.”',
-      ref: 'Genesis 3:7–8',
-      choices: [
-        {
-          label: 'Hear the Voice of the Lord',
-          primary: true,
-          onClick: () => {
-            audio.playDivineChord();
-            sky.setMood('redemption');
-            showStoryCard({
-              tag: 'THE VOICE OF GOD · GENESIS 3:9, 15',
-              title: '“Where Are You?”',
-              body: 'Through the rolling clouds, the Lord God calls gently into the shadows: “Where are you?” Even as sorrow falls upon the garden, a golden shaft of grace breaks through the storm with the first promise of a Redeemer.',
-              verse: '“But the Lord God called to the man, ‘Where are you?’ … And I will put enmity between you and the woman, and between your offspring and hers; he will crush your head, and you will strike his heel.”',
-              ref: 'Genesis 3:9, 15',
-              choices: [
-                {
-                  label: 'Look Toward the Breaking Light',
-                  primary: true,
-                  onClick: () => {
-                    audio.setMood('redemption');
-                    const lm = landmarks.find((l) => l.id === 'tree_of_knowledge');
-                    if (lm) lm.discovered = true;
-                    currentStage = 4;
-                    updateQuestHUD();
-                    storyModal.classList.add('hidden');
-                    completeSummary.textContent = `Scripture Journal Unlocked: ${landmarks.filter((l) => l.discovered).length} / ${landmarks.length} Passages`;
-                    completeModal.classList.remove('hidden');
-                  }
-                }
-              ]
-            });
-          }
-        }
-      ]
-    });
-  }
-
-  function interactWith(lm) {
-    if (!lm) return;
-
-    if (lm.id === 'tree_of_knowledge' && currentStage === 3) {
-      showStoryCard({
-        tag: lm.tag,
-        title: lm.title,
-        body: lm.body,
-        verse: lm.verse,
-        ref: lm.ref,
-        choices: [
-          {
-            label: 'Remember God’s Command',
-            primary: false,
-            onClick: () => {
-              showStoryCard({
-                tag: 'GENESIS 3:6 · THE TURNING POINT',
-                title: 'The Temptation Deepens',
-                body: 'You recall God’s clear warning—yet the fruit gleams like ruby in the mist, pleasing to the eye and promising wisdom. In the true chronicle of Genesis, humanity reaches out and takes the fruit, changing history forever.',
-                verse: '“When the woman saw that the fruit of the tree was good for food and pleasing to the eye, and also desirable for gaining wisdom, she took some and ate it. She also gave some to her husband, who was with her, and he ate it.”',
-                ref: 'Genesis 3:6',
-                choices: [
-                  { label: 'Witness the Moment', primary: true, onClick: triggerFallClimax }
-                ]
-              });
-            }
-          },
-          {
-            label: 'Reach for the Fruit',
-            primary: true,
-            onClick: triggerFallClimax
-          }
-        ]
-      });
-      return;
-    }
-
-    audio.playDiscoveryChime();
+  function discoverLandmark(lm) {
+    const wasNew = !lm.discovered;
     lm.discovered = true;
-
     const wondersFound = landmarks.filter((l) => l.stage === 1 && l.discovered).length;
     if (currentStage === 1 && wondersFound === 4) {
       currentStage = 2;
@@ -314,67 +351,87 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       currentStage = 3;
     }
     updateQuestHUD();
+    if (wasNew) showJournalPill('Journal Updated · ' + lm.ref);
+  }
 
-    showStoryCard({
-      tag: lm.tag,
-      title: lm.title,
-      body: lm.body,
-      verse: lm.verse,
-      ref: lm.ref,
-      choices: [
-        {
-          label: 'Continue Journey',
-          primary: true,
-          onClick: closeStoryModal
-        }
-      ]
+  function startClimax() {
+    if (climaxRunning) return;
+    climaxRunning = true;
+    const token = ++climaxToken;
+    const alive = () => token === climaxToken;
+    // The Serpent speaks Genesis 3:4–5 while storm clouds begin to gather
+    sky.setMood('storm');
+    speak('climax_serpent', (interrupted) => {
+      if (!alive() || interrupted) return;
+      // Genesis 3:6 — the narrator tells of the fruit being taken as thunder rolls
+      audio.setMood('storm');
+      speak('climax_fall', (interrupted2) => {
+        if (!alive() || interrupted2) return;
+        // Distant thunder, then the Voice of the Lord: "Where are you?" and the Promise
+        sky.setMood('redemption');
+        audio.playDivineChord();
+        speak('climax_god', (interrupted3) => {
+          if (!alive() || interrupted3) return;
+          audio.setMood('redemption');
+          const lm = landmarks.find((l) => l.id === 'tree_of_knowledge');
+          if (lm && !lm.discovered) {
+            lm.discovered = true;
+            showJournalPill('Journal Updated · ' + lm.ref);
+          }
+          currentStage = 4;
+          updateQuestHUD();
+          climaxRunning = false;
+          setTimeout(() => {
+            if (!alive()) return;
+            completeSummary.textContent = 'Scripture Journal Unlocked: ' + landmarks.filter((l) => l.discovered).length + ' / ' + landmarks.length + ' Passages';
+            completeModal.classList.remove('hidden');
+            setModalOpen(true);
+          }, 1400);
+        });
+      });
     });
   }
 
-  // Wire up Journal & Chapter Complete buttons
-  document.getElementById('btn-journal').addEventListener('click', () => {
-    if (modalOpen && journalModal.classList.contains('hidden')) return;
-    const isHidden = journalModal.classList.contains('hidden');
-    journalModal.classList.toggle('hidden', !isHidden);
-    setModalOpen(isHidden);
-  });
-  document.getElementById('btn-close-journal').addEventListener('click', () => {
-    journalModal.classList.add('hidden');
-    setModalOpen(false);
-  });
-  document.getElementById('btn-explore').addEventListener('click', () => {
-    completeModal.classList.add('hidden');
-    sky.setMood('paradise');
-    audio.setMood('paradise');
-    setModalOpen(false);
-  });
-  document.getElementById('btn-open-journal-end').addEventListener('click', () => {
-    completeModal.classList.add('hidden');
-    journalModal.classList.remove('hidden');
-    setModalOpen(true);
-  });
+  function interactWith(lm) {
+    if (!lm || climaxRunning) return;
+    greeted.add(lm.id);
+    if (lm.id === 'tree_of_knowledge') {
+      if (currentStage === 3) startClimax();
+      return;
+    }
+    audio.playDiscoveryChime();
+    discoverLandmark(lm);
+    speak(lm.id);
+  }
 
-  function interactWithCharacter(ch) {
-    if (!ch || !ch.card) return;
+  function characterLineKey(ch) {
+    const after = currentStage >= 4;
+    if (ch.id === 'npc_adam') return after ? 'npc_adam_after' : 'npc_adam';
+    if (ch.id === 'npc_eve') return after ? 'npc_eve_after' : 'npc_eve';
+    if (ch.id === 'god_presence') return after ? 'god_presence_after' : 'god_presence';
+    if (ch.id === 'serpent_whisper') return 'serpent_whisper';
+    return null;
+  }
+
+  function interactWithCharacter(ch, manual = true) {
+    if (!ch || climaxRunning) return;
+    const key = characterLineKey(ch);
+    if (!key) return;
+    greeted.add(ch.id + (currentStage >= 4 ? ':after' : ''));
+    if (speakingKey === key && !manual) return;
     if (ch.kind === 'divine') {
       audio.playDivineChord();
     } else if (ch.kind === 'character') {
       audio.playDiscoveryChime();
     }
-    showStoryCard({
-      tag: ch.card.tag,
-      title: ch.card.title,
-      body: ch.card.body,
-      verse: ch.card.verse,
-      ref: ch.card.ref,
-      choices: [
-        {
-          label: 'Continue Journey',
-          primary: true,
-          onClick: closeStoryModal,
-        },
-      ],
-    });
+    // Quietly save the character's Scripture to the Journal
+    if (ch.card && !journaledChars.has(key)) {
+      journaledChars.add(key);
+      charJournal.push({ key, title: ch.card.title, tag: ch.card.tag, verse: ch.card.verse, ref: ch.card.ref });
+      updateJournalUI();
+      showJournalPill('Journal Updated · ' + ch.card.ref);
+    }
+    speak(key);
   }
 
   function triggerInteract() {
@@ -424,6 +481,9 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       }
     },
     triggerInteract,
+    getSpeakingKey() { return speakingKey; },
+    isClimaxRunning() { return climaxRunning; },
+    getLandmarks() { return landmarks.map((l) => ({ id: l.id, x: l.pos.x, z: l.pos.z, discovered: l.discovered, stage: l.stage })); },
     getActivePrompt() {
       if (modalOpen) return null;
       if (activeLandmark) return activeLandmark.prompt;
@@ -461,6 +521,16 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
         }
       }
 
+      // Revisit a discovered landmark: allow pressing E to hear its Scripture again
+      if (!activeLandmark) {
+        let bestD = Infinity;
+        for (const lm of landmarks) {
+          if (!lm.discovered || lm.id === 'tree_of_knowledge') continue;
+          const d = Math.hypot(playerPos.x - lm.pos.x, playerPos.z - lm.pos.z);
+          if (d < 6.2 && d < bestD) { bestD = d; activeLandmark = lm; }
+        }
+      }
+
       // Check living characters (Adam, Eve, God's Presence, Serpent) if no landmark is closer
       if (!activeLandmark && characters) {
         let bestDist = Infinity;
@@ -469,6 +539,19 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
           if (d < ch.radius && d < bestDist) {
             bestDist = d;
             activeCharacter = ch;
+          }
+        }
+      }
+
+      // Auto-voice on arrival (first time only); player keeps full control
+      if (!modalOpen && !climaxRunning) {
+        if (activeLandmark && activeLandmark.id !== 'tree_of_knowledge' && !greeted.has(activeLandmark.id)) {
+          if (!speakingKey) interactWith(activeLandmark);
+        } else if (!activeLandmark && activeCharacter) {
+          const gk = activeCharacter.id + (currentStage >= 4 ? ':after' : '');
+          const d = Math.hypot(playerPos.x - activeCharacter.pos.x, playerPos.z - activeCharacter.pos.z);
+          if (!greeted.has(gk) && d < Math.min(4.6, activeCharacter.radius) && !speakingKey) {
+            interactWithCharacter(activeCharacter, false);
           }
         }
       }

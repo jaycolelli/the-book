@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
   <script type="importmap">
     {
       "imports": {
@@ -242,7 +242,14 @@
     </div>
   </div>
 
-  <!-- Story Beat / Scripture Modal -->
+  <!-- Non-blocking voice caption strip (spoken Scripture in the world) -->
+  <div id="voice-caption" class="voice-caption hidden" aria-live="polite">
+    <div id="voice-speaker" class="voice-speaker"></div>
+    <p id="voice-text" class="voice-text"></p>
+  </div>
+  <div id="journal-pill" class="journal-pill hidden" aria-live="polite">&#10022; Journal Updated</div>
+
+  <!-- Legacy story modal (kept hidden; encounters are now voiced in-world) -->
   <div id="story-modal" class="overlay hidden">
     <div class="story-card">
       <div id="story-tag" class="story-tag">LIVING WONDER</div>
@@ -298,6 +305,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=5"></script>
+  <script type="module" src="src/main.js?v=6"></script>
 </body>
 </html>

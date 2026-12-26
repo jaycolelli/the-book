@@ -469,6 +469,116 @@ export function createAudioEngine() {
     try { day7El.pause(); day7El.currentTime = 0; } catch (e) { /* noop */ }
   }
 
+  // ===== In-world encounter voices (spoken Scripture + soundscape clips) =====
+  // ONE shared <audio> element, primed (played muted, then paused) inside the
+  // first user gesture so later automatic playback is allowed on iPhone Safari.
+  let voiceEl = null;
+  let voicePrimed = false;
+  let voiceToken = 0;
+  let voiceEndCb = null;
+  let voiceFallbackTimer = null;
+  let voicePlaying = false;
+  let voiceCurrent = null;
+  const voiceDurations = {};
+
+  function ensureVoiceEl() {
+    if (voiceEl || typeof Audio === 'undefined') return;
+    voiceEl = new Audio();
+    voiceEl.preload = 'auto';
+    voiceEl.setAttribute('playsinline', '');
+    voiceEl.addEventListener('ended', () => finishVoice(voiceToken));
+    voiceEl.addEventListener('loadedmetadata', () => {
+      if (voiceCurrent && isFinite(voiceEl.duration)) voiceDurations[voiceCurrent] = voiceEl.duration;
+    });
+  }
+
+  function setDucked(on) {
+    if (!masterGain || !ctx) return;
+    const base = muted ? 0 : 0.45;
+    masterGain.gain.setTargetAtTime(on ? base * 0.32 : base, ctx.currentTime, on ? 0.25 : 0.8);
+  }
+
+  function primeVoice() {
+    ensureVoiceEl();
+    if (!voiceEl || voicePrimed) return;
+    voicePrimed = true;
+    try {
+      if (!voiceEl.src) voiceEl.src = 'audio/voices/wonder_light.mp3?v=6';
+      voiceEl.muted = true;
+      const p = voiceEl.play();
+      if (p && p.then) {
+        p.then(() => {
+          if (voicePlaying) return;
+          voiceEl.pause();
+          try { voiceEl.currentTime = 0; } catch (e) { /* noop */ }
+          voiceEl.muted = muted;
+        }).catch(() => { voicePrimed = false; voiceEl.muted = muted; });
+      } else {
+        voiceEl.pause();
+        voiceEl.muted = muted;
+      }
+    } catch (e) { voicePrimed = false; }
+  }
+
+  function finishVoice(token) {
+    if (token !== voiceToken) return;
+    if (voiceFallbackTimer) { clearTimeout(voiceFallbackTimer); voiceFallbackTimer = null; }
+    voicePlaying = false;
+    setDucked(false);
+    const cb = voiceEndCb;
+    voiceEndCb = null;
+    if (cb) cb(voiceCurrent, false);
+  }
+
+  // Play a clip; onEnd(name, interrupted) fires when it finishes (or fails).
+  function playVoice(url, onEnd, name) {
+    ensureVoiceEl();
+    voiceToken += 1;
+    const token = voiceToken;
+    if (voiceFallbackTimer) { clearTimeout(voiceFallbackTimer); voiceFallbackTimer = null; }
+    const prevCb = voiceEndCb;
+    const prevName = voiceCurrent;
+    voiceEndCb = null;
+    if (prevCb && voicePlaying) prevCb(prevName, true);
+    voiceCurrent = name || url;
+    voiceEndCb = onEnd || null;
+    if (!voiceEl) {
+      voicePlaying = true;
+      voiceFallbackTimer = setTimeout(() => finishVoice(token), 12000);
+      return;
+    }
+    try { voiceEl.pause(); } catch (e) { /* noop */ }
+    voiceEl.src = url;
+    try { voiceEl.currentTime = 0; } catch (e) { /* noop */ }
+    voiceEl.muted = muted;
+    voiceEl.volume = 1;
+    voicePlaying = true;
+    setDucked(true);
+    const known = voiceDurations[voiceCurrent];
+    const armFallback = (secs) => {
+      if (voiceFallbackTimer) clearTimeout(voiceFallbackTimer);
+      voiceFallbackTimer = setTimeout(() => finishVoice(token), (secs + 2.5) * 1000);
+    };
+    armFallback(known || 22);
+    const p = voiceEl.play();
+    if (p && p.catch) {
+      p.catch(() => {
+        if (token !== voiceToken) return;
+        const d = voiceEl.duration;
+        armFallback(isFinite(d) && d > 0 ? d : 12);
+      });
+    }
+  }
+
+  function stopVoice() {
+    voiceToken += 1;
+    if (voiceFallbackTimer) { clearTimeout(voiceFallbackTimer); voiceFallbackTimer = null; }
+    voiceEndCb = null;
+    voicePlaying = false;
+    setDucked(false);
+    if (voiceEl) { try { voiceEl.pause(); } catch (e) { /* noop */ } }
+  }
+
   return {
     start() {
       init();
@@ -478,6 +588,10 @@ export function createAudioEngine() {
       muted = !muted;
       if (movieEl) movieEl.muted = muted;
       if (day7El) day7El.muted = muted;
+      if (voiceEl && (voicePrimed || voicePlaying)) voiceEl.muted = muted;
+      if (voicePlaying && masterGain && ctx) {
+        masterGain.gain.setTargetAtTime(muted ? 0 : 0.45 * 0.32, ctx.currentTime, 0.1);
+      }
       if (masterGain && ctx) {
         masterGain.gain.setTargetAtTime(muted ? 0 : 0.45, ctx.currentTime, 0.1);
       }
@@ -493,6 +607,12 @@ export function createAudioEngine() {
     playDivineChord() { playDivineChord(1.0); },
     playCreationDay(dayNum) { playCreationDay(dayNum); },
     startMovieTrack,
+    primeVoice,
+    playVoice,
+    stopVoice,
+    isVoicePlaying() { return voicePlaying; },
+    getVoiceElement() { return voiceEl; },
+    getVoiceCurrent() { return voicePlaying ? voiceCurrent : null; },
     primeDay7Track,
     playDay7Track,
     stopDay7Track,

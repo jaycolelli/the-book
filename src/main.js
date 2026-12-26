@@ -10,11 +10,11 @@ import { buildSkyAndLighting } from './sky.js';
 import { buildVegetation } from './vegetation.js';
 import { buildWildlife } from './wildlife.js';
 import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js';
-import { buildEdenCharacters } from './characters.js';
-import { createAudioEngine } from './audio.js?v=5';
-import { buildStorySystem } from './story.js';
+import { buildEdenCharacters } from './characters.js?v=6';
+import { createAudioEngine } from './audio.js?v=6';
+import { buildStorySystem } from './story.js?v=6';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js?v=5';
+import { createCreationPrologue } from './prologue.js?v=6';
 import { createMobileControls } from './mobile.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -63,6 +63,14 @@ const wildlife = buildWildlife(scene);
 const characters = buildEdenCharacters(scene);
 const player = buildPlayer(scene, camera, canvas);
 const audio = createAudioEngine();
+// Unlock the shared voice element on the very first tap/click/key so encounter
+// narration can start automatically on iPhone Safari later.
+function primeVoicesOnce() {
+  if (audio.primeVoice) audio.primeVoice();
+}
+window.addEventListener('pointerdown', primeVoicesOnce, { capture: true, passive: true });
+window.addEventListener('touchend', primeVoicesOnce, { capture: true, passive: true });
+window.addEventListener('keydown', primeVoicesOnce, { capture: true });
 
 // Game flow: 'title' -> 'prologue' -> 'creator' -> (Day 7 Rest) -> 'playing'
 let phase = 'title';
