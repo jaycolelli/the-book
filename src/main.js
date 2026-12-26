@@ -34,17 +34,25 @@ const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerH
 camera.position.set(22, 18, 42);
 camera.lookAt(0, 8, 0);
 
-// Post-processing: subtle golden bloom on Tree of Life, sun sparkles, God's Presence & Creation motes
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.34, // strength (tasteful, never blown out)
-  0.55, // radius
-  0.82  // threshold
-);
-composer.addPass(bloomPass);
-composer.addPass(new OutputPass());
+// Post-processing: subtle golden bloom (with safe fallback on mobile GPUs)
+let composer = null;
+let bloomPass = null;
+try {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.34, // strength (tasteful, never blown out)
+    0.55, // radius
+    0.82  // threshold
+  );
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+} catch (err) {
+  console.warn('Post-processing fallback to direct WebGL render:', err);
+  composer = null;
+  bloomPass = null;
+}
 
 // Build the Garden of Eden
 const terrainMesh = buildTerrain(scene);
@@ -281,7 +289,7 @@ function animate() {
   }
 
   mobile.update();
-  composer.render();
+  if (composer) { composer.render(); } else { renderer.render(scene, camera); }
 }
 
 animate();
