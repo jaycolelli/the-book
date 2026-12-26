@@ -382,7 +382,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=10';
+    const url = VOICE_BASE + line.file + '?v=11';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
         // An interrupted clip was replaced by a newer line, which owns the caption now
@@ -508,6 +508,41 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   interactPromptEl.addEventListener('click', () => {
     triggerInteract();
   });
+
+  const btnJournal = document.getElementById('btn-journal');
+  if (btnJournal) {
+    btnJournal.addEventListener('click', () => {
+      if (!completeModal.classList.contains('hidden')) return;
+      const isHidden = journalModal.classList.contains('hidden');
+      journalModal.classList.toggle('hidden', !isHidden);
+      setModalOpen(isHidden);
+    });
+  }
+
+  const btnCloseJournal = document.getElementById('btn-close-journal');
+  if (btnCloseJournal) {
+    btnCloseJournal.addEventListener('click', () => {
+      journalModal.classList.add('hidden');
+      setModalOpen(false);
+    });
+  }
+
+  const btnExplore = document.getElementById('btn-explore');
+  if (btnExplore) {
+    btnExplore.addEventListener('click', () => {
+      completeModal.classList.add('hidden');
+      setModalOpen(false);
+    });
+  }
+
+  const btnOpenJournalEnd = document.getElementById('btn-open-journal-end');
+  if (btnOpenJournalEnd) {
+    btnOpenJournalEnd.addEventListener('click', () => {
+      completeModal.classList.add('hidden');
+      journalModal.classList.remove('hidden');
+      setModalOpen(true);
+    });
+  }
 
   window.addEventListener('keydown', (e) => {
     if (document.body.dataset.phase && document.body.dataset.phase !== 'playing') return;

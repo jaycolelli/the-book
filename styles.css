@@ -1703,3 +1703,10 @@ body.touch-device .voice-caption {
     line-height: 1.32 !important;
   }
 }
+
+/* Complete modal iPhone fit (v11) */
+.complete-card {
+  max-height: 88dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
