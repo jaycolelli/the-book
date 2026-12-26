@@ -610,7 +610,7 @@ export function buildVegetation(scene) {
   stemInst.instanceMatrix.needsUpdate = true;
   blossomInst.instanceMatrix.needsUpdate = true;
   if (blossomInst.instanceColor) blossomInst.instanceColor.needsUpdate = true;
-  scene.add(stemInst, blossomInst);
+  vegGroup.add(stemInst, blossomInst);
 
   // 3. LUSH VALLEY TREES (Broadleaf Emerald + Blooming Jacaranda / Paradise Trees)
   const valleyTreeMax = 115;
@@ -699,7 +699,7 @@ export function buildVegetation(scene) {
   crownTopInst.instanceMatrix.needsUpdate = true;
   if (crownInst.instanceColor) crownInst.instanceColor.needsUpdate = true;
   if (crownTopInst.instanceColor) crownTopInst.instanceColor.needsUpdate = true;
-  scene.add(trunkInst, crownInst, crownTopInst);
+  vegGroup.add(trunkInst, crownInst, crownTopInst);
 
   // 4. 380+ TALL UPRIGHT HIMALAYAN CEDARS BLANKETING ALL MOUNTAIN SLOPES (ZERO BARE MOUNTAINS!)
   const cedarMax = 380;

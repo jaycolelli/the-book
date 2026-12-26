@@ -197,17 +197,64 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
   // DOM References
   const overlayEl = document.getElementById('prologue-overlay');
   const tagEl = document.getElementById('prologue-tag');
-  const titleEl = document.getElementById('prologue-title');
-  const bodyEl = document.getElementById('prologue-body');
   const verseEl = document.getElementById('prologue-verse');
   const refEl = document.getElementById('prologue-ref');
-  const nextBtn = document.getElementById('btn-prologue-next');
+  const subsEl = document.getElementById('cinema-subs');
   const skipBtn = document.getElementById('btn-prologue-skip');
-  const dotsEl = document.getElementById('prologue-dots');
+  const pauseBtn = document.getElementById('btn-prologue-pause');
+  const progressEl = document.getElementById('cinema-progress');
+  const fadeEl = document.getElementById('cinema-fade');
+
+  // Movie timeline: each shot [start, end) in seconds (~37s total)
+  const SHOTS = [
+    { start: 0.0, end: 3.5 },
+    { start: 3.5, end: 9.0 },
+    { start: 9.0, end: 14.5 },
+    { start: 14.5, end: 20.5 },
+    { start: 20.5, end: 26.0 },
+    { start: 26.0, end: 31.5 },
+    { start: 31.5, end: 37.0 },
+  ];
+  const DURATION = 37.0;
+  const FADE_START = 35.7; // golden cross-fade begins near the end of Day 6
+
+  // Cinematic camera keyframes: time, camera position, look-at target.
+  // Interpolated with a Catmull-Rom spline for continuous, sweeping motion.
+  const CAM_KEYS = [
+    // Opening Void: slow drift just above the dark primordial waters
+    { t: 0.0,  p: [0, 4.0, 28],    l: [0, 4.8, -12] },
+    { t: 3.5,  p: [3.5, 4.4, 23],  l: [0, 5.6, -12] },
+    // Day 1: tilt & sweep upward as light bursts across the deep
+    { t: 6.2,  p: [-5, 9, 27],     l: [0, 12, -24] },
+    { t: 9.0,  p: [5, 12, 30],     l: [0, 17, -28] },
+    // Day 2: wide glide across the shimmering waters, sky rising overhead
+    { t: 11.8, p: [-10, 15, 38],   l: [0, 26, -32] },
+    { t: 14.5, p: [12, 16, 40],    l: [0, 22, -24] },
+    // Day 3: dramatic low-to-high crane as the valley surges up
+    { t: 15.8, p: [32, 9, 36],     l: [0, 3, 0] },
+    { t: 18.2, p: [24, 21, 46],    l: [0, 6, 0] },
+    { t: 20.5, p: [8, 30, 52],     l: [0, 8, -6] },
+    // Day 4: sweep skyward toward stars, moon & sun
+    { t: 22.6, p: [-14, 18, 44],   l: [16, 40, -70] },
+    { t: 26.0, p: [-10, 22, 42],   l: [18, 52, -78] },
+    // Day 5: glide along the sparkling river & waterfall beneath the doves
+    { t: 28.2, p: [-20, 14.5, 28], l: [-10, 10, -24] },
+    { t: 31.5, p: [-14, 13, 22],   l: [-8, 9, -28] },
+    // Day 6: golden-hour descent over the sunlit meadow with grazing deer
+    { t: 33.6, p: [8, 16, 52],     l: [22, 4, 33] },
+    { t: 37.0, p: [12, 10, 48],    l: [22, 3.5, 33] },
+  ];
 
   let active = false;
+  let paused = false;
+  let movieTime = 0;
   let dayStep = 0;
-  let stepTime = 0;
+  let shownSub = -1;
+  let lastNow = 0;
+  let fadingOut = false;
+  let hideTimer = null;
+  let fadeTimer = null;
+  const firedDays = new Set();
 
   // Smoothly interpolated visual parameters
   let lightProg = 0;
@@ -217,8 +264,8 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
   let celestialProg = 0;
   let burstTimer = -1;
 
-  const camPos = new THREE.Vector3();
   const camLook = new THREE.Vector3();
+  const baseFov = camera.fov;
 
   // Temp colors for sky lerp
   const cBlack = new THREE.Color('#02040a');
@@ -230,36 +277,63 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
   const cFogDark = new THREE.Color('#040712');
   const cFogDay = new THREE.Color('#dce8dc');
 
-  function renderUI() {
-    const d = DAYS[dayStep];
-    tagEl.textContent = d.tag;
-    titleEl.textContent = d.title;
-    bodyEl.textContent = d.body;
-    verseEl.textContent = d.verse;
-    refEl.textContent = d.ref;
-    nextBtn.textContent = d.cta;
+  const smooth = (x) => { x = THREE.MathUtils.clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const ramp = (t, a, b) => smooth((t - a) / (b - a));
 
-    dotsEl.innerHTML = '';
-    for (let i = 1; i <= 6; i++) {
-      const dot = document.createElement('span');
-      dot.className = 'prologue-dot' + (dayStep >= i ? ' lit' : '') + (dayStep === i ? ' current' : '');
-      dotsEl.appendChild(dot);
-    }
+  function dayForTime(t) {
+    let d = 0;
+    for (let i = 0; i < SHOTS.length; i++) if (t >= SHOTS[i].start) d = i;
+    return d;
   }
 
-  function applyWorldForStep(step) {
-    // Visibility gates for each Creation Day
-    terrainMesh.visible = step >= 3;
-    water.waterfallGroup.visible = step >= 3;
-    vegetation.rootGroup.visible = step >= 3;
-    wildlife.birdsGroup.visible = step >= 5;
-    wildlife.fishGroup.visible = step >= 5;
-    wildlife.deerGroup.visible = step >= 6;
-    wildlife.butterflyGroup.visible = step >= 6;
-    wildlife.pollenGroup.visible = step >= 6;
+  // Catmull-Rom interpolation across camera keyframes
+  function sampleCamera(t, outPos, outLook) {
+    const K = CAM_KEYS;
+    let i = 0;
+    while (i < K.length - 2 && t > K[i + 1].t) i++;
+    const k0 = K[Math.max(0, i - 1)];
+    const k1 = K[i];
+    const k2 = K[i + 1];
+    const k3 = K[Math.min(K.length - 1, i + 2)];
+    const u = THREE.MathUtils.clamp((t - k1.t) / (k2.t - k1.t), 0, 1);
+    const cr = (a, b, c, d) => {
+      const u2 = u * u, u3 = u2 * u;
+      return 0.5 * ((2 * b) + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (-a + 3 * b - 3 * c + d) * u3);
+    };
+    outPos.set(cr(k0.p[0], k1.p[0], k2.p[0], k3.p[0]), cr(k0.p[1], k1.p[1], k2.p[1], k3.p[1]), cr(k0.p[2], k1.p[2], k2.p[2], k3.p[2]));
+    outLook.set(cr(k0.l[0], k1.l[0], k2.l[0], k3.l[0]), cr(k0.l[1], k1.l[1], k2.l[1], k3.l[1]), cr(k0.l[2], k1.l[2], k2.l[2], k3.l[2]));
+  }
+
+  function showSubtitle(idx) {
+    if (idx === shownSub) return;
+    shownSub = idx;
+    if (idx < 0) { subsEl.classList.remove('show'); return; }
+    subsEl.classList.remove('show');
+    const d = DAYS[idx];
+    // Swap text while faded out for a clean cinematic cross-fade
+    const apply = () => {
+      if (shownSub !== idx) return;
+      tagEl.textContent = idx === 0 ? d.tag : d.tag + '  ·  ' + d.title;
+      verseEl.textContent = d.verse;
+      refEl.textContent = d.ref;
+      subsEl.classList.add('show');
+    };
+    if (idx === 0 && movieTime < 0.3) apply();
+    else setTimeout(apply, 420);
+  }
+
+  function applyWorldForTime(t) {
+    terrainMesh.visible = t >= 14.5;
+    water.waterfallGroup.visible = t >= 14.5;
+    vegetation.rootGroup.visible = t >= 14.5;
+    wildlife.birdsGroup.visible = t >= 26.0;
+    wildlife.fishGroup.visible = t >= 26.0;
+    wildlife.deerGroup.visible = t >= 31.5;
+    wildlife.butterflyGroup.visible = t >= 31.5;
+    wildlife.pollenGroup.visible = t >= 31.5;
     characters.setVisible(false);
     player.setVisible(false);
-    celestialGroup.visible = step >= 4;
+    celestialGroup.visible = t >= 20.5;
   }
 
   function restoreFullEdenWorld() {
@@ -279,18 +353,31 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
     characters.setVisible(true);
     player.setVisible(true);
     sky.setPrologueOverride(null);
+    if (camera.fov !== baseFov) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
+  }
+
+  function setPaused(p) {
+    if (!active) return;
+    paused = !!p;
+    pauseBtn.classList.toggle('is-paused', paused);
+    pauseBtn.setAttribute('aria-label', paused ? 'Play' : 'Pause');
+    pauseBtn.title = paused ? 'Play' : 'Pause';
+    if (audio.setCreationScorePaused) audio.setCreationScorePaused(paused);
   }
 
   function start() {
     active = true;
+    paused = false;
+    fadingOut = false;
+    movieTime = 0;
     dayStep = 0;
-    stepTime = 0;
-    lightProg = 0;
-    skyProg = 0;
-    landProg = 0;
-    vegProg = 0;
-    celestialProg = 0;
+    shownSub = -1;
+    lastNow = performance.now();
+    firedDays.clear();
     burstTimer = -1;
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    if (fadeTimer) { clearTimeout(fadeTimer); fadeTimer = null; }
+    fadeEl.classList.remove('on');
 
     prologueGroup.visible = true;
     primWater.visible = true;
@@ -299,17 +386,30 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
     spark.visible = true;
     sparkLight.visible = true;
     burstMat.opacity = 0;
+    burstSphere.visible = false;
 
-    applyWorldForStep(0);
-    renderUI();
-    overlayEl.classList.remove('hidden');
+    applyWorldForTime(0);
+    overlayEl.classList.remove('hidden', 'cinema-leaving');
+    // Slide the letterbox bars in on the next frame so the transition plays
+    overlayEl.classList.remove('cinema-on');
+    void overlayEl.offsetWidth;
+    requestAnimationFrame(() => overlayEl.classList.add('cinema-on'));
+    pauseBtn.classList.remove('is-paused');
+    progressEl.style.width = '0%';
+    showSubtitle(0);
 
-    camera.position.set(0, 7.5, 24);
-    camLook.set(0, 5.5, -14);
+    // Portrait phones: widen the lens slightly so the sweeping shots still read
+    if (camera.aspect < 0.8) { camera.fov = 70; camera.updateProjectionMatrix(); }
+
+    const p0 = new THREE.Vector3();
+    sampleCamera(0, p0, camLook);
+    camera.position.copy(p0);
     camera.lookAt(camLook);
 
+    if (audio.startCreationScore) audio.startCreationScore();
+
     sky.setPrologueOverride((dt, elapsed) => {
-      const twilightAmt = dayStep === 4 ? 0.58 : 0.0;
+      const twilightAmt = (dayStep === 4 ? 0.5 : dayStep === 5 ? 0.18 : 0.0) * celestialProg;
       const topCol = cBlack.clone().lerp(cDawnTop, lightProg).lerp(cDayTop, skyProg).lerp(cDawnTop, twilightAmt);
       const midCol = cBlack.clone().lerp(cDawnTop, lightProg).lerp(cDayMid, skyProg).lerp(cDawnTop, twilightAmt * 0.65);
       const horCol = cBlack.clone().lerp(cDawnHor, lightProg).lerp(cDayHor, skyProg);
@@ -320,7 +420,6 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
       sky.skyUniforms.uStormFactor.value = 0;
       sky.skyUniforms.uRedemptionFactor.value = 0;
 
-      // Sun arcs across sky on Day 4+
       const sunAngle = THREE.MathUtils.lerp(-0.25, 0.36, celestialProg);
       const sDir = new THREE.Vector3(0.52, Math.max(0.05, sunAngle), -0.77).normalize();
       sky.skyUniforms.uSunDir.value.copy(sDir);
@@ -332,9 +431,9 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
       sky.fog.color.copy(cFogDark).lerp(cFogDay, Math.min(1, lightProg * 0.35 + skyProg * 0.65));
       sky.fog.density = THREE.MathUtils.lerp(0.0055, dayStep === 4 ? 0.0014 : 0.0022, skyProg);
 
-      sky.cloudGroup.visible = dayStep >= 2;
+      sky.cloudGroup.visible = skyProg > 0.01;
       sky.cloudMat.opacity = skyProg * 0.72;
-      sky.rayGroup.visible = dayStep >= 4;
+      sky.rayGroup.visible = celestialProg > 0.05;
       sky.rayMat.uniforms.uOpacity.value = celestialProg * 0.085;
     });
   }
@@ -342,65 +441,99 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
   function finish() {
     if (!active) return;
     active = false;
-    overlayEl.classList.add('hidden');
+    paused = false;
+    if (audio.stopCreationScore) audio.stopCreationScore();
+
+    // Slide letterbox away & fade subtitles while the Character Creator opens
+    subsEl.classList.remove('show');
+    shownSub = -1;
+    overlayEl.classList.remove('cinema-on');
+    hideTimer = setTimeout(() => {
+      overlayEl.classList.add('hidden');
+      hideTimer = null;
+    }, 1300);
+
     restoreFullEdenWorld();
     onComplete();
+
+    // Release the golden cross-fade veil over the Character Creator
+    fadeTimer = setTimeout(() => {
+      fadeEl.classList.remove('on');
+      fadeTimer = null;
+    }, 260);
   }
 
-  function advance() {
-    if (!active) return;
-    audio.start();
-    if (dayStep >= 6) {
-      finish();
-      return;
-    }
-    dayStep += 1;
-    stepTime = 0;
-    if (dayStep === 1) {
-      burstTimer = 0;
-    } else {
-      burstTimer = -1;
-      burstSphere.visible = false;
-      burstMat.opacity = 0;
-    }
-    audio.playCreationDay(dayStep);
-    applyWorldForStep(dayStep);
-    renderUI();
-  }
-
-  nextBtn.addEventListener('click', advance);
   skipBtn.addEventListener('click', () => {
     audio.start();
     finish();
   });
+  pauseBtn.addEventListener('click', () => {
+    audio.start();
+    setPaused(!paused);
+  });
 
   window.addEventListener('keydown', (e) => {
     if (!active) return;
-    if (e.code === 'Space' || e.code === 'Enter') {
+    if (e.code === 'Space' || e.code === 'KeyK') {
       e.preventDefault();
-      advance();
+      setPaused(!paused);
     } else if (e.code === 'Escape') {
       e.preventDefault();
       finish();
     }
   });
 
+  const tmpPos = new THREE.Vector3();
+  const tmpLook = new THREE.Vector3();
+
   function update(dt, elapsed) {
     if (!active) return;
-    stepTime += dt;
 
-    // Smooth progression targets per Creation Day
-    const targetLight = dayStep >= 1 ? 1 : 0;
-    const targetSky = dayStep >= 2 ? 1 : 0;
-    const targetLand = dayStep >= 3 ? 1 : 0;
-    const targetVeg = dayStep >= 3 && stepTime > 0.45 ? 1 : (dayStep >= 4 ? 1 : 0);
-    const targetCelestial = dayStep >= 4 ? 1 : 0;
+    // Advance the movie clock by real time (robust to slow frames), unless paused
+    const now = performance.now();
+    let realDt = Math.min(1.5, Math.max(0, (now - lastNow) / 1000));
+    lastNow = now;
+    if (!paused) movieTime += realDt;
+    const t = movieTime;
 
-    lightProg = THREE.MathUtils.lerp(lightProg, targetLight, Math.min(1, dt * 1.4));
-    skyProg = THREE.MathUtils.lerp(skyProg, targetSky, Math.min(1, dt * 1.2));
-    landProg = THREE.MathUtils.lerp(landProg, targetLand, Math.min(1, dt * 1.15));
-    vegProg = THREE.MathUtils.lerp(vegProg, targetVeg, Math.min(1, dt * 1.65));
-    celestialProg = THREE.MathUtils.lerp(celestialProg, targetCelestial, Math.min(1, dt * 1.1));
+    dayStep = dayForTime(t);
+    applyWorldForTime(t);
+
+    // Day-change score accents
+    for (let d = 1; d <= dayStep; d++) {
+      if (!firedDays.has(d)) {
+        firedDays.add(d);
+        if (d === 1) burstTimer = 0;
+      }
+    }
+
+    // Visual progression driven by the movie timeline
+    lightProg = ramp(t, 3.6, 7.4);
+    skyProg = ramp(t, 9.0, 13.4);
+    landProg = ramp(t, 14.6, 18.8);
+    vegProg = ramp(t, 16.4, 20.3);
+    celestialProg = ramp(t, 20.6, 25.0);
+
+    // Subtitles: fade in shortly after each shot begins, fade out before it ends
+    const shot = SHOTS[dayStep];
+    const inWindow = t >= shot.start + (dayStep === 0 ? 0.35 : 0.45) && t <= shot.end - 0.55;
+    if (inWindow) showSubtitle(dayStep);
+    else if (shownSub === dayStep || (shownSub >= 0 && t > SHOTS[shownSub].end - 0.55)) showSubtitle(-1);
+
+    progressEl.style.width = (Math.min(1, t / DURATION) * 100).toFixed(2) + '%';
+
+    if (audio.updateCreationScore) audio.updateCreationScore(t, paused);
+
+    // Golden cross-fade at the end of Day 6
+    if (t >= FADE_START && !fadingOut) {
+      fadingOut = true;
+      fadeEl.classList.add('on');
+    }
+
+    if (t >= DURATION) {
+      finish();
+      return;
+    }
 
     // Primordial waters & spark
     primWaterMat.uniforms.uTime.value = elapsed;
@@ -408,13 +541,15 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
     primWaterMat.uniforms.uOpacity.value = Math.max(0, 1 - landProg * 1.25);
     primWater.visible = primWaterMat.uniforms.uOpacity.value > 0.02;
 
-    if (dayStep === 0) {
+    if (t < 4.6) {
       spark.visible = true;
       sparkLight.visible = true;
+      const fade = 1 - ramp(t, 3.7, 4.6);
       spark.position.set(Math.sin(elapsed * 0.7) * 2.2, 5.2 + Math.sin(elapsed * 1.3) * 0.7, -12);
-      spark.scale.setScalar(0.85 + Math.sin(elapsed * 3.0) * 0.2);
+      spark.scale.setScalar((0.85 + Math.sin(elapsed * 3.0) * 0.2) * (1 + ramp(t, 3.2, 3.7) * 2.5));
+      sparkMat.opacity = 0.95 * fade;
       sparkLight.position.copy(spark.position);
-      sparkLight.intensity = 2.2 + Math.sin(elapsed * 2.5) * 0.6;
+      sparkLight.intensity = (2.2 + Math.sin(elapsed * 2.5) * 0.6) * fade;
     } else {
       spark.visible = false;
       sparkLight.visible = false;
@@ -422,18 +557,18 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
 
     // Day 1 golden burst shockwave
     if (burstTimer >= 0) {
-      burstTimer += dt;
-      const p = Math.min(1, burstTimer / 2.2);
+      if (!paused) burstTimer += realDt;
+      const p = Math.min(1, burstTimer / 2.6);
       burstSphere.visible = p < 1;
       burstSphere.scale.setScalar(1 + p * 115);
-      burstMat.opacity = (1 - p) * (1 - p) * 0.75;
+      burstMat.opacity = (1 - p) * (1 - p) * 0.8;
       if (p >= 1) burstTimer = -1;
     } else {
       burstSphere.visible = false;
     }
 
-    // Day 3 terrain rises majestically from the waters, then vegetation blooms rapidly
-    if (dayStep >= 3) {
+    // Day 3 terrain rises majestically from the waters, then vegetation blooms
+    if (t >= 14.5) {
       const easeLand = 1 - Math.pow(1 - Math.min(1, landProg * 1.05), 3);
       terrainMesh.position.y = THREE.MathUtils.lerp(-14, 0, easeLand);
       water.waterfallGroup.position.y = terrainMesh.position.y;
@@ -442,7 +577,7 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
     }
 
     // Day 4 stars, silver moon, and radiant golden sun arc across the sky
-    if (dayStep >= 4) {
+    if (t >= 20.5) {
       stars.rotation.y = elapsed * 0.015;
       const starFade = dayStep === 4 ? celestialProg * 0.92 : Math.max(0.12, (1 - (dayStep - 4) * 0.45) * 0.85);
       starMat.opacity = starFade;
@@ -456,46 +591,26 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
       sunOrbMat.opacity = arcT * 0.95;
     }
 
-    // Cinematic camera framing per Creation Day
-    const desiredPos = new THREE.Vector3();
-    const desiredLook = new THREE.Vector3();
-    if (dayStep === 0) {
-      desiredPos.set(Math.sin(elapsed * 0.14) * 6, 7.2, 22);
-      desiredLook.set(0, 5.2, -12);
-    } else if (dayStep === 1) {
-      desiredPos.set(Math.sin(elapsed * 0.15) * 10, 10.5, 28);
-      desiredLook.set(0, 10.0, -24);
-    } else if (dayStep === 2) {
-      desiredPos.set(Math.sin(elapsed * 0.12) * 14, 16, 36);
-      desiredLook.set(0, 26, -30);
-    } else if (dayStep === 3) {
-      const a = 0.42 + elapsed * 0.08;
-      desiredPos.set(Math.cos(a) * 48, 22, Math.sin(a) * 48);
-      desiredLook.set(0, 5.5, 0);
-    } else if (dayStep === 4) {
-      desiredPos.set(-14 + Math.sin(elapsed * 0.12) * 8, 18, 42);
-      desiredLook.set(16, 36, -65);
-    } else if (dayStep === 5) {
-      // River & soaring doves view
-      desiredPos.set(-18 + Math.sin(elapsed * 0.2) * 6, 13.5, 24);
-      desiredLook.set(-10, 10, -26);
-    } else {
-      // Day 6: Living Creatures meadow with grazing deer
-      desiredPos.set(10 + Math.sin(elapsed * 0.18) * 5, 9.5, 48);
-      desiredLook.set(22, 3.2, 33);
+    // Continuous sweeping camera along the cinematic spline.
+    // While paused the camera holds still.
+    if (!paused) {
+      sampleCamera(t, tmpPos, tmpLook);
+      // Gentle smoothing removes any residual jitter
+      camera.position.lerp(tmpPos, 1 - Math.exp(-realDt * 6.0));
+      camLook.lerp(tmpLook, 1 - Math.exp(-realDt * 6.0));
     }
-
-    camera.position.lerp(desiredPos, 1 - Math.exp(-dt * 1.8));
-    camLook.lerp(desiredLook, 1 - Math.exp(-dt * 2.1));
     camera.lookAt(camLook);
   }
 
   return {
     start,
-    advance,
     skip: finish,
+    togglePause() { setPaused(!paused); },
+    isPaused() { return paused; },
     isActive() { return active; },
     getDay() { return dayStep; },
+    getTime() { return movieTime; },
+    getDuration() { return DURATION; },
     update,
   };
 }

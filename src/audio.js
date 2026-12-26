@@ -207,6 +207,177 @@ export function createAudioEngine() {
     });
   }
 
+
+  // ===== Cinematic Creation movie score (synchronized to the prologue timeline) =====
+  let movie = null;
+
+  function startCreationScore() {
+    init();
+    if (!ctx) return;
+    if (movie) stopCreationScore(true);
+    const now = ctx.currentTime;
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0.0001, now);
+    out.gain.exponentialRampToValueAtTime(1.0, now + 1.2);
+    out.connect(masterGain);
+
+    // Shared spacious delay for harp & strings
+    const delay = ctx.createDelay(1.0);
+    delay.delayTime.value = 0.34;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.32;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.35;
+    delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(out);
+
+    const mk = (type, freq, dest, gainVal) => {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = freq;
+      const g = ctx.createGain();
+      g.gain.value = gainVal;
+      o.connect(g); g.connect(dest);
+      o.start(now);
+      return o;
+    };
+
+    // 1. Deep warm cosmic sub-drone (the void)
+    const subFilter = ctx.createBiquadFilter();
+    subFilter.type = 'lowpass';
+    subFilter.frequency.value = 220;
+    const subG = ctx.createGain();
+    subG.gain.value = 0.0001;
+    subFilter.connect(subG); subG.connect(out);
+    const oscs = [
+      mk('sine', 32.7, subFilter, 0.9),
+      mk('sine', 65.41, subFilter, 0.55),
+      mk('triangle', 65.7, subFilter, 0.12),
+    ];
+    subG.gain.setTargetAtTime(0.34, now, 1.4);
+
+    // 2. Radiant golden brass/pad swell (Day 1 onward)
+    const brassFilter = ctx.createBiquadFilter();
+    brassFilter.type = 'lowpass';
+    brassFilter.frequency.value = 300;
+    brassFilter.Q.value = 0.9;
+    const brassG = ctx.createGain();
+    brassG.gain.value = 0.0001;
+    brassFilter.connect(brassG); brassG.connect(out);
+    for (const f of [130.81, 164.81, 196.0, 261.63]) {
+      oscs.push(mk('sawtooth', f, brassFilter, 0.16));
+      oscs.push(mk('sawtooth', f * 1.004, brassFilter, 0.12));
+    }
+
+    // 3. Warm string chords (Days 3-6), slow bowed swells
+    const strFilter = ctx.createBiquadFilter();
+    strFilter.type = 'lowpass';
+    strFilter.frequency.value = 1800;
+    const strG = ctx.createGain();
+    strG.gain.value = 0.0001;
+    strFilter.connect(strG); strG.connect(out); strG.connect(delay);
+    for (const f of [196.0, 246.94, 293.66, 392.0]) {
+      oscs.push(mk('sawtooth', f, strFilter, 0.07));
+      oscs.push(mk('triangle', f * 0.997, strFilter, 0.09));
+    }
+
+    movie = {
+      out, delay, oscs, subG, brassG, brassFilter, strG,
+      paused: false, fired: new Set(), nextArp: 9.0, arpIdx: 0, ended: false,
+    };
+  }
+
+  function movieHarp(freq, vol, dur = 3.0) {
+    if (!movie || muted) return;
+    const now = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.value = freq;
+    const o2 = ctx.createOscillator();
+    o2.type = 'sine';
+    o2.frequency.value = freq * 2;
+    const g2 = ctx.createGain(); g2.gain.value = 0.22;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    o.connect(g); o2.connect(g2); g2.connect(g);
+    g.connect(movie.out); g.connect(movie.delay);
+    o.start(now); o2.start(now);
+    o.stop(now + dur + 0.05); o2.stop(now + dur + 0.05);
+  }
+
+  function movieSwell(freqs, peak, attack, hold) {
+    if (!movie || muted) return;
+    const now = ctx.currentTime;
+    freqs.forEach((f, i) => {
+      const o = ctx.createOscillator();
+      o.type = i < 2 ? 'sine' : 'triangle';
+      o.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(peak, now + attack);
+      g.gain.setValueAtTime(peak, now + attack + hold);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + attack + hold + 3.0);
+      o.connect(g); g.connect(movie.out); g.connect(movie.delay);
+      o.start(now);
+      o.stop(now + attack + hold + 3.1);
+    });
+  }
+
+  const ARP = [523.25, 659.25, 783.99, 987.77, 1046.5, 987.77, 783.99, 659.25,
+               587.33, 698.46, 880.0, 1174.66, 1046.5, 880.0, 698.46, 587.33];
+
+  function updateCreationScore(t, paused) {
+    if (!movie || movie.ended || !ctx) return;
+    const m = movie;
+    if (paused) return;
+    const tc = ctx.currentTime;
+    const subLevel = t < 3.5 ? 0.34 : Math.max(0.12, 0.34 - (t - 3.5) * 0.007);
+    m.subG.gain.setTargetAtTime(subLevel, tc, 0.6);
+    const brass = t < 3.4 ? 0.0001 : 0.05 + 0.07 * Math.min(1, (t - 3.4) / 3.0) + 0.05 * Math.min(1, Math.max(0, (t - 20.5) / 12));
+    m.brassG.gain.setTargetAtTime(brass, tc, 0.8);
+    m.brassFilter.frequency.setTargetAtTime(300 + Math.min(1, Math.max(0, (t - 3.4) / 30)) * 1900, tc, 0.8);
+    const str = t < 14.5 ? 0.0001 : 0.08 + 0.16 * Math.min(1, (t - 14.5) / 18);
+    m.strG.gain.setTargetAtTime(str, tc, 1.0);
+
+    const cue = (key, at, fn) => { if (t >= at && !m.fired.has(key)) { m.fired.add(key); fn(); } };
+    cue('d1', 3.5, () => movieSwell([130.81, 196.0, 261.63, 329.63, 392.0, 523.25], 0.075, 1.4, 1.6));
+    cue('d2', 9.0, () => movieSwell([146.83, 220.0, 293.66, 369.99], 0.05, 1.2, 1.2));
+    cue('d3', 14.5, () => movieSwell([130.81, 196.0, 246.94, 329.63, 392.0], 0.06, 1.6, 1.8));
+    cue('d4', 20.5, () => movieSwell([174.61, 261.63, 349.23, 440.0, 523.25], 0.06, 1.4, 1.6));
+    cue('d5', 26.0, () => movieSwell([196.0, 293.66, 392.0, 493.88, 587.33], 0.06, 1.2, 1.6));
+    cue('d6', 31.5, () => movieSwell([130.81, 196.0, 261.63, 329.63, 392.0, 493.88, 587.33], 0.08, 1.6, 2.2));
+
+    if (t >= m.nextArp && t < 36.2) {
+      const lift = t > 26 ? 1.0 : 0.8;
+      movieHarp(ARP[m.arpIdx % ARP.length] * lift, 0.07 + Math.min(0.06, (t - 9) * 0.0022), 3.2);
+      m.arpIdx++;
+      const spacing = t < 14.5 ? 0.62 : t < 26 ? 0.46 : 0.36;
+      m.nextArp = t + spacing;
+    }
+  }
+
+  function setCreationScorePaused(p) {
+    if (!movie || !ctx) return;
+    movie.paused = !!p;
+    movie.out.gain.setTargetAtTime(p ? 0.0001 : 1.0, ctx.currentTime, 0.25);
+  }
+
+  function stopCreationScore(immediate = false) {
+    if (!movie || !ctx) return;
+    const m = movie;
+    movie = null;
+    m.ended = true;
+    const now = ctx.currentTime;
+    const fade = immediate ? 0.05 : 1.8;
+    m.out.gain.cancelScheduledValues(now);
+    m.out.gain.setTargetAtTime(0.0001, now, fade / 3);
+    setTimeout(() => {
+      try { m.oscs.forEach((o) => o.stop()); } catch (e) { /* already stopped */ }
+      try { m.out.disconnect(); } catch (e) { /* noop */ }
+    }, (fade + 0.6) * 1000);
+  }
+
   return {
     start() {
       init();
@@ -228,6 +399,10 @@ export function createAudioEngine() {
     playDiscoveryChime() { playChime(); },
     playDivineChord() { playDivineChord(1.0); },
     playCreationDay(dayNum) { playCreationDay(dayNum); },
+    startCreationScore,
+    updateCreationScore,
+    setCreationScorePaused,
+    stopCreationScore,
     update(dt, riverProximity) {
       if (!ctx || !started) return;
       if (riverGain) {

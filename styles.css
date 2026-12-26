@@ -1347,3 +1347,180 @@ body.touch-device .interact-prompt {
     bottom: 14px;
   }
 }
+
+/* ===== Cinematic Creation Movie Prologue ===== */
+:root { --cinema-bar-h: clamp(44px, 10.5vh, 104px); }
+
+.prologue-overlay.hidden { display: none; }
+
+.cinema-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--cinema-bar-h);
+  background: #030303;
+  z-index: 2;
+  transition: transform 1.25s cubic-bezier(0.22, 0.8, 0.28, 1);
+  will-change: transform;
+}
+.cinema-bar-top {
+  top: 0;
+  transform: translateY(-102%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.cinema-bar-bottom {
+  bottom: 0;
+  transform: translateY(102%);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+}
+.prologue-overlay.cinema-on .cinema-bar-top,
+.prologue-overlay.cinema-on .cinema-bar-bottom {
+  transform: translateY(0);
+}
+
+/* Razor-thin golden timeline along the bottom letterbox edge */
+.cinema-timeline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: rgba(230, 195, 122, 0.16);
+}
+.cinema-progress {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #b98d45, #f8e2a8);
+  box-shadow: 0 0 6px rgba(248, 226, 168, 0.75);
+}
+
+.cinema-controls {
+  position: absolute;
+  top: calc(var(--cinema-bar-h) / 2);
+  right: max(16px, env(safe-area-inset-right));
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.9s ease 0.5s;
+}
+.prologue-overlay.cinema-on .cinema-controls { opacity: 1; }
+
+.prologue-overlay .btn-prologue-skip {
+  position: static;
+  padding: 6px 14px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: rgba(236, 226, 204, 0.78);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(230, 195, 122, 0.32);
+  backdrop-filter: none;
+}
+.btn-cinema-icon {
+  pointer-events: auto;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(230, 195, 122, 0.32);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(236, 226, 204, 0.78);
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.btn-cinema-icon svg { width: 13px; height: 13px; fill: currentColor; }
+.btn-cinema-icon .icon-play { display: none; margin-left: 1px; }
+.btn-cinema-icon.is-paused .icon-play { display: block; }
+.btn-cinema-icon.is-paused .icon-pause { display: none; }
+.btn-cinema-icon:hover {
+  color: var(--gold-bright);
+  border-color: var(--gold);
+  background: rgba(230, 195, 122, 0.12);
+}
+
+/* Elegant fading cinema subtitles (no card) */
+.cinema-subs {
+  isolation: isolate;
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--cinema-bar-h) + clamp(14px, 3.2vh, 34px));
+  transform: translateX(-50%);
+  width: min(880px, 90vw);
+  text-align: center;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.85s ease;
+}
+.cinema-subs.show { opacity: 1; }
+/* Soft feathered shadow behind the subtitles (no card) keeps them legible over bright water & sky */
+.cinema-subs::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 120%;
+  height: 230%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.42) 38%, rgba(0, 0, 0, 0.16) 62%, rgba(0, 0, 0, 0) 78%);
+  z-index: -1;
+  pointer-events: none;
+}
+.cinema-day {
+  font-family: 'Cinzel', Georgia, serif;
+  font-variant: small-caps;
+  font-size: clamp(12px, 1.35vw, 16px);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: #f3d48a;
+  margin-bottom: 8px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 14px rgba(0, 0, 0, 0.85), 0 0 26px rgba(0, 0, 0, 0.6);
+}
+.cinema-verse {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(19px, 2.35vw, 30px);
+  line-height: 1.32;
+  color: #fffaf0;
+  margin: 0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 30px rgba(0, 0, 0, 0.6);
+}
+.cinema-ref {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(10px, 1vw, 12.5px);
+  letter-spacing: 0.22em;
+  color: rgba(243, 212, 138, 0.85);
+  margin-top: 7px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.8);
+}
+
+.cinema-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 33;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, #fff1cc 0%, #f3d48a 35%, #1a1208 100%);
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+.cinema-fade.on { opacity: 1; }
+
+@media (max-width: 640px) and (orientation: portrait) {
+  :root { --cinema-bar-h: clamp(52px, 8.5vh, 84px); }
+  .cinema-subs { width: 92vw; bottom: calc(var(--cinema-bar-h) + 22px); }
+  .cinema-day { letter-spacing: 0.22em; }
+  .cinema-verse { font-size: clamp(19px, 5.4vw, 24px); }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  :root { --cinema-bar-h: 40px; }
+  .cinema-subs { bottom: calc(var(--cinema-bar-h) + 10px); }
+  .cinema-verse { font-size: 18px; }
+  .cinema-day { margin-bottom: 4px; }
+  .cinema-ref { margin-top: 3px; }
+}

@@ -49,23 +49,30 @@
 
 
 
-  <!-- Interactive 3D Prologue: The Six Days of Creation (Genesis 1:1-2:3) -->
+  <!-- Cinematic 3D Prologue Movie: The Six Days of Creation (Genesis 1:1-2:3) -->
   <div id="prologue-overlay" class="prologue-overlay hidden" aria-label="Creation Prologue">
-    <button id="btn-prologue-skip" class="btn-prologue-skip" type="button">Skip Prologue &rarr;</button>
-    <div class="prologue-card">
-      <div class="prologue-head">
-        <div id="prologue-tag" class="story-tag">PROLOGUE &middot; GENESIS 1:1&ndash;2</div>
-        <div id="prologue-dots" class="prologue-dots"></div>
-      </div>
-      <h2 id="prologue-title" class="prologue-title">In The Beginning</h2>
-      <p id="prologue-body" class="prologue-body"></p>
-      <blockquote id="prologue-verse" class="prologue-verse"></blockquote>
-      <div id="prologue-ref" class="story-ref"></div>
-      <div class="prologue-actions">
-        <button id="btn-prologue-next" class="btn-primary" type="button">Speak: Let There Be Light</button>
-      </div>
+    <div class="cinema-bar cinema-bar-top" aria-hidden="true"></div>
+    <div class="cinema-bar cinema-bar-bottom" aria-hidden="true">
+      <div class="cinema-timeline" aria-hidden="true"><div id="cinema-progress" class="cinema-progress"></div></div>
+    </div>
+
+    <div class="cinema-controls">
+      <button id="btn-prologue-pause" class="btn-cinema-icon" type="button" aria-label="Pause" title="Pause">
+        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+      </button>
+      <button id="btn-prologue-skip" class="btn-prologue-skip" type="button">Skip &#8594;</button>
+    </div>
+
+    <div id="cinema-subs" class="cinema-subs" aria-live="polite">
+      <div id="prologue-tag" class="cinema-day">PROLOGUE &middot; GENESIS 1:1&ndash;2</div>
+      <p id="prologue-verse" class="cinema-verse"></p>
+      <div id="prologue-ref" class="cinema-ref"></div>
     </div>
   </div>
+
+  <!-- Soft cross-fade veil used at the end of the Creation movie -->
+  <div id="cinema-fade" class="cinema-fade" aria-hidden="true"></div>
 
   <!-- Day 7 Rest in Eden Golden Transition -->
   <div id="day7-overlay" class="day7-overlay hidden" aria-live="polite">
