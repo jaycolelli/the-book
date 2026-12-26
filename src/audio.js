@@ -378,6 +378,97 @@ export function createAudioEngine() {
     }, (fade + 0.6) * 1000);
   }
 
+
+  // ===== Recorded prologue soundtrack (narration + dramatic score, one MP3) =====
+  // A single <audio> element started synchronously inside the user's tap/click
+  // so iPhone Safari allows playback. Day 7 uses its own element, unlocked the same way.
+  const MOVIE_SRC = 'audio/prologue_movie.mp3?v=5';
+  const DAY7_SRC = 'audio/day7_rest.mp3?v=5';
+  let movieEl = null;
+  let day7El = null;
+  let movieTrackActive = false;
+  let movieTrackFailed = false;
+  let movieTrackStarted = false;
+  let movieFadeTimer = null;
+
+  function makeTrack(src) {
+    const el = new Audio();
+    el.preload = 'auto';
+    el.src = src;
+    el.setAttribute('playsinline', '');
+    el.muted = muted;
+    try { el.load(); } catch (e) { /* noop */ }
+    return el;
+  }
+
+  function ensureTracks() {
+    if (typeof Audio === 'undefined') return;
+    if (!movieEl) {
+      movieEl = makeTrack(MOVIE_SRC);
+      movieEl.addEventListener('error', () => { movieTrackFailed = true; });
+    }
+    if (!day7El) day7El = makeTrack(DAY7_SRC);
+  }
+
+  // Must be called directly from a click/tap handler (iOS gesture unlock).
+  function startMovieTrack() {
+    ensureTracks();
+    if (!movieEl || movieTrackFailed) return false;
+    try {
+      movieEl.pause();
+      movieEl.currentTime = 0;
+    } catch (e) { /* not seekable yet */ }
+    movieEl.muted = muted;
+    movieEl.volume = 1;
+    if (movieFadeTimer) { clearTimeout(movieFadeTimer); movieFadeTimer = null; }
+    movieTrackActive = true;
+    movieTrackStarted = false;
+    const p = movieEl.play();
+    if (p && p.then) {
+      p.then(() => { movieTrackStarted = true; }).catch(() => {
+        // Autoplay refused: fall back to the procedural score + real-time clock
+        movieTrackActive = false;
+      });
+    } else {
+      movieTrackStarted = true;
+    }
+    return true;
+  }
+
+  // Prime the Day 7 element inside a user gesture so it can play later if needed.
+  function primeDay7Track() {
+    ensureTracks();
+    if (!day7El) return;
+    try {
+      day7El.muted = true;
+      const p = day7El.play();
+      if (p && p.then) {
+        p.then(() => {
+          day7El.pause();
+          day7El.currentTime = 0;
+          day7El.muted = muted;
+        }).catch(() => { day7El.muted = muted; });
+      }
+    } catch (e) { /* noop */ }
+  }
+
+  function playDay7Track() {
+    ensureTracks();
+    if (!day7El || muted) return;
+    try {
+      day7El.pause();
+      day7El.currentTime = 0;
+    } catch (e) { /* noop */ }
+    day7El.muted = muted;
+    const p = day7El.play();
+    if (p && p.catch) p.catch(() => { /* blocked: visual card still shows */ });
+  }
+
+  function stopDay7Track() {
+    if (!day7El) return;
+    try { day7El.pause(); day7El.currentTime = 0; } catch (e) { /* noop */ }
+  }
+
   return {
     start() {
       init();
@@ -385,6 +476,8 @@ export function createAudioEngine() {
     },
     toggleMute() {
       muted = !muted;
+      if (movieEl) movieEl.muted = muted;
+      if (day7El) day7El.muted = muted;
       if (masterGain && ctx) {
         masterGain.gain.setTargetAtTime(muted ? 0 : 0.45, ctx.currentTime, 0.1);
       }
@@ -399,6 +492,45 @@ export function createAudioEngine() {
     playDiscoveryChime() { playChime(); },
     playDivineChord() { playDivineChord(1.0); },
     playCreationDay(dayNum) { playCreationDay(dayNum); },
+    startMovieTrack,
+    primeDay7Track,
+    playDay7Track,
+    stopDay7Track,
+    isMovieTrackActive() { return movieTrackActive && !movieTrackFailed; },
+    getMovieTrackTime() {
+      if (!movieEl || !movieTrackActive || movieTrackFailed) return null;
+      if (movieEl.error) return null;
+      // Before playback actually begins, let the real-time clock run
+      if (!movieTrackStarted && movieEl.currentTime === 0) return null;
+      if (movieEl.ended) return movieEl.duration || null;
+      return movieEl.currentTime;
+    },
+    setMoviePaused(p) {
+      if (!movieEl || !movieTrackActive) return;
+      if (p) {
+        movieEl.pause();
+      } else {
+        const pr = movieEl.play();
+        if (pr && pr.catch) pr.catch(() => { movieTrackActive = false; });
+      }
+    },
+    stopMovieTrack() {
+      movieTrackActive = false;
+      if (movieFadeTimer) { clearTimeout(movieFadeTimer); movieFadeTimer = null; }
+      if (!movieEl) return;
+      // Pause right away so narration never bleeds into the Character Creator,
+      // then rewind once the (visual) cross-fade has finished.
+      const el = movieEl;
+      try { el.pause(); } catch (e) { /* noop */ }
+      movieFadeTimer = setTimeout(() => {
+        movieFadeTimer = null;
+        if (movieTrackActive) return; // restarted meanwhile
+        try { el.currentTime = 0; } catch (e) { /* noop */ }
+        el.volume = 1;
+      }, 400);
+    },
+    getMovieTrackElement() { return movieEl; },
+    getDay7TrackElement() { return day7El; },
     startCreationScore,
     updateCreationScore,
     setCreationScorePaused,

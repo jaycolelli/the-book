@@ -6,7 +6,7 @@ const DAYS = [
     tag: 'PROLOGUE · GENESIS 1:1–2',
     title: 'In The Beginning',
     body: 'Before mountains rose or rivers ran, the earth was formless and empty, darkness lay over the deep waters, and the Spirit of God hovered over the surface.',
-    verse: '“In the beginning God created the heavens and the earth. Now the earth was formless and empty, darkness was over the surface of the deep, and the Spirit of God was hovering over the waters.”',
+    verse: '“In the beginning, God created the heavens and the earth. The earth was formless and empty, and darkness was over the surface of the deep.”',
     ref: 'Genesis 1:1–2',
     cta: 'Speak: Let There Be Light',
   },
@@ -15,8 +15,8 @@ const DAYS = [
     tag: 'DAY 1 · LIGHT',
     title: 'Let There Be Light',
     body: 'A single word echoes across the void—and a golden burst of light sweeps over the deep, splitting night from day for the very first time.',
-    verse: '“And God said, ‘Let there be light,’ and there was light. God saw that the light was good, and he separated the light from the darkness.”',
-    ref: 'Genesis 1:3–4',
+    verse: '“And God said, ‘Let there be light.’ And there was light.”',
+    ref: 'Genesis 1:3',
     cta: 'Day 2: Part the Waters',
   },
   {
@@ -24,7 +24,7 @@ const DAYS = [
     tag: 'DAY 2 · SKY & WATERS',
     title: 'The Vast Expanse',
     body: 'The vaulted blue sky rises above the shimmering waters as luminous clouds drift apart across the newborn heavens.',
-    verse: '“And God said, ‘Let there be a vault between the waters to separate water from water.’ … God called the vault ‘sky.’”',
+    verse: '“And God said, ‘Let there be a vault between the waters.’ And God called the vault sky.”',
     ref: 'Genesis 1:6–8',
     cta: 'Day 3: Raise the Land',
   },
@@ -33,8 +33,8 @@ const DAYS = [
     tag: 'DAY 3 · LAND, TREES & FLOWERS',
     title: 'The Emerald Valley Rises',
     body: 'Mountains and sunlit hills surge upward from the deep, bursting into emerald meadows, blossoming wildflowers, and fruit-bearing trees.',
-    verse: '“The land produced vegetation: plants bearing seed according to their kinds and trees bearing fruit with seed in it according to their kinds. And God saw that it was good.”',
-    ref: 'Genesis 1:12',
+    verse: '“Then the dry ground appeared, and the land brought forth plants and trees. And God saw that it was good.”',
+    ref: 'Genesis 1:9–12',
     cta: 'Day 4: Ignite the Heavens',
   },
   {
@@ -42,7 +42,7 @@ const DAYS = [
     tag: 'DAY 4 · SUN, MOON & STARS',
     title: 'Lights in the Vault of the Sky',
     body: 'A glittering starfield, a glowing silver moon, and the radiant golden sun ignite and arc across the sky to mark the seasons, days, and years.',
-    verse: '“God made two great lights—the greater light to govern the day and the lesser light to govern the night. He also made the stars.”',
+    verse: '“God made two great lights, and He also made the stars.”',
     ref: 'Genesis 1:16',
     cta: 'Day 5: Fill Sky & Sea',
   },
@@ -51,7 +51,7 @@ const DAYS = [
     tag: 'DAY 5 · BIRDS & SEA CREATURES',
     title: 'Wings Above, Life Below',
     body: 'Flocks of white doves soar through the golden sky while shimmering silver-gold fish dart and gleam beneath the crystal river.',
-    verse: '“And God said, ‘Let the water teem with living creatures, and let birds fly above the earth across the vault of the sky.’”',
+    verse: '“Let the waters teem with living creatures, and let birds fly across the sky.”',
     ref: 'Genesis 1:20',
     cta: 'Day 6: Creatures & Humanity',
   },
@@ -60,7 +60,7 @@ const DAYS = [
     tag: 'DAY 6 · ANIMALS & HUMANITY',
     title: 'Made in His Image',
     body: 'Gentle deer step into the wildflower meadow as butterflies dance in the sunlit breeze. Creation is ready—and now God forms humanity in His own image.',
-    verse: '“Then God said, ‘Let us make mankind in our image, in our likeness…’ So God created mankind in his own image.”',
+    verse: '“Then God said, ‘Let us make mankind in our image.’ So God created mankind in His own image.”',
     ref: 'Genesis 1:26–27',
     cta: 'Shape Your Pilgrim →',
   },
@@ -205,18 +205,43 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
   const progressEl = document.getElementById('cinema-progress');
   const fadeEl = document.getElementById('cinema-fade');
 
-  // Movie timeline: each shot [start, end) in seconds (~37s total)
+  // Movie timeline: each shot [start, end) in seconds, matched to the narrated
+  // master soundtrack audio/prologue_movie.mp3 (~54.2s total)
   const SHOTS = [
-    { start: 0.0, end: 3.5 },
-    { start: 3.5, end: 9.0 },
-    { start: 9.0, end: 14.5 },
-    { start: 14.5, end: 20.5 },
-    { start: 20.5, end: 26.0 },
-    { start: 26.0, end: 31.5 },
-    { start: 31.5, end: 37.0 },
+    { start: 0.0, end: 10.453 },
+    { start: 10.453, end: 16.205 },
+    { start: 16.205, end: 23.871 },
+    { start: 23.871, end: 32.447 },
+    { start: 32.447, end: 37.66 },
+    { start: 37.66, end: 43.92 },
+    { start: 43.92, end: 54.201 },
   ];
-  const DURATION = 37.0;
-  const FADE_START = 35.7; // golden cross-fade begins near the end of Day 6
+  const DURATION = 54.201;
+  const FADE_START = DURATION - 1.4; // golden cross-fade begins near the end of Day 6
+
+  // Spoken narration windows [start, end] per shot (seconds in the master track)
+  const NARRATION = [
+    [0.8, 9.353],
+    [11.053, 15.105],
+    [16.805, 22.771],
+    [24.471, 31.347],
+    [33.047, 36.56],
+    [38.26, 42.82],
+    [44.52, 51.601],
+  ];
+
+  // The original visual choreography was authored on a 37s timeline.
+  // Map the narrated movie time onto that authored time, shot by shot,
+  // so every visual beat still lands at the start of its narrated day.
+  const AUTHORED = [0.0, 3.5, 9.0, 14.5, 20.5, 26.0, 31.5, 37.0];
+  function toAuthoredTime(t) {
+    let d = 0;
+    for (let i = 0; i < SHOTS.length; i++) if (t >= SHOTS[i].start) d = i;
+    const s0 = SHOTS[d].start;
+    const s1 = SHOTS[d].end;
+    const u = Math.min(1, Math.max(0, (t - s0) / (s1 - s0)));
+    return AUTHORED[d] + u * (AUTHORED[d + 1] - AUTHORED[d]);
+  }
 
   // Cinematic camera keyframes: time, camera position, look-at target.
   // Interpolated with a Catmull-Rom spline for continuous, sweeping motion.
@@ -359,6 +384,8 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
   function setPaused(p) {
     if (!active) return;
     paused = !!p;
+    if (audio.setMoviePaused) audio.setMoviePaused(paused);
+    lastNow = performance.now();
     pauseBtn.classList.toggle('is-paused', paused);
     pauseBtn.setAttribute('aria-label', paused ? 'Play' : 'Pause');
     pauseBtn.title = paused ? 'Play' : 'Pause';
@@ -406,7 +433,12 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
     camera.position.copy(p0);
     camera.lookAt(camLook);
 
-    if (audio.startCreationScore) audio.startCreationScore();
+    // Master narrated soundtrack is started by main.js inside the tap gesture.
+    if (audio.isMovieTrackActive && audio.isMovieTrackActive()) {
+      if (audio.stopCreationScore) audio.stopCreationScore(true);
+    } else if (audio.startCreationScore) {
+      audio.startCreationScore();
+    }
 
     sky.setPrologueOverride((dt, elapsed) => {
       const twilightAmt = (dayStep === 4 ? 0.5 : dayStep === 5 ? 0.18 : 0.0) * celestialProg;
@@ -443,6 +475,7 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
     active = false;
     paused = false;
     if (audio.stopCreationScore) audio.stopCreationScore();
+    if (audio.stopMovieTrack) audio.stopMovieTrack();
 
     // Slide letterbox away & fade subtitles while the Character Creator opens
     subsEl.classList.remove('show');
@@ -493,10 +526,19 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
     const now = performance.now();
     let realDt = Math.min(1.5, Math.max(0, (now - lastNow) / 1000));
     lastNow = now;
-    if (!paused) movieTime += realDt;
-    const t = movieTime;
+    const trackTime = audio.getMovieTrackTime ? audio.getMovieTrackTime() : null;
+    if (!paused) {
+      if (trackTime !== null && trackTime !== undefined) {
+        // Lock the visuals to the soundtrack clock (perfect narration sync)
+        movieTime = Math.max(movieTime, trackTime);
+      } else {
+        movieTime += realDt;
+      }
+    }
+    const mt = movieTime;
+    const t = toAuthoredTime(mt);
 
-    dayStep = dayForTime(t);
+    dayStep = dayForTime(mt);
     applyWorldForTime(t);
 
     // Day-change score accents
@@ -515,22 +557,26 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
     celestialProg = ramp(t, 20.6, 25.0);
 
     // Subtitles: fade in shortly after each shot begins, fade out before it ends
-    const shot = SHOTS[dayStep];
-    const inWindow = t >= shot.start + (dayStep === 0 ? 0.35 : 0.45) && t <= shot.end - 0.55;
+    // Subtitles follow the spoken narration: fade in as the narrator begins
+    // each passage and fade out shortly after the passage ends.
+    const nar = NARRATION[dayStep];
+    const inWindow = mt >= nar[0] - 0.25 && mt <= Math.min(SHOTS[dayStep].end - 0.3, nar[1] + 0.7);
     if (inWindow) showSubtitle(dayStep);
-    else if (shownSub === dayStep || (shownSub >= 0 && t > SHOTS[shownSub].end - 0.55)) showSubtitle(-1);
+    else if (shownSub === dayStep || (shownSub >= 0 && mt > NARRATION[shownSub][1] + 0.7)) showSubtitle(-1);
 
-    progressEl.style.width = (Math.min(1, t / DURATION) * 100).toFixed(2) + '%';
+    progressEl.style.width = (Math.min(1, mt / DURATION) * 100).toFixed(2) + '%';
 
-    if (audio.updateCreationScore) audio.updateCreationScore(t, paused);
+    if (audio.updateCreationScore && !(audio.isMovieTrackActive && audio.isMovieTrackActive())) {
+      audio.updateCreationScore(t, paused);
+    }
 
     // Golden cross-fade at the end of Day 6
-    if (t >= FADE_START && !fadingOut) {
+    if (mt >= FADE_START && !fadingOut) {
       fadingOut = true;
       fadeEl.classList.add('on');
     }
 
-    if (t >= DURATION) {
+    if (mt >= DURATION) {
       finish();
       return;
     }
@@ -611,6 +657,7 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
     getDay() { return dayStep; },
     getTime() { return movieTime; },
     getDuration() { return DURATION; },
+    getMovieTime() { return movieTime; },
     update,
   };
 }

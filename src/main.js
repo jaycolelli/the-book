@@ -11,10 +11,10 @@ import { buildVegetation } from './vegetation.js';
 import { buildWildlife } from './wildlife.js';
 import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js';
 import { buildEdenCharacters } from './characters.js';
-import { createAudioEngine } from './audio.js';
+import { createAudioEngine } from './audio.js?v=5';
 import { buildStorySystem } from './story.js';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js';
+import { createCreationPrologue } from './prologue.js?v=5';
 import { createMobileControls } from './mobile.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -144,7 +144,10 @@ function startPrologue() {
   player.setControlsEnabled(false);
   story.setBeaconsVisible(false);
   audio.start();
+  // Start the narrated soundtrack synchronously inside this tap/click (iOS Safari unlock)
+  if (audio.startMovieTrack) audio.startMovieTrack();
   prologue.start();
+  syncCinemaSoundBtn();
 }
 
 function openCreator(from) {
@@ -172,6 +175,7 @@ function showDay7Rest() {
   void day7Overlay.offsetWidth;
   day7Overlay.classList.add('visible');
   audio.playDivineChord();
+  if (audio.playDay7Track) audio.playDay7Track();
   day7Timer = setTimeout(() => {
     day7Overlay.classList.add('fade-out');
     day7Overlay.classList.remove('visible');
@@ -180,7 +184,7 @@ function showDay7Rest() {
       day7Overlay.classList.remove('fade-out');
       day7Timer = null;
     }, 850);
-  }, 1900);
+  }, 6800); // hold the card while the Day 7 narration finishes (~7.2s clip)
 }
 
 function enterGarden(playDay7 = false) {
@@ -236,10 +240,32 @@ function updateAudioBtn(muted) {
 audioBtn.addEventListener('click', () => {
   audio.start();
   updateAudioBtn(audio.toggleMute());
+  syncCinemaSoundBtn();
 });
+
+// Prologue movie sound toggle (beside Pause & Skip)
+const cinemaSoundBtn = document.getElementById('btn-prologue-sound');
+function syncCinemaSoundBtn() {
+  if (!cinemaSoundBtn) return;
+  const m = audio.isMuted();
+  cinemaSoundBtn.classList.toggle('is-muted', m);
+  cinemaSoundBtn.setAttribute('aria-label', m ? 'Sound off (tap to unmute)' : 'Sound on (tap to mute)');
+  cinemaSoundBtn.setAttribute('aria-pressed', m ? 'true' : 'false');
+  cinemaSoundBtn.title = m ? 'Unmute' : 'Mute';
+}
+if (cinemaSoundBtn) {
+  cinemaSoundBtn.addEventListener('click', () => {
+    audio.start();
+    const m = audio.toggleMute();
+    updateAudioBtn(m);
+    syncCinemaSoundBtn();
+  });
+  syncCinemaSoundBtn();
+}
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyM' && phase === 'playing') {
     updateAudioBtn(audio.toggleMute());
+    syncCinemaSoundBtn();
   }
 });
 
@@ -300,6 +326,7 @@ window.__theBook = {
   getCharacter: () => player.getAppearance(),
   player,
   prologue,
+  audio,
   characters,
   story,
   mobile,

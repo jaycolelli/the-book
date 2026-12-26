@@ -1533,3 +1533,11 @@ body.touch-device .interact-prompt {
   .cinema-day { margin-bottom: 4px; }
   .cinema-ref { margin-top: 3px; }
 }
+
+
+/* Prologue movie sound toggle */
+.btn-cinema-sound svg { width: 17px; height: 17px; }
+.btn-cinema-sound .icon-sound-off { display: none; }
+.btn-cinema-sound.is-muted .icon-sound-off { display: block; }
+.btn-cinema-sound.is-muted .icon-sound-on { display: none; }
+.btn-cinema-sound.is-muted { color: rgba(236, 226, 204, 0.5); }
