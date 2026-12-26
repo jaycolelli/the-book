@@ -1620,3 +1620,86 @@ body.voice-speaking .interact-prompt { bottom: 236px; }
 @media (max-width: 600px) {
   body.voice-speaking .interact-prompt { bottom: 290px; }
 }
+
+
+/* ===== Compact iPhone / Mobile Real Estate & 2-Line Subtitles (v8) ===== */
+body.touch-device .voice-caption {
+  bottom: max(124px, calc(env(safe-area-inset-bottom) + 118px));
+  width: min(540px, calc(100vw - 24px));
+  padding: 7px 14px 8px;
+  border-radius: 12px;
+  background: rgba(14, 11, 7, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+@media (max-width: 680px) {
+  .hud-top {
+    padding: max(8px, env(safe-area-inset-top)) 10px 0 !important;
+    gap: 6px !important;
+  }
+  .quest-panel {
+    padding: 6px 11px !important;
+    border-radius: 11px !important;
+    max-width: 58vw !important;
+  }
+  .quest-chapter,
+  .hud-pilgrim {
+    display: none !important;
+  }
+  .quest-title {
+    font-size: 12.5px !important;
+    line-height: 1.2 !important;
+    margin-bottom: 2px !important;
+  }
+  .quest-subtitle {
+    font-size: 10.5px !important;
+    line-height: 1.25 !important;
+  }
+  .compass-bar {
+    padding: 5px 12px !important;
+    font-size: 12px !important;
+    min-height: 30px !important;
+  }
+  .hud-btn {
+    padding: 7px 9px !important;
+    min-height: 34px !important;
+  }
+  .mobile-stick-zone {
+    width: 98px !important;
+    height: 98px !important;
+    left: max(14px, env(safe-area-inset-left)) !important;
+    bottom: max(16px, env(safe-area-inset-bottom)) !important;
+  }
+  .mobile-stick-knob {
+    width: 42px !important;
+    height: 42px !important;
+  }
+  .mobile-stick-hint {
+    display: none !important;
+  }
+  .mobile-action-pad {
+    right: max(14px, env(safe-area-inset-right)) !important;
+    bottom: max(16px, env(safe-area-inset-bottom)) !important;
+    gap: 8px !important;
+  }
+  .mobile-btn {
+    min-width: 92px !important;
+    min-height: 42px !important;
+    padding: 8px 13px !important;
+    font-size: 12px !important;
+  }
+  .voice-caption {
+    bottom: max(124px, calc(env(safe-area-inset-bottom) + 118px)) !important;
+    width: calc(100vw - 24px) !important;
+    padding: 7px 14px 8px !important;
+  }
+  .voice-speaker {
+    font-size: 10px !important;
+    letter-spacing: 0.16em !important;
+    margin-bottom: 3px !important;
+  }
+  .voice-text {
+    font-size: 14.5px !important;
+    line-height: 1.32 !important;
+  }
+}

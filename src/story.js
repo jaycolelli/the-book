@@ -280,6 +280,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   const journalPillEl = document.getElementById('journal-pill');
 
   let captionHideTimer = null;
+  let captionChunkTimers = [];
   let pillTimer = null;
   let speakingKey = null;     // encounter currently being spoken
   let climaxRunning = false;  // Genesis 3 sequence in progress
@@ -287,19 +288,73 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   const greeted = new Set();  // characters/landmarks already auto-voiced
   const journaledChars = new Set();
 
+  function clearCaptionChunks() {
+    for (const id of captionChunkTimers) clearTimeout(id);
+    captionChunkTimers = [];
+  }
+
+  function splitSubtitleChunks(text, maxChars = 66) {
+    const clean = text.replace(/\s+/g, ' ').trim();
+    if (clean.length <= maxChars) return [clean];
+    const words = clean.split(' ');
+    const chunks = [];
+    let cur = '';
+    for (const w of words) {
+      const next = cur ? cur + ' ' + w : w;
+      if (next.length > maxChars && cur) {
+        chunks.push(cur);
+        cur = w;
+      } else {
+        cur = next;
+      }
+      // Prefer breaking cleanly after sentence-ending punctuation once chunk has substance
+      if (cur.length >= 28 && /[.!?;:][’”'"]*$/.test(cur)) {
+        chunks.push(cur);
+        cur = '';
+      }
+    }
+    if (cur) {
+      if (chunks.length && cur.length < 18 && (chunks[chunks.length - 1].length + 1 + cur.length) <= maxChars + 14) {
+        chunks[chunks.length - 1] += ' ' + cur;
+      } else {
+        chunks.push(cur);
+      }
+    }
+    return chunks;
+  }
+
   function showCaption(line) {
     if (!captionEl) return;
     if (captionHideTimer) { clearTimeout(captionHideTimer); captionHideTimer = null; }
+    clearCaptionChunks();
     captionSpeakerEl.textContent = line.speaker;
-    captionTextEl.textContent = line.text;
+    const isNarrow = window.innerWidth <= 680;
+    const chunks = splitSubtitleChunks(line.text, isNarrow ? 58 : 88);
+    captionTextEl.textContent = chunks[0] || line.text;
     captionEl.classList.remove('hidden');
     void captionEl.offsetWidth;
     captionEl.classList.add('visible');
     document.body.classList.add('voice-speaking');
+
+    if (chunks.length > 1) {
+      // Advance movie-style 1-2 line subtitle chunks at natural narration pace (~2.65 words/sec)
+      let elapsedMs = 0;
+      for (let i = 0; i < chunks.length - 1; i++) {
+        const wordCount = Math.max(3, chunks[i].split(/\s+/).length);
+        const holdMs = Math.max(1900, Math.round(wordCount * 385));
+        elapsedMs += holdMs;
+        const nextText = chunks[i + 1];
+        const tid = setTimeout(() => {
+          captionTextEl.textContent = nextText;
+        }, elapsedMs);
+        captionChunkTimers.push(tid);
+      }
+    }
   }
 
   function hideCaption(delay = 900) {
     if (!captionEl) return;
+    clearCaptionChunks();
     if (captionHideTimer) clearTimeout(captionHideTimer);
     captionHideTimer = setTimeout(() => {
       captionEl.classList.remove('visible');
@@ -327,7 +382,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=7';
+    const url = VOICE_BASE + line.file + '?v=8';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
         // An interrupted clip was replaced by a newer line, which owns the caption now

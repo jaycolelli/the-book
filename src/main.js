@@ -10,11 +10,11 @@ import { buildSkyAndLighting } from './sky.js';
 import { buildVegetation } from './vegetation.js';
 import { buildWildlife } from './wildlife.js';
 import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js';
-import { buildEdenCharacters } from './characters.js?v=7';
-import { createAudioEngine } from './audio.js?v=7';
-import { buildStorySystem } from './story.js?v=7';
+import { buildEdenCharacters } from './characters.js?v=8';
+import { createAudioEngine } from './audio.js?v=8';
+import { buildStorySystem } from './story.js?v=8';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js?v=7';
+import { createCreationPrologue } from './prologue.js?v=8';
 import { createMobileControls } from './mobile.js';
 
 const canvas = document.getElementById('game-canvas');
