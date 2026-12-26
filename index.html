@@ -32,7 +32,10 @@
       <p class="title-desc">
         Walk through the sunlit valley of Creation, behold its living wonders, stand beneath the Tree of Life, and witness the moment that changed history forever.
       </p>
-      <button id="btn-begin" class="btn-primary">Begin Journey</button>
+      <div class="title-actions">
+        <button id="btn-begin" class="btn-primary">Begin Journey</button>
+        <button id="btn-customize-title" class="btn-secondary">Customize Character</button>
+      </div>
       <div class="title-controls-hint">
         <span><b>WASD / Arrows</b> Move</span>
         <span><b>Mouse Drag / Q&middot;R</b> Look</span>
@@ -43,11 +46,93 @@
     </div>
   </div>
 
+
+  <!-- Character Creator (presets + full customization, live 3D preview) -->
+  <div id="creator-panel" class="creator-panel hidden" aria-label="Character Creator">
+    <div class="creator-head">
+      <div>
+        <div class="title-eyebrow">Chapter I &middot; The Garden of Eden</div>
+        <h2 class="creator-title">Create Your Character</h2>
+        <p class="creator-sub">Choose a familiar face, or shape your own pilgrim.</p>
+      </div>
+      <button id="btn-creator-back" class="btn-ghost" title="Back">&larr; Back</button>
+    </div>
+
+    <div class="creator-scroll">
+      <div class="creator-label">Ready-made Characters</div>
+      <div id="creator-presets" class="preset-row"></div>
+
+      <div class="creator-divider"><span></span><i>&#10022;</i><span></span></div>
+
+      <div class="creator-field">
+        <label class="creator-label" for="creator-name">Character Name</label>
+        <input id="creator-name" class="creator-input" type="text" maxlength="20" autocomplete="off" spellcheck="false" />
+      </div>
+
+      <div class="creator-field">
+        <div class="creator-label">Build</div>
+        <div id="opt-build" class="seg-row"></div>
+      </div>
+
+      <div class="creator-field">
+        <div class="creator-label">Skin Tone</div>
+        <div id="opt-skin" class="swatch-row"></div>
+      </div>
+
+      <div class="creator-field">
+        <div class="creator-label">Hair Style</div>
+        <div id="opt-hairstyle" class="seg-row"></div>
+      </div>
+
+      <div class="creator-field">
+        <div class="creator-label">Beard</div>
+        <div id="opt-beard" class="seg-row"></div>
+      </div>
+
+      <div class="creator-field">
+        <div class="creator-label">Hair Color</div>
+        <div id="opt-haircolor" class="swatch-row"></div>
+      </div>
+
+      <div class="creator-field">
+        <div class="creator-label">Tunic Color</div>
+        <div id="opt-tunic" class="swatch-row"></div>
+      </div>
+
+      <div class="creator-field">
+        <div class="creator-label">Cloak / Mantle</div>
+        <div id="opt-cloak" class="seg-row"></div>
+      </div>
+
+      <div class="creator-field" id="opt-cloakcolor-row">
+        <div class="creator-label">Cloak Color</div>
+        <div id="opt-cloakcolor" class="swatch-row"></div>
+      </div>
+
+      <div class="creator-field">
+        <div class="creator-label">Carried Item</div>
+        <div id="opt-item" class="seg-row"></div>
+      </div>
+    </div>
+
+    <div class="creator-foot">
+      <button id="btn-enter-garden" class="btn-primary">Enter the Garden</button>
+    </div>
+  </div>
+
+  <!-- Preview rotate controls (left side, creator only) -->
+  <div id="creator-rotate" class="creator-rotate hidden">
+    <button id="btn-rotate-left" class="rotate-btn" title="Rotate left">&#8249;</button>
+    <span class="rotate-hint">Drag to turn</span>
+    <button id="btn-rotate-right" class="rotate-btn" title="Rotate right">&#8250;</button>
+  </div>
+
   <!-- Minimal In-Game HUD -->
   <div id="hud" class="hud hidden">
     <div class="hud-top">
       <div class="quest-panel">
         <div class="quest-chapter">CHAPTER I &middot; GENESIS 1&ndash;3</div>
+        <div id="hud-pilgrim" class="hud-pilgrim"></div>
         <div id="quest-title" class="quest-title">Behold Creation</div>
         <div id="quest-subtitle" class="quest-subtitle">Discover the 4 Living Wonders of Eden (0 / 4)</div>
       </div>
@@ -60,6 +145,10 @@
       </div>
 
       <div class="hud-actions">
+        <button id="btn-customize" class="hud-btn" title="Customize Character">
+          <span class="btn-icon">&#10022;</span>
+          <span>Customize</span>
+        </button>
         <button id="btn-journal" class="hud-btn" title="Scripture Journal (J)">
           <span class="btn-icon">&#128214;</span>
           <span>Journal <b id="journal-count">0/6</b></span>
@@ -109,6 +198,7 @@
         <div>
           <div class="story-tag">THE BOOK &middot; CHAPTER I</div>
           <h2 class="journal-title">Scripture Journal</h2>
+          <div id="journal-pilgrim" class="journal-pilgrim"></div>
         </div>
         <button id="btn-close-journal" class="btn-ghost">&times; Close</button>
       </div>

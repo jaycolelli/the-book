@@ -341,6 +341,7 @@ export function buildStorySystem(scene, audio, sky, onModalToggle) {
   });
 
   window.addEventListener('keydown', (e) => {
+    if (document.body.dataset.phase && document.body.dataset.phase !== 'playing') return;
     if (e.code === 'KeyE' && !modalOpen && activeLandmark) {
       interactWith(activeLandmark);
     }

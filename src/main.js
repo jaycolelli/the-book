@@ -9,9 +9,10 @@ import { buildWater } from './water.js';
 import { buildSkyAndLighting } from './sky.js';
 import { buildVegetation } from './vegetation.js';
 import { buildWildlife } from './wildlife.js';
-import { buildPlayer } from './player.js';
+import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js';
 import { createAudioEngine } from './audio.js';
 import { buildStorySystem } from './story.js';
+import { createCharacterCreator } from './creator.js';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -51,22 +52,103 @@ const wildlife = buildWildlife(scene);
 const player = buildPlayer(scene, camera, canvas);
 const audio = createAudioEngine();
 
-let started = false;
+// Game flow: 'title' -> 'creator' -> 'playing'  (creator can be reopened from 'playing')
+let phase = 'title';
+let creatorReturn = 'title';
+let started = false; // true once the player has entered the garden at least once
+document.body.dataset.phase = phase;
+
 const story = buildStorySystem(scene, audio, sky, (modalOpen) => {
-  if (started) player.setControlsEnabled(!modalOpen);
+  if (phase === 'playing') player.setControlsEnabled(!modalOpen);
 });
 
-// Title screen Begin Journey button
 const titleOverlay = document.getElementById('title-overlay');
 const hud = document.getElementById('hud');
-document.getElementById('btn-begin').addEventListener('click', () => {
+const rotateBar = document.getElementById('creator-rotate');
+const hudPilgrim = document.getElementById('hud-pilgrim');
+const journalPilgrim = document.getElementById('journal-pilgrim');
+
+let character = normalizeConfig(loadSavedCharacter() || PRESETS.adam.config);
+
+function showCharacterName(cfg) {
+  const label = 'Pilgrim: ' + cfg.name;
+  if (hudPilgrim) hudPilgrim.textContent = label;
+  if (journalPilgrim) journalPilgrim.textContent = label;
+}
+showCharacterName(character);
+
+const creator = createCharacterCreator(character, {
+  onChange: (cfg) => {
+    character = player.applyAppearance(cfg);
+  },
+  onEnter: (cfg) => {
+    character = player.applyAppearance(cfg);
+    saveCharacter(character);
+    showCharacterName(character);
+    enterGarden();
+  },
+  onBack: () => {
+    if (creatorReturn === 'playing') {
+      // Discard nothing harmful: revert to the saved character
+      character = normalizeConfig(loadSavedCharacter() || character);
+      player.applyAppearance(character);
+      creator.setConfig(character);
+      enterGarden();
+    } else {
+      goToTitle();
+    }
+  },
+});
+
+function openCreator(from) {
+  creatorReturn = from;
+  phase = 'creator';
+  document.body.dataset.phase = phase;
+  titleOverlay.classList.add('hidden');
+  hud.classList.add('hidden');
+  player.setControlsEnabled(false);
+  player.setMode('creator');
+  creator.setConfig(character);
+  player.applyAppearance(character);
+  creator.show();
+  rotateBar.classList.remove('hidden');
+  audio.start();
+}
+
+function enterGarden() {
+  phase = 'playing';
   started = true;
+  document.body.dataset.phase = phase;
+  creator.hide();
+  rotateBar.classList.add('hidden');
   titleOverlay.classList.add('hidden');
   hud.classList.remove('hidden');
   audio.start();
-  player.snapCamera();
-  player.setControlsEnabled(true);
+  player.setMode('play');
+  player.setControlsEnabled(!story.isModalOpen());
+}
+
+function goToTitle() {
+  phase = 'title';
+  document.body.dataset.phase = phase;
+  creator.hide();
+  rotateBar.classList.add('hidden');
+  hud.classList.add('hidden');
+  titleOverlay.classList.remove('hidden');
+  player.setControlsEnabled(false);
+  player.setMode('title');
+  player.root.rotation.y = Math.PI;
+}
+
+document.getElementById('btn-begin').addEventListener('click', () => openCreator('title'));
+document.getElementById('btn-customize-title').addEventListener('click', () => openCreator('title'));
+document.getElementById('btn-customize').addEventListener('click', () => {
+  if (phase !== 'playing' || story.isModalOpen()) return;
+  openCreator('playing');
 });
+
+document.getElementById('btn-rotate-left').addEventListener('click', () => player.rotatePreview(-Math.PI / 6));
+document.getElementById('btn-rotate-right').addEventListener('click', () => player.rotatePreview(Math.PI / 6));
 
 // Audio mute toggle
 const audioBtn = document.getElementById('btn-audio');
@@ -81,7 +163,7 @@ audioBtn.addEventListener('click', () => {
   updateAudioBtn(audio.toggleMute());
 });
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyM' && started) {
+  if (e.code === 'KeyM' && phase === 'playing') {
     updateAudioBtn(audio.toggleMute());
   }
 });
@@ -104,7 +186,7 @@ function animate() {
   const elapsed = clock.elapsedTime;
 
   // Live cinematic orbiting camera behind Title Screen
-  if (!started) {
+  if (phase === 'title') {
     const angle = elapsed * 0.11 + 0.5;
     camera.position.set(
       Math.cos(angle) * 44,
@@ -130,3 +212,6 @@ function animate() {
 }
 
 animate();
+
+// Expose a tiny debug handle for automated checks (read-only use)
+window.__theBook = { getPhase: () => phase, getCharacter: () => player.getAppearance(), player };
