@@ -182,7 +182,7 @@ function dressInGloryAndLeaves(npc, female) {
 
   // Natural bare skin-tone stylized silhouette before the Fall (zero explicit detail),
   // transitioning cleanly to woven olive fig-leaf under-layer after Genesis 3:7.
-  const skinCol = new THREE.Color(npc.config.skin);
+  const skinCol = new THREE.Color(female ? EVE_NPC_CONFIG.skin : ADAM_NPC_CONFIG.skin);
   const underGloryMat = new THREE.MeshStandardMaterial({
     color: skinCol, emissive: skinCol.clone().multiplyScalar(0.08), emissiveIntensity: 0.08, roughness: 0.72,
   });
