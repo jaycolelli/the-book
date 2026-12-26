@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Book — Chapter I: The Garden of Eden</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Cinematic Title Overlay -->
+  <div id="title-overlay" class="overlay visible">
+    <div class="title-card">
+      <div class="title-eyebrow">A Chronological Journey Through Scripture</div>
+      <h1 class="title-main">THE BOOK</h1>
+      <div class="title-divider"><span></span><i>&#10022;</i><span></span></div>
+      <h2 class="title-chapter">Chapter I &mdash; In The Beginning</h2>
+      <p class="title-subtitle">The Garden of Eden &middot; Genesis 1&ndash;3</p>
+      <p class="title-desc">
+        Walk through the sunlit valley of Creation, behold its living wonders, stand beneath the Tree of Life, and witness the moment that changed history forever.
+      </p>
+      <button id="btn-begin" class="btn-primary">Begin Journey</button>
+      <div class="title-controls-hint">
+        <span><b>WASD / Arrows</b> Move</span>
+        <span><b>Mouse Drag / Q&middot;R</b> Look</span>
+        <span><b>Shift</b> Sprint</span>
+        <span><b>Space</b> Jump</span>
+        <span><b>E</b> Interact</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal In-Game HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="quest-panel">
+        <div class="quest-chapter">CHAPTER I &middot; GENESIS 1&ndash;3</div>
+        <div id="quest-title" class="quest-title">Behold Creation</div>
+        <div id="quest-subtitle" class="quest-subtitle">Discover the 4 Living Wonders of Eden (0 / 4)</div>
+      </div>
+
+      <div class="compass-bar">
+        <div class="compass-dot"></div>
+        <span id="compass-label">Nearest Wonder</span>
+        <span id="compass-dist" class="compass-dist">42m</span>
+        <div id="compass-arrow" class="compass-arrow">&#10148;</div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-journal" class="hud-btn" title="Scripture Journal (J)">
+          <span class="btn-icon">&#128214;</span>
+          <span>Journal <b id="journal-count">0/6</b></span>
+        </button>
+        <button id="btn-audio" class="hud-btn" title="Toggle Audio (M)">
+          <span id="audio-icon" class="btn-icon">&#128266;</span>
+          <span id="audio-label">Sound On</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Interaction Prompt -->
+    <div id="interact-prompt" class="interact-prompt hidden">
+      <span class="key-badge">E</span>
+      <span id="interact-text">Behold Wonder</span>
+    </div>
+
+    <!-- Bottom Controls Hint -->
+    <div class="hud-bottom">
+      <div class="controls-strip">
+        <span><b>WASD</b> Move</span>
+        <span><b>Drag / Q&middot;R</b> Orbit Camera</span>
+        <span><b>Shift</b> Sprint</span>
+        <span><b>Space</b> Jump</span>
+        <span><b>J</b> Journal</span>
+        <span><b>M</b> Mute</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Story Beat / Scripture Modal -->
+  <div id="story-modal" class="overlay hidden">
+    <div class="story-card">
+      <div id="story-tag" class="story-tag">LIVING WONDER</div>
+      <h2 id="story-title" class="story-title">Let There Be Light</h2>
+      <p id="story-body" class="story-body"></p>
+      <blockquote id="story-verse" class="story-verse"></blockquote>
+      <div id="story-ref" class="story-ref"></div>
+      <div id="story-choices" class="story-choices"></div>
+    </div>
+  </div>
+
+  <!-- Scripture Journal Drawer -->
+  <div id="journal-modal" class="overlay hidden">
+    <div class="journal-card">
+      <div class="journal-header">
+        <div>
+          <div class="story-tag">THE BOOK &middot; CHAPTER I</div>
+          <h2 class="journal-title">Scripture Journal</h2>
+        </div>
+        <button id="btn-close-journal" class="btn-ghost">&times; Close</button>
+      </div>
+      <div id="journal-list" class="journal-list"></div>
+    </div>
+  </div>
+
+  <!-- Chapter Complete Screen -->
+  <div id="complete-modal" class="overlay hidden">
+    <div class="complete-card">
+      <div class="story-tag">CHAPTER I COMPLETE</div>
+      <h1 class="complete-title">The Promise of Redemption</h1>
+      <div class="title-divider"><span></span><i>&#10022;</i><span></span></div>
+      <p class="complete-body">
+        Though shadow entered the garden, God did not abandon His creation. Even in the storm, a beam of golden grace broke through&mdash;the first promise of a Redeemer who would one day heal the world.
+      </p>
+      <blockquote class="story-verse">
+        &ldquo;And I will put enmity between you and the woman, and between your offspring and hers; he will crush your head, and you will strike his heel.&rdquo;
+      </blockquote>
+      <div class="story-ref">Genesis 3:15</div>
+
+      <div id="complete-summary" class="complete-summary"></div>
+
+      <div class="next-chapter-teaser">
+        <div class="teaser-label">COMING SOON</div>
+        <div class="teaser-title">Chapter II: The Flood &amp; The Ark &middot; Genesis 6&ndash;9</div>
+        <p class="teaser-desc">Walk with Noah as the skies darken over an ancient world and a vessel of mercy rises upon the waters.</p>
+      </div>
+
+      <div class="complete-actions">
+        <button id="btn-explore" class="btn-primary">Continue Exploring Eden</button>
+        <button id="btn-open-journal-end" class="btn-secondary">Read Scripture Journal</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
