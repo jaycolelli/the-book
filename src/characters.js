@@ -117,12 +117,14 @@ function gloryMaterial(color, rim, opacity, folds, additive = false) {
 }
 
 function makeGloryDrape(female) {
-  // Lathe profile: (radius, y) from the ankle hem up over the shoulders.
+  // Tasteful swirling sunlit garden mist veiling only the modest mid-section
+  // (hips/waist for Adam, hips/waist + chest for Eve) while keeping shoulders,
+  // arms, and lower legs naturally bare (zero explicit detail, no angel robe).
   const pts = female
-    ? [[0.455, 0.03], [0.44, 0.25], [0.40, 0.55], [0.345, 0.82], [0.315, 1.05], [0.305, 1.30], [0.30, 1.44], [0.25, 1.53], [0.15, 1.575]]
-    : [[0.43, 0.03], [0.42, 0.25], [0.395, 0.55], [0.375, 0.82], [0.36, 1.05], [0.345, 1.30], [0.335, 1.44], [0.27, 1.53], [0.16, 1.575]];
+    ? [[0.41, 0.52], [0.39, 0.68], [0.355, 0.86], [0.33, 1.06], [0.325, 1.24], [0.31, 1.36]]
+    : [[0.40, 0.54], [0.39, 0.68], [0.38, 0.84], [0.365, 0.98], [0.35, 1.06]];
   const curve = new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y)));
-  return new THREE.LatheGeometry(curve.getPoints(40), 36);
+  return new THREE.LatheGeometry(curve.getPoints(32), 36);
 }
 
 function makeFigLeafGeometry() {
@@ -178,9 +180,11 @@ function dressInGloryAndLeaves(npc, female) {
   for (const m of hideAlways) m.visible = false;
   if (rig.itemGroup) rig.itemGroup.visible = false; // Adam carries no traveler's stick here
 
-  // Under-robe: modest full-coverage base that the glory / leaves dress over
+  // Natural bare skin-tone stylized silhouette before the Fall (zero explicit detail),
+  // transitioning cleanly to woven olive fig-leaf under-layer after Genesis 3:7.
+  const skinCol = new THREE.Color(npc.config.skin);
   const underGloryMat = new THREE.MeshStandardMaterial({
-    color: 0xf3cf7e, emissive: 0xd99a2e, emissiveIntensity: 0.32, roughness: 0.55,
+    color: skinCol, emissive: skinCol.clone().multiplyScalar(0.08), emissiveIntensity: 0.08, roughness: 0.72,
   });
   const underLeafMat = new THREE.MeshStandardMaterial({
     color: 0x3f6428, emissive: 0x0d1f08, emissiveIntensity: 0.2, roughness: 0.92,
@@ -188,20 +192,6 @@ function dressInGloryAndLeaves(npc, female) {
   const underMat = underGloryMat.clone();
   for (const m of garmentMeshes) {
     m.material = underMat;
-    // Male knee-length tunic -> modest ankle-length robe form (covers the legs)
-    if (!female && m.geometry.type === 'CylinderGeometry' && Math.abs(m.position.y - 0.65) < 0.01) {
-      m.geometry = new THREE.CylinderGeometry(0.30, 0.385, 0.80, 14);
-      m.position.y = 0.43;
-    }
-  }
-
-  // Shoulder covering on the upper arms (light before the Fall, leaves after)
-  const sleeveGeo = new THREE.CylinderGeometry(female ? 0.082 : 0.09, female ? 0.105 : 0.10, female ? 0.36 : 0.27, 10);
-  for (const pivot of [rig.armLPivot, rig.armRPivot]) {
-    const sl = new THREE.Mesh(sleeveGeo, underMat);
-    sl.position.y = female ? -0.16 : -0.11;
-    sl.castShadow = true;
-    pivot.add(sl);
   }
 
   // ================= GLORY (before the Fall) =================
@@ -226,7 +216,7 @@ function dressInGloryAndLeaves(npc, female) {
   );
   mantle.scale.set(1.0, 0.62, 0.92);
   mantle.position.y = 1.40;
-  gloryGroup.add(mantle);
+  mantle.visible = false; // bare shoulders
 
   // Warm rim-light aura shell around the figure
   const auraMat = new THREE.ShaderMaterial({
@@ -254,7 +244,7 @@ function dressInGloryAndLeaves(npc, female) {
   const headHalo = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.018, 8, 32), headHaloMat);
   headHalo.rotation.x = Math.PI / 2;
   headHalo.position.y = 2.12;
-  gloryGroup.add(headHalo);
+  headHalo.visible = false; // no angel halos on Adam & Eve
 
   // Golden light motes drifting slowly upward around the figure
   const moteCount = 34;
@@ -373,18 +363,18 @@ function applyAttire(npc, g) {
   const f = 1 - g; // fig-leaf reveal
   A.gloryAmount = g;
   A.gloryGroup.visible = g > 0.01;
-  A.innerDrapeMat.uniforms.uOpacity.value = 0.86 * g;
-  A.outerDrapeMat.uniforms.uOpacity.value = 0.36 * g;
-  A.mantleMat.uniforms.uOpacity.value = 0.78 * g;
-  A.auraMat.uniforms.uOpacity.value = 0.55 * g;
-  A.headHaloMat.opacity = 0.42 * g;
+  A.innerDrapeMat.uniforms.uOpacity.value = 0.94 * g;
+  A.outerDrapeMat.uniforms.uOpacity.value = 0.42 * g;
+  A.mantleMat.uniforms.uOpacity.value = 0;
+  A.auraMat.uniforms.uOpacity.value = 0.32 * g;
+  A.headHaloMat.opacity = 0;
   A.moteMat.opacity = 0.9 * g;
   A.glowLight.intensity = 1.0 * g;
 
   // Under-robe shifts from luminous ivory to deep woven olive as the glory fades
   A.underMat.color.copy(A.underGloryMat.color).lerp(A.underLeafMat.color, f);
   A.underMat.emissive.copy(A.underGloryMat.emissive).lerp(A.underLeafMat.emissive, f);
-  A.underMat.emissiveIntensity = THREE.MathUtils.lerp(0.28, 0.12, f);
+  A.underMat.emissiveIntensity = THREE.MathUtils.lerp(0.06, 0.14, f);
   A.underMat.roughness = THREE.MathUtils.lerp(0.55, 0.92, f);
 
   // Leaves appear in the second half of the transition, as the light thins
