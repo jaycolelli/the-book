@@ -327,7 +327,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=6';
+    const url = VOICE_BASE + line.file + '?v=7';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
         // An interrupted clip was replaced by a newer line, which owns the caption now
@@ -365,6 +365,9 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       if (!alive() || interrupted) return;
       // Genesis 3:6 — the narrator tells of the fruit being taken as thunder rolls
       audio.setMood('storm');
+      // Genesis 3:6–7 — the glory of Eden's innocence fades; Adam & Eve's
+      // radiant garments of light gently give way to woven fig leaves.
+      if (characters && characters.setFallen) characters.setFallen(true);
       speak('climax_fall', (interrupted2) => {
         if (!alive() || interrupted2) return;
         // Distant thunder, then the Voice of the Lord: "Where are you?" and the Promise

@@ -503,7 +503,7 @@ export function createAudioEngine() {
     if (!voiceEl || voicePrimed) return;
     voicePrimed = true;
     try {
-      if (!voiceEl.src) voiceEl.src = 'audio/voices/wonder_light.mp3?v=6';
+      if (!voiceEl.src) voiceEl.src = 'audio/voices/wonder_light.mp3?v=7';
       voiceEl.muted = true;
       const p = voiceEl.play();
       if (p && p.then) {

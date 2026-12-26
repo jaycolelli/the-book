@@ -28,6 +28,410 @@ const EVE_NPC_CONFIG = {
   item: 'none',
 };
 
+// =====================================================================
+// Adam & Eve — "naked and unashamed" (Genesis 2:25), told reverently:
+//   BEFORE the Fall: clothed in a luminous golden-white veil of glory
+//                    (the ancient "garments of light"), modestly wrapping
+//                    shoulders to ankles, with a warm rim glow and rising motes.
+//   AFTER  the Fall: the glory softly fades and modest, layered woven
+//                    fig-leaf garments with a vine sash are revealed (Gen 3:7).
+// The underlying body is always a fully covered, modest robe form; only the
+// outer "clothing" layers change. Nothing anatomical is ever shown.
+// =====================================================================
+
+const GLORY_VERT = `
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  varying vec3 vPos;
+  void main() {
+    vUv = uv;
+    vPos = position;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vView = normalize(-mv.xyz);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+// Soft woven-light drape: luminous body with brighter vertical folds and a
+// bright silhouette rim, gently drifting upward.
+const GLORY_FRAG = `
+  uniform vec3 uColor;
+  uniform vec3 uRim;
+  uniform float uOpacity;
+  uniform float uTime;
+  uniform float uFolds;
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  varying vec3 vPos;
+  void main() {
+    float ndv = abs(dot(normalize(vNormal), normalize(vView)));
+    float rim = pow(1.0 - ndv, 1.6);
+    float ang = atan(vPos.z, vPos.x);
+    float fold = 0.5 + 0.5 * sin(ang * uFolds + vUv.y * 2.5 - uTime * 0.7);
+    float flow = 0.5 + 0.5 * sin(vUv.y * 9.0 - uTime * 1.3 + ang * 2.0);
+    float hem = smoothstep(0.0, 0.10, vUv.y);
+    float top = smoothstep(1.0, 0.86, vUv.y);
+    float body = 0.16 + 0.30 * fold + 0.08 * flow;
+    float a = (body + rim * 0.95) * hem * (0.55 + 0.45 * top);
+    vec3 col = mix(uColor, uRim, clamp(rim * 0.8 + (1.0 - fold) * 0.45, 0.0, 1.0));
+    gl_FragColor = vec4(col, clamp(a, 0.0, 1.0) * uOpacity);
+  }
+`;
+
+// Warm halo shell behind the figure (rim light around the silhouette)
+const AURA_FRAG = `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform float uTime;
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  void main() {
+    float ndv = abs(dot(normalize(vNormal), normalize(vView)));
+    float rim = pow(ndv, 2.4);
+    float fade = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.80, vUv.y);
+    float shimmer = 0.9 + 0.1 * sin(uTime * 1.7 + vUv.y * 6.0);
+    gl_FragColor = vec4(uColor, rim * fade * shimmer * uOpacity);
+  }
+`;
+
+function gloryMaterial(color, rim, opacity, folds, additive = false) {
+  return new THREE.ShaderMaterial({
+    vertexShader: GLORY_VERT,
+    fragmentShader: GLORY_FRAG,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    uniforms: {
+      uColor: { value: new THREE.Color(color) },
+      uRim: { value: new THREE.Color(rim) },
+      uOpacity: { value: opacity },
+      uTime: { value: 0 },
+      uFolds: { value: folds },
+    },
+  });
+}
+
+function makeGloryDrape(female) {
+  // Lathe profile: (radius, y) from the ankle hem up over the shoulders.
+  const pts = female
+    ? [[0.455, 0.03], [0.44, 0.25], [0.40, 0.55], [0.345, 0.82], [0.315, 1.05], [0.305, 1.30], [0.30, 1.44], [0.25, 1.53], [0.15, 1.575]]
+    : [[0.43, 0.03], [0.42, 0.25], [0.395, 0.55], [0.375, 0.82], [0.36, 1.05], [0.345, 1.30], [0.335, 1.44], [0.27, 1.53], [0.16, 1.575]];
+  const curve = new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y)));
+  return new THREE.LatheGeometry(curve.getPoints(40), 36);
+}
+
+function makeFigLeafGeometry() {
+  // Stylized fig leaf: rounded blade with soft lobes, tip pointing down.
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.5);
+  s.bezierCurveTo(0.20, 0.50, 0.34, 0.40, 0.30, 0.24);
+  s.bezierCurveTo(0.46, 0.18, 0.44, -0.02, 0.27, -0.06);
+  s.bezierCurveTo(0.30, -0.26, 0.14, -0.40, 0.0, -0.52);
+  s.bezierCurveTo(-0.14, -0.40, -0.30, -0.26, -0.27, -0.06);
+  s.bezierCurveTo(-0.44, -0.02, -0.46, 0.18, -0.30, 0.24);
+  s.bezierCurveTo(-0.34, 0.40, -0.20, 0.50, 0, 0.5);
+  const g = new THREE.ShapeGeometry(s, 6);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    p.setZ(i, -(x * x * 0.55 + y * y * 0.18));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+function radiusAt(profile, y) {
+  if (y >= profile[0][1]) return profile[0][0];
+  for (let i = 0; i < profile.length - 1; i++) {
+    const [r0, y0] = profile[i];
+    const [r1, y1] = profile[i + 1];
+    if (y <= y0 && y >= y1) {
+      const t = (y0 - y) / Math.max(1e-5, y0 - y1);
+      return r0 + (r1 - r0) * t;
+    }
+  }
+  return profile[profile.length - 1][0];
+}
+
+function dressInGloryAndLeaves(npc, female) {
+  const body = npc.bodyGroup;
+  const rig = npc.rig;
+
+  // ---- Identify the earthly linen clothing on the shared rig ----
+  const linen = new THREE.Color('#efe3cb');
+  const beltShade = linen.clone().lerp(new THREE.Color(0x000000), 0.45);
+  const trimGold = new THREE.Color(0xd9a84e);
+  const sashCol = new THREE.Color(female ? '#e8dcc0' : '#8a5a34');
+  const garmentMeshes = [];
+  const hideAlways = [];
+  body.traverse((o) => {
+    if (!o.isMesh || !o.material || !o.material.color) return;
+    const c = o.material.color;
+    if (c.equals(linen)) garmentMeshes.push(o);
+    else if (c.equals(beltShade) || c.equals(trimGold) || c.equals(sashCol)) hideAlways.push(o);
+  });
+  for (const m of hideAlways) m.visible = false;
+  if (rig.itemGroup) rig.itemGroup.visible = false; // Adam carries no traveler's stick here
+
+  // Under-robe: modest full-coverage base that the glory / leaves dress over
+  const underGloryMat = new THREE.MeshStandardMaterial({
+    color: 0xf3cf7e, emissive: 0xd99a2e, emissiveIntensity: 0.32, roughness: 0.55,
+  });
+  const underLeafMat = new THREE.MeshStandardMaterial({
+    color: 0x3f6428, emissive: 0x0d1f08, emissiveIntensity: 0.2, roughness: 0.92,
+  });
+  const underMat = underGloryMat.clone();
+  for (const m of garmentMeshes) {
+    m.material = underMat;
+    // Male knee-length tunic -> modest ankle-length robe form (covers the legs)
+    if (!female && m.geometry.type === 'CylinderGeometry' && Math.abs(m.position.y - 0.65) < 0.01) {
+      m.geometry = new THREE.CylinderGeometry(0.30, 0.385, 0.80, 14);
+      m.position.y = 0.43;
+    }
+  }
+
+  // Shoulder covering on the upper arms (light before the Fall, leaves after)
+  const sleeveGeo = new THREE.CylinderGeometry(female ? 0.082 : 0.09, female ? 0.105 : 0.10, female ? 0.36 : 0.27, 10);
+  for (const pivot of [rig.armLPivot, rig.armRPivot]) {
+    const sl = new THREE.Mesh(sleeveGeo, underMat);
+    sl.position.y = female ? -0.16 : -0.11;
+    sl.castShadow = true;
+    pivot.add(sl);
+  }
+
+  // ================= GLORY (before the Fall) =================
+  const gloryGroup = new THREE.Group();
+  body.add(gloryGroup);
+
+  const drapeGeo = makeGloryDrape(female);
+  const innerDrapeMat = gloryMaterial('#f6c453', '#e09a22', 0.86, 11);
+  gloryGroup.add(new THREE.Mesh(drapeGeo, innerDrapeMat));
+
+  const outerDrapeMat = gloryMaterial('#ffc85a', '#ffe09a', 0.36, 7, true);
+  const outerDrape = new THREE.Mesh(drapeGeo, outerDrapeMat);
+  outerDrape.scale.set(1.07, 1.0, 1.07);
+  outerDrape.position.y = -0.01;
+  gloryGroup.add(outerDrape);
+
+  // Shoulder mantle of light
+  const mantleMat = gloryMaterial('#f6c453', '#e09a22', 0.78, 8);
+  const mantle = new THREE.Mesh(
+    new THREE.SphereGeometry(female ? 0.33 : 0.36, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
+    mantleMat
+  );
+  mantle.scale.set(1.0, 0.62, 0.92);
+  mantle.position.y = 1.40;
+  gloryGroup.add(mantle);
+
+  // Warm rim-light aura shell around the figure
+  const auraMat = new THREE.ShaderMaterial({
+    vertexShader: GLORY_VERT,
+    fragmentShader: AURA_FRAG,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.BackSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uColor: { value: new THREE.Color('#ffd98a') },
+      uOpacity: { value: 0.55 },
+      uTime: { value: 0 },
+    },
+  });
+  const aura = new THREE.Mesh(drapeGeo, auraMat);
+  aura.scale.set(1.22, 1.03, 1.22);
+  gloryGroup.add(aura);
+
+  // Soft halo of light above the head
+  const headHaloMat = new THREE.MeshBasicMaterial({
+    color: 0xffe9a8, transparent: true, opacity: 0.42,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const headHalo = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.018, 8, 32), headHaloMat);
+  headHalo.rotation.x = Math.PI / 2;
+  headHalo.position.y = 2.12;
+  gloryGroup.add(headHalo);
+
+  // Golden light motes drifting slowly upward around the figure
+  const moteCount = 34;
+  const mPos = new Float32Array(moteCount * 3);
+  const moteSeeds = [];
+  for (let i = 0; i < moteCount; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 0.42 + Math.random() * 0.38;
+    moteSeeds.push({ a, r, speed: 0.12 + Math.random() * 0.16, ph: Math.random() * Math.PI * 2 });
+    mPos[i * 3] = Math.cos(a) * r;
+    mPos[i * 3 + 1] = Math.random() * 2.1;
+    mPos[i * 3 + 2] = Math.sin(a) * r;
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
+  const moteMat = new THREE.PointsMaterial({
+    color: 0xffe6a0, size: 0.075, transparent: true, opacity: 0.9,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const motes = new THREE.Points(moteGeo, moteMat);
+  gloryGroup.add(motes);
+
+  const glowLight = new THREE.PointLight(0xffdf9a, 1.0, 5.0, 1.8);
+  glowLight.position.set(0, 1.3, 0.2);
+  gloryGroup.add(glowLight);
+
+  // ================= FIG LEAVES (after the Fall) =================
+  const leafGroup = new THREE.Group();
+  body.add(leafGroup);
+
+  const leafGeo = makeFigLeafGeometry();
+  const leafMats = [
+    new THREE.MeshStandardMaterial({ color: 0x3f7a2e, roughness: 0.78, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0x557f2c, roughness: 0.8, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0x6b7d2a, roughness: 0.82, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0x2f6426, roughness: 0.78, side: THREE.DoubleSide }),
+  ];
+  for (const m of leafMats) { m.transparent = true; m.opacity = 0; }
+
+  const profile = female
+    ? [[0.30, 1.50], [0.27, 1.40], [0.27, 1.15], [0.30, 0.86], [0.36, 0.55], [0.44, 0.25], [0.47, 0.04]]
+    : [[0.31, 1.50], [0.29, 1.40], [0.29, 1.15], [0.34, 0.86], [0.36, 0.55], [0.39, 0.25], [0.42, 0.04]];
+
+  const rows = [1.40, 1.25, 1.10, 0.95, 0.80, 0.65, 0.50, 0.35, 0.20, 0.08];
+  let leafIdx = 0;
+  rows.forEach((y, ri) => {
+    const r = radiusAt(profile, y) + 0.012;
+    const count = Math.max(7, Math.round((2 * Math.PI * r) / 0.15));
+    const offset = (ri % 2) * (Math.PI / count);
+    const size = 0.25 + (ri % 3) * 0.015;
+    for (let i = 0; i < count; i++) {
+      const a = offset + (i / count) * Math.PI * 2;
+      const leaf = new THREE.Mesh(leafGeo, leafMats[leafIdx % leafMats.length]);
+      leafIdx++;
+      const yy = y + ((i % 2) ? 0.012 : -0.012);
+      leaf.position.set(Math.sin(a) * r, yy, Math.cos(a) * r);
+      leaf.rotation.order = 'YXZ';
+      leaf.rotation.y = a;
+      leaf.rotation.x = -0.10;
+      leaf.rotation.z = ((i + ri) % 2 ? 1 : -1) * 0.10;
+      leaf.scale.set(size * (female ? 0.95 : 1.0), size * 1.05, size);
+      leaf.castShadow = true;
+      leafGroup.add(leaf);
+    }
+  });
+
+  // Shoulder caps of overlapping leaves
+  for (const sx of [-1, 1]) {
+    for (let k = 0; k < 3; k++) {
+      const leaf = new THREE.Mesh(leafGeo, leafMats[(k + (sx > 0 ? 1 : 2)) % leafMats.length]);
+      const a = sx * (0.9 + k * 0.45);
+      leaf.position.set(Math.sin(a) * (female ? 0.24 : 0.26), 1.47 - k * 0.01, Math.cos(a) * 0.2);
+      leaf.rotation.order = 'YXZ';
+      leaf.rotation.y = a;
+      leaf.rotation.x = -1.05;
+      leaf.scale.setScalar(0.24);
+      leaf.castShadow = true;
+      leafGroup.add(leaf);
+    }
+  }
+
+  // Natural vine sash at the waist, with a few small leaves tucked in
+  const vineMat = new THREE.MeshStandardMaterial({ color: 0x5a4a24, roughness: 0.9 });
+  vineMat.transparent = true; vineMat.opacity = 0;
+  const waistR = radiusAt(profile, 0.88) + 0.02;
+  const vine = new THREE.Mesh(new THREE.TorusGeometry(waistR, 0.022, 7, 32), vineMat);
+  vine.rotation.x = Math.PI / 2;
+  vine.scale.set(1, female ? 0.92 : 1, 1);
+  vine.position.y = 0.88;
+  leafGroup.add(vine);
+  const vine2 = new THREE.Mesh(new THREE.TorusGeometry(waistR + 0.004, 0.012, 6, 32), vineMat);
+  vine2.rotation.x = Math.PI / 2 + 0.08;
+  vine2.position.y = 0.865;
+  leafGroup.add(vine2);
+  for (let k = 0; k < 5; k++) {
+    const a = -0.6 + k * 0.3;
+    const leaf = new THREE.Mesh(leafGeo, leafMats[k % leafMats.length]);
+    leaf.position.set(Math.sin(a) * (waistR + 0.02), 0.84, Math.cos(a) * (waistR + 0.02));
+    leaf.rotation.order = 'YXZ';
+    leaf.rotation.y = a;
+    leaf.scale.setScalar(0.17);
+    leafGroup.add(leaf);
+  }
+
+  npc.attire = {
+    gloryGroup, leafGroup, innerDrapeMat, outerDrapeMat, mantleMat, auraMat, headHaloMat, headHalo,
+    moteMat, motes, moteSeeds, glowLight, underMat, underGloryMat, underLeafMat, leafMats, vineMat,
+    gloryAmount: 1,   // 1 = fully clothed in light, 0 = glory faded
+    fallenTarget: 0,  // 0 = glory, 1 = fig leaves
+  };
+  applyAttire(npc, 1);
+}
+
+function applyAttire(npc, g) {
+  const A = npc.attire;
+  const f = 1 - g; // fig-leaf reveal
+  A.gloryAmount = g;
+  A.gloryGroup.visible = g > 0.01;
+  A.innerDrapeMat.uniforms.uOpacity.value = 0.86 * g;
+  A.outerDrapeMat.uniforms.uOpacity.value = 0.36 * g;
+  A.mantleMat.uniforms.uOpacity.value = 0.78 * g;
+  A.auraMat.uniforms.uOpacity.value = 0.55 * g;
+  A.headHaloMat.opacity = 0.42 * g;
+  A.moteMat.opacity = 0.9 * g;
+  A.glowLight.intensity = 1.0 * g;
+
+  // Under-robe shifts from luminous ivory to deep woven olive as the glory fades
+  A.underMat.color.copy(A.underGloryMat.color).lerp(A.underLeafMat.color, f);
+  A.underMat.emissive.copy(A.underGloryMat.emissive).lerp(A.underLeafMat.emissive, f);
+  A.underMat.emissiveIntensity = THREE.MathUtils.lerp(0.28, 0.12, f);
+  A.underMat.roughness = THREE.MathUtils.lerp(0.55, 0.92, f);
+
+  // Leaves appear in the second half of the transition, as the light thins
+  const leafA = THREE.MathUtils.smoothstep(f, 0.35, 1.0);
+  A.leafGroup.visible = leafA > 0.01;
+  for (const m of A.leafMats) m.opacity = leafA;
+  A.vineMat.opacity = leafA;
+  npc.halo.material.color.setHex(g > 0.5 ? 0xffe29a : 0xd8e8a0);
+}
+
+function updateAttire(npc, dt, elapsed) {
+  const A = npc.attire;
+  if (!A) return;
+  const target = 1 - A.fallenTarget;
+  let g = A.gloryAmount;
+  if (g !== target) {
+    const step = dt / 3.2; // ~3 seconds graceful fade
+    g = g < target ? Math.min(target, g + step) : Math.max(target, g - step);
+    applyAttire(npc, g);
+  }
+  if (!A.gloryGroup.visible) return;
+  const t = elapsed + npc.phase;
+  A.innerDrapeMat.uniforms.uTime.value = t;
+  A.outerDrapeMat.uniforms.uTime.value = t * 0.8;
+  A.mantleMat.uniforms.uTime.value = t;
+  A.auraMat.uniforms.uTime.value = t;
+  const breathe = 1 + Math.sin(t * 1.3) * 0.012;
+  A.gloryGroup.scale.set(breathe, 1, breathe);
+  A.headHalo.rotation.z = t * 0.3;
+  A.headHalo.position.y = 2.12 + Math.sin(t * 1.1) * 0.025;
+
+  const attr = A.motes.geometry.attributes.position;
+  const arr = attr.array;
+  const seeds = A.moteSeeds;
+  for (let i = 0; i < seeds.length; i++) {
+    const s = seeds[i];
+    arr[i * 3 + 1] += dt * s.speed;
+    if (arr[i * 3 + 1] > 2.25) arr[i * 3 + 1] = 0.05;
+    const rr = s.r + Math.sin(t * 0.9 + s.ph) * 0.05;
+    const aa = s.a + t * 0.25;
+    arr[i * 3] = Math.cos(aa) * rr;
+    arr[i * 3 + 2] = Math.sin(aa) * rr;
+  }
+  attr.needsUpdate = true;
+  A.glowLight.intensity = (0.95 + Math.sin(t * 1.9) * 0.15) * g;
+}
+
 function createNpc(cfg, homeX, homeZ, patrolRadius, phase) {
   const root = new THREE.Group();
   const y = getTerrainHeight(homeX, homeZ);
@@ -231,6 +635,20 @@ export function buildEdenCharacters(scene) {
   const adam = createNpc(ADAM_NPC_CONFIG, 7.2, 12.2, 2.0, 0.4);
   const eve = createNpc(EVE_NPC_CONFIG, 10.6, 7.6, 2.0, 2.5);
   rootGroup.add(adam.root, eve.root);
+  dressInGloryAndLeaves(adam, false);
+  dressInGloryAndLeaves(eve, true);
+
+  // Fallen state: false = clothed in golden light (Genesis 2:25),
+  // true = modest woven fig-leaf garments (Genesis 3:7).
+  let fallen = false;
+  function setFallen(v, immediate = false) {
+    fallen = !!v;
+    for (const npc of [adam, eve]) {
+      if (!npc.attire) continue;
+      npc.attire.fallenTarget = fallen ? 1 : 0;
+      if (immediate) applyAttire(npc, fallen ? 0 : 1);
+    }
+  }
 
   // God's Presence — Reverent Pillar of Radiant Golden Light at the Sanctuary Overlook
   const godPresence = buildGodPresence(rootGroup);
@@ -421,12 +839,18 @@ export function buildEdenCharacters(scene) {
     eve,
     godPresence,
     syncWithPlayer,
+    setFallen,
+    setPostFall(v, immediate = false) { setFallen(v, immediate); },
+    isFallen() { return fallen; },
+    getGloryAmount() { return adam.attire ? adam.attire.gloryAmount : 1; },
     setVisible(v) { rootGroup.visible = v; },
     getInteractables,
     update(dt, elapsed, playerPos) {
       if (!rootGroup.visible) return;
       updateNpc(adam, dt, elapsed, playerPos);
       updateNpc(eve, dt, elapsed, playerPos);
+      updateAttire(adam, dt, elapsed);
+      updateAttire(eve, dt, elapsed);
       godPresence.update(dt, elapsed);
     },
   };
