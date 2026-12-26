@@ -325,41 +325,108 @@ function buildTreeOfKnowledge(scene) {
     group.add(f);
   }
 
-  // Articulated coiling bronze-emerald Serpent perched along the trunk & bough
+  // Animated multi-segment emerald-and-bronze Serpent coiling around the trunk & low bough
   const serpentGroup = new THREE.Group();
   const sPts = [];
-  for (let i = 0; i <= 24; i++) {
-    const t = i / 24;
-    const ang = t * Math.PI * 4.2;
-    const rad = t < 0.75 ? 1.28 : THREE.MathUtils.lerp(1.28, 2.6, (t - 0.75) / 0.25);
-    const y = THREE.MathUtils.lerp(1.8, 7.6, t);
+  const segCount = 28;
+  for (let i = 0; i <= segCount; i++) {
+    const t = i / segCount;
+    const ang = t * Math.PI * 4.4 + 0.4;
+    const rad = t < 0.72
+      ? THREE.MathUtils.lerp(1.48, 1.18, t / 0.72)
+      : THREE.MathUtils.lerp(1.18, 2.85, (t - 0.72) / 0.28);
+    const y = THREE.MathUtils.lerp(1.4, 7.2, t);
     sPts.push(new THREE.Vector3(Math.cos(ang) * rad, y, Math.sin(ang) * rad));
   }
-  const sCurve = new THREE.CatmullRomCurve3(sPts);
-  const serpentMat = new THREE.MeshStandardMaterial({
-    color: 0x2c6e49,
-    emissive: 0x1e3818,
+
+  const serpentEmeraldMat = new THREE.MeshStandardMaterial({
+    color: 0x246b45,
+    emissive: 0x10331e,
+    emissiveIntensity: 0.42,
+    roughness: 0.28,
+    metalness: 0.58,
+  });
+  const serpentBronzeMat = new THREE.MeshStandardMaterial({
+    color: 0x9b7a38,
+    emissive: 0x3b2a0c,
     emissiveIntensity: 0.3,
     roughness: 0.32,
-    metalness: 0.55,
+    metalness: 0.68,
   });
-  const serpentBody = new THREE.Mesh(new THREE.TubeGeometry(sCurve, 44, 0.22, 8, false), serpentMat);
-  serpentGroup.add(serpentBody);
 
-  // Serpent head at the end of the coil
+  // Smooth core spine + articulated undulating scale segments
+  const sCurve = new THREE.CatmullRomCurve3(sPts);
+  const serpentCore = new THREE.Mesh(new THREE.TubeGeometry(sCurve, 52, 0.22, 10, false), serpentEmeraldMat);
+  serpentCore.castShadow = true;
+  serpentGroup.add(serpentCore);
+
+  const segGeo = new THREE.SphereGeometry(1, 10, 8);
+  const serpentSegments = [];
+  for (let i = 0; i <= segCount; i++) {
+    const t = i / segCount;
+    const r = t < 0.15
+      ? THREE.MathUtils.lerp(0.11, 0.28, t / 0.15)
+      : (t > 0.88 ? THREE.MathUtils.lerp(0.28, 0.22, (t - 0.88) / 0.12) : 0.28);
+    const mat = i % 3 === 0 ? serpentBronzeMat : serpentEmeraldMat;
+    const seg = new THREE.Mesh(segGeo, mat);
+    seg.position.copy(sPts[i]);
+    seg.scale.set(r * 1.15, r * 0.92, r * 1.15);
+    seg.userData = { base: sPts[i].clone(), t };
+    serpentGroup.add(seg);
+    serpentSegments.push(seg);
+  }
+
+  // Sculpted Serpent Head pivot at the end of the coil that turns to watch the player!
   const endPt = sPts[sPts.length - 1];
-  const head = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.85, 8), serpentMat);
-  head.position.copy(endPt);
-  head.rotation.z = -Math.PI * 0.4;
-  head.rotation.y = 0.6;
-  serpentGroup.add(head);
+  const serpentHeadPivot = new THREE.Group();
+  serpentHeadPivot.position.copy(endPt);
 
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffc83b });
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), eyeMat);
-  eyeL.position.set(endPt.x + 0.16, endPt.y + 0.1, endPt.z + 0.18);
-  const eyeR = eyeL.clone();
-  eyeR.position.z -= 0.36;
-  serpentGroup.add(eyeL, eyeR);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), serpentEmeraldMat);
+  skull.scale.set(0.95, 0.72, 1.45);
+  serpentHeadPivot.add(skull);
+
+  const snout = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.58, 10), serpentBronzeMat);
+  snout.rotation.x = Math.PI / 2;
+  snout.position.set(0, -0.02, 0.42);
+  serpentHeadPivot.add(snout);
+
+  const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.48), serpentBronzeMat);
+  jaw.position.set(0, -0.14, 0.22);
+  serpentHeadPivot.add(jaw);
+
+  // Subtle glowing amber-emerald eyes
+  const eyeMat = new THREE.MeshStandardMaterial({
+    color: 0xffd24d,
+    emissive: 0x9eff47,
+    emissiveIntensity: 2.4,
+    roughness: 0.15,
+  });
+  const eyeGeo = new THREE.SphereGeometry(0.075, 8, 8);
+  const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+  eyeL.position.set(0.18, 0.08, 0.26);
+  const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+  eyeR.position.set(-0.18, 0.08, 0.26);
+  serpentHeadPivot.add(eyeL, eyeR);
+
+  // Subtle flickering forked tongue
+  const tongueGroup = new THREE.Group();
+  const tongueMat = new THREE.MeshBasicMaterial({ color: 0xd93648 });
+  const tStem = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 0.26), tongueMat);
+  tStem.position.set(0, -0.06, 0.72);
+  const tForkL = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.02, 0.14), tongueMat);
+  tForkL.position.set(0.045, -0.06, 0.88);
+  tForkL.rotation.y = 0.45;
+  const tForkR = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.02, 0.14), tongueMat);
+  tForkR.position.set(-0.045, -0.06, 0.88);
+  tForkR.rotation.y = -0.45;
+  tongueGroup.add(tStem, tForkL, tForkR);
+  serpentHeadPivot.add(tongueGroup);
+
+  const serpentEyeLight = new THREE.PointLight(0xa3ff4d, 1.4, 8, 1.8);
+  serpentEyeLight.position.set(0, 0.05, 0.5);
+  serpentHeadPivot.add(serpentEyeLight);
+
+  serpentGroup.add(serpentHeadPivot);
   group.add(serpentGroup);
 
   // Subtle crimson-amber glade accent light + mist ring
@@ -386,14 +453,51 @@ function buildTreeOfKnowledge(scene) {
   return {
     group,
     position: new THREE.Vector3(gx, baseY, gz),
-    update(dt, elapsed) {
-      serpentGroup.rotation.y = Math.sin(elapsed * 0.85) * 0.08;
-      serpentGroup.position.y = Math.sin(elapsed * 1.3) * 0.08;
+    serpentHeadWorldPos(out = new THREE.Vector3()) {
+      return serpentHeadPivot.getWorldPosition(out);
+    },
+    update(dt, elapsed, playerPos) {
+      serpentGroup.rotation.y = Math.sin(elapsed * 0.75) * 0.06;
+      serpentGroup.position.y = Math.sin(elapsed * 1.25) * 0.09;
+      for (const seg of serpentSegments) {
+        const { base, t } = seg.userData;
+        const wave = Math.sin(elapsed * 3.1 - t * 14.0) * (0.045 + t * 0.08);
+        seg.position.set(
+          base.x + Math.cos(t * 14.0) * wave,
+          base.y + Math.sin(elapsed * 2.2 - t * 10.0) * 0.04,
+          base.z + Math.sin(t * 14.0) * wave
+        );
+      }
+      // Subtle tongue flick every few seconds
+      const flick = Math.max(0, Math.sin(elapsed * 1.9) - 0.68) * 3.1;
+      tongueGroup.scale.z = 0.2 + flick * 0.9;
+      tongueGroup.visible = flick > 0.05;
+      // Head smoothly watches the player when nearby
+      if (playerPos) {
+        const localTarget = playerPos.clone();
+        localTarget.y += 1.5;
+        serpentGroup.worldToLocal(localTarget);
+        const dx = localTarget.x - serpentHeadPivot.position.x;
+        const dy = localTarget.y - serpentHeadPivot.position.y;
+        const dz = localTarget.z - serpentHeadPivot.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 26) {
+          const desiredYaw = Math.atan2(dx, dz);
+          const desiredPitch = THREE.MathUtils.clamp(-Math.atan2(dy, dist), -0.45, 0.55);
+          serpentHeadPivot.rotation.y = THREE.MathUtils.lerp(serpentHeadPivot.rotation.y, desiredYaw, Math.min(1, dt * 3.5));
+          serpentHeadPivot.rotation.x = THREE.MathUtils.lerp(serpentHeadPivot.rotation.x, desiredPitch, Math.min(1, dt * 3.5));
+        } else {
+          serpentHeadPivot.rotation.y = Math.sin(elapsed * 0.9) * 0.55 - 1.1;
+          serpentHeadPivot.rotation.x = 0.15 + Math.sin(elapsed * 1.4) * 0.08;
+        }
+      }
     }
   };
 }
 
 export function buildVegetation(scene) {
+  const vegGroup = new THREE.Group();
+  scene.add(vegGroup);
   const rand = mulberry32(7772026);
   const windUniforms = { uTime: { value: 0 } };
   const dummy = new THREE.Object3D();
@@ -439,7 +543,7 @@ export function buildVegetation(scene) {
   grassMesh.count = placed;
   grassMesh.instanceMatrix.needsUpdate = true;
   if (grassMesh.instanceColor) grassMesh.instanceColor.needsUpdate = true;
-  scene.add(grassMesh);
+  vegGroup.add(grassMesh);
 
   // 2. 1,400 COLORFUL WILDFLOWERS (Lupines, Daisies, Poppies, Marigolds)
   const flowerCount = 1400;
@@ -644,7 +748,7 @@ export function buildVegetation(scene) {
   cT2Inst.instanceMatrix.needsUpdate = true;
   if (cT1Inst.instanceColor) cT1Inst.instanceColor.needsUpdate = true;
   if (cT2Inst.instanceColor) cT2Inst.instanceColor.needsUpdate = true;
-  scene.add(cTrunkInst, cT1Inst, cT2Inst);
+  vegGroup.add(cTrunkInst, cT1Inst, cT2Inst);
 
   // 5. MOSSY RIVERBANK BOULDERS
   const rockCount = 95;
@@ -669,19 +773,20 @@ export function buildVegetation(scene) {
   }
   rockInst.count = rPlaced;
   rockInst.instanceMatrix.needsUpdate = true;
-  scene.add(rockInst);
+  vegGroup.add(rockInst);
 
   // 6. HERO LANDMARK TREES
-  const treeOfLife = buildTreeOfLife(scene);
-  const treeOfKnowledge = buildTreeOfKnowledge(scene);
+  const treeOfLife = buildTreeOfLife(vegGroup);
+  const treeOfKnowledge = buildTreeOfKnowledge(vegGroup);
 
   return {
+    rootGroup: vegGroup,
     treeOfLife,
     treeOfKnowledge,
-    update(dt, elapsed) {
+    update(dt, elapsed, playerPos) {
       windUniforms.uTime.value = elapsed;
       treeOfLife.update(dt, elapsed);
-      treeOfKnowledge.update(dt, elapsed);
+      treeOfKnowledge.update(dt, elapsed, playerPos);
     }
   };
 }

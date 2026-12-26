@@ -69,13 +69,13 @@ export const ITEMS = [
 ];
 
 export const PRESETS = {
-  adam: {
-    label: 'Adam', blurb: 'Keeper of the Garden',
-    config: { name: 'Adam', build: 'male', skin: '#b9824f', hairStyle: 'wavy', beard: 'short', hairColor: '#3b281c', tunic: '#efe3cb', cloak: 'sash', cloakColor: '#8a5a34', item: 'stick' },
+  pilgrim: {
+    label: 'Pilgrim', blurb: 'Witness of Creation',
+    config: { name: 'Pilgrim', build: 'male', skin: '#b9824f', hairStyle: 'wavy', beard: 'short', hairColor: '#3b281c', tunic: '#efe3cb', cloak: 'sash', cloakColor: '#8a5a34', item: 'stick' },
   },
-  eve: {
-    label: 'Eve', blurb: 'Mother of All Living',
-    config: { name: 'Eve', build: 'female', skin: '#d09a6c', hairStyle: 'long', beard: 'none', hairColor: '#3b281c', tunic: '#efe3cb', cloak: 'sash', cloakColor: '#e8dcc0', item: 'none' },
+  seeker: {
+    label: 'Seeker', blurb: 'Walker of the Garden',
+    config: { name: 'Seeker', build: 'female', skin: '#d09a6c', hairStyle: 'long', beard: 'none', hairColor: '#3b281c', tunic: '#efe3cb', cloak: 'sash', cloakColor: '#e8dcc0', item: 'none' },
   },
   shepherd: {
     label: 'Shepherd', blurb: 'Tender of the Flocks',
@@ -103,11 +103,16 @@ export function sanitizeName(name) {
 }
 
 export function normalizeConfig(cfg) {
-  const base = { ...PRESETS.adam.config, preset: 'adam' };
+  const base = { ...PRESETS.pilgrim.config, preset: 'pilgrim' };
   const out = { ...base, ...(cfg && typeof cfg === 'object' ? cfg : {}) };
+  // Migrate legacy Adam / Eve playable presets so Adam & Eve remain unique living NPCs in Eden
+  if (out.preset === 'adam') out.preset = 'pilgrim';
+  if (out.preset === 'eve') out.preset = 'seeker';
   for (const k of Object.keys(VALID)) if (!VALID[k].includes(out[k])) out[k] = base[k];
   for (const k of ['skin', 'hairColor', 'tunic', 'cloakColor']) if (!isHex(out[k])) out[k] = base[k];
   out.name = sanitizeName(out.name);
+  if (out.name.toLowerCase() === 'adam') out.name = 'Pilgrim';
+  if (out.name.toLowerCase() === 'eve') out.name = 'Seeker';
   if (typeof out.preset !== 'string') out.preset = 'custom';
   return out;
 }
@@ -148,30 +153,14 @@ export function randomConfig(keepName) {
 // ---------------------------------------------------------------------------
 // Player
 // ---------------------------------------------------------------------------
-export function buildPlayer(scene, camera, domElement) {
-  const root = new THREE.Group();
-  const startX = 14;
-  const startZ = 24;
-  root.position.set(startX, getTerrainHeight(startX, startZ), startZ);
-  const DEFAULT_FACING = Math.PI;
-  root.rotation.y = DEFAULT_FACING; // Facing northward toward the Tree of Life!
-
-  const bodyGroup = new THREE.Group();
-  root.add(bodyGroup);
-  scene.add(root);
-
-  // Live rig references (re-pointed whenever the appearance is rebuilt)
-  let rig = null;
-  let appearance = normalizeConfig(loadSavedCharacter() || PRESETS.adam.config);
-
-  function shade(hex, amount) {
+function shade(hex, amount) {
     const c = new THREE.Color(hex);
     if (amount >= 0) c.lerp(new THREE.Color(0xffffff), amount);
     else c.lerp(new THREE.Color(0x000000), -amount);
     return c;
   }
 
-  function disposeTree(obj) {
+function disposeTree(obj) {
     obj.traverse((child) => {
       if (child.isMesh) {
         if (child.geometry) child.geometry.dispose();
@@ -181,14 +170,14 @@ export function buildPlayer(scene, camera, domElement) {
     });
   }
 
-  function mesh(geo, mat, x = 0, y = 0, z = 0, shadow = true) {
+function mesh(geo, mat, x = 0, y = 0, z = 0, shadow = true) {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
     m.castShadow = shadow;
     return m;
   }
 
-  function buildAppearance(cfg) {
+export function buildHumanRig(bodyGroup, cfg) {
     // Remove & dispose the previous character meshes (no leaks on repeated changes)
     while (bodyGroup.children.length) {
       const child = bodyGroup.children[0];
@@ -424,13 +413,34 @@ export function buildPlayer(scene, camera, domElement) {
       }
     }
 
-    rig = { armLPivot, armRPivot, legLPivot, legRPivot, itemGroup, lanternGlow, headGroup };
+  return { armLPivot, armRPivot, legLPivot, legRPivot, itemGroup, lanternGlow, headGroup };
+}
+
+export function buildPlayer(scene, camera, domElement) {
+  const root = new THREE.Group();
+  const startX = 14;
+  const startZ = 24;
+  root.position.set(startX, getTerrainHeight(startX, startZ), startZ);
+  const DEFAULT_FACING = Math.PI;
+  root.rotation.y = DEFAULT_FACING; // Facing northward toward the Tree of Life!
+
+  const bodyGroup = new THREE.Group();
+  root.add(bodyGroup);
+  scene.add(root);
+
+  // Live rig references (re-pointed whenever the appearance is rebuilt)
+  let rig = null;
+  let appearance = normalizeConfig(loadSavedCharacter() || PRESETS.pilgrim.config);
+
+  function buildAppearance(cfg) {
+    rig = buildHumanRig(bodyGroup, cfg);
   }
 
   buildAppearance(appearance);
 
   // Input state
   const keys = {};
+  const vStick = { forward: 0, right: 0, sprinting: false };
   let camYaw = 0.52; // Looking northwest across the meadow toward Tree of Life, River & Waterfall
   let camPitch = 0.26;
   const camDist = 7.4;
@@ -578,7 +588,27 @@ export function buildPlayer(scene, camera, domElement) {
 
   return {
     root,
-    setControlsEnabled(v) { controlsEnabled = v; },
+    setControlsEnabled(v) {
+      controlsEnabled = v;
+      if (!v) { vStick.forward = 0; vStick.right = 0; vStick.sprinting = false; }
+    },
+    setVisible(v) { root.visible = v; },
+    setVirtualMove(forward, right, sprinting = false) {
+      vStick.forward = forward;
+      vStick.right = right;
+      vStick.sprinting = sprinting;
+    },
+    triggerJump() {
+      if (controlsEnabled && onGround) {
+        velY = 7.4;
+        onGround = false;
+      }
+    },
+    orbitCamera(dx, dy) {
+      if (!controlsEnabled) return;
+      camYaw -= dx * 0.0062;
+      camPitch = THREE.MathUtils.clamp(camPitch + dy * 0.0048, 0.06, 0.85);
+    },
     getCamYaw() { return camYaw; },
     getAppearance() { return { ...appearance }; },
     applyAppearance(cfg) {
@@ -650,12 +680,19 @@ export function buildPlayer(scene, camera, domElement) {
       if (keys['KeyD'] || keys['ArrowRight']) right += 1;
       if (keys['KeyA'] || keys['ArrowLeft']) right -= 1;
 
-      const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']);
+      const stickMag = Math.hypot(vStick.forward, vStick.right);
+      if (stickMag > 0.05) {
+        forward += vStick.forward;
+        right += vStick.right;
+      }
+
+      const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight'] || vStick.sprinting);
       const inWater = root.position.y < WATER_LEVEL + 0.25;
-      const speed = (sprinting ? 11.2 : 6.4) * (inWater ? 0.68 : 1.0);
+      const inputMag = Math.min(1, Math.hypot(forward, right));
+      const speed = (sprinting ? 11.2 : 6.4) * (inWater ? 0.68 : 1.0) * (inputMag > 0.01 ? Math.max(0.35, inputMag) : 1.0);
 
       moveVec.set(0, 0, 0);
-      if (forward !== 0 || right !== 0) {
+      if (inputMag > 0.04) {
         const sinY = Math.sin(camYaw);
         const cosY = Math.cos(camYaw);
         // Forward is (-sinY, -cosY)

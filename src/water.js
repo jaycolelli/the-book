@@ -148,9 +148,11 @@ export function buildWater(scene) {
     `
   });
 
+  const waterfallGroup = new THREE.Group();
+  scene.add(waterfallGroup);
   const waterfall = new THREE.Mesh(fallGeom, fallMat);
   waterfall.position.set(wfX, 10.2, -63.2);
-  scene.add(waterfall);
+  waterfallGroup.add(waterfall);
 
   // Flanking mossy cliff boulders framing the waterfall naturally
   const cliffRockGeo = new THREE.DodecahedronGeometry(1, 1);
@@ -168,7 +170,7 @@ export function buildWater(scene) {
     r.scale.set(sx, sy, sz);
     r.rotation.set(rx * 0.2, ry * 0.3, rz * 0.1);
     r.receiveShadow = true;
-    scene.add(r);
+    waterfallGroup.add(r);
   }
 
   // Soft rising mist puffs at the base of the waterfall
@@ -189,9 +191,11 @@ export function buildWater(scene) {
     mistGroup.add(m);
     mistPuffs.push(m);
   }
-  scene.add(mistGroup);
+  waterfallGroup.add(mistGroup);
 
   return {
+    waterMesh,
+    waterfallGroup,
     uniforms,
     waterfallPos: new THREE.Vector3(wfX, 1.0, -56),
     update(dt, elapsed, stormFactor) {

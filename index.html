@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>The Book — Chapter I: The Garden of Eden</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -35,6 +35,7 @@
       <div class="title-actions">
         <button id="btn-begin" class="btn-primary">Begin Journey</button>
         <button id="btn-customize-title" class="btn-secondary">Customize Character</button>
+        <button id="btn-replay-creation" class="btn-ghost-title">Replay Creation</button>
       </div>
       <div class="title-controls-hint">
         <span><b>WASD / Arrows</b> Move</span>
@@ -46,6 +47,34 @@
     </div>
   </div>
 
+
+
+  <!-- Interactive 3D Prologue: The Six Days of Creation (Genesis 1:1-2:3) -->
+  <div id="prologue-overlay" class="prologue-overlay hidden" aria-label="Creation Prologue">
+    <button id="btn-prologue-skip" class="btn-prologue-skip" type="button">Skip Prologue &rarr;</button>
+    <div class="prologue-card">
+      <div class="prologue-head">
+        <div id="prologue-tag" class="story-tag">PROLOGUE &middot; GENESIS 1:1&ndash;2</div>
+        <div id="prologue-dots" class="prologue-dots"></div>
+      </div>
+      <h2 id="prologue-title" class="prologue-title">In The Beginning</h2>
+      <p id="prologue-body" class="prologue-body"></p>
+      <blockquote id="prologue-verse" class="prologue-verse"></blockquote>
+      <div id="prologue-ref" class="story-ref"></div>
+      <div class="prologue-actions">
+        <button id="btn-prologue-next" class="btn-primary" type="button">Speak: Let There Be Light</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Day 7 Rest in Eden Golden Transition -->
+  <div id="day7-overlay" class="day7-overlay hidden" aria-live="polite">
+    <div class="day7-card">
+      <div class="title-eyebrow">GENESIS 2:2&ndash;3</div>
+      <h2 class="day7-title">Day 7 &mdash; Rest in Eden</h2>
+      <p class="day7-body">God blessed the seventh day and rested. Welcome to Eden.</p>
+    </div>
+  </div>
 
   <!-- Character Creator (presets + full customization, live 3D preview) -->
   <div id="creator-panel" class="creator-panel hidden" aria-label="Character Creator">
@@ -176,6 +205,29 @@
         <span><b>J</b> Journal</span>
         <span><b>M</b> Mute</span>
       </div>
+    </div>
+  </div>
+
+
+  <!-- iPhone & Mobile Touch Controls (shown only on touch devices during gameplay) -->
+  <div id="mobile-controls" class="mobile-controls hidden" aria-label="Touch Controls">
+    <div id="mobile-look-zone" class="mobile-look-zone" aria-hidden="true"></div>
+
+    <div id="mobile-stick-zone" class="mobile-stick-zone" role="application" aria-label="Move Thumbstick">
+      <div class="mobile-stick-ring"></div>
+      <div id="mobile-stick-knob" class="mobile-stick-knob"></div>
+      <span class="mobile-stick-hint">Move</span>
+    </div>
+
+    <div class="mobile-action-pad">
+      <button id="btn-mobile-interact" class="mobile-btn mobile-btn-interact" type="button" aria-label="Interact">
+        <span class="mobile-btn-key">E</span>
+        <span id="mobile-interact-label" class="mobile-btn-label">Interact</span>
+      </button>
+      <button id="btn-mobile-jump" class="mobile-btn mobile-btn-jump" type="button" aria-label="Jump">
+        <span class="mobile-btn-key">&#8593;</span>
+        <span class="mobile-btn-label">Jump</span>
+      </button>
     </div>
   </div>
 

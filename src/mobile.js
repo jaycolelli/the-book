@@ -1,0 +1,174 @@
+// iPhone & Mobile Touch Controls (auto-enabled on touch devices / coarse pointers)
+
+export function createMobileControls(canvas, player, story, { getPhase }) {
+  const isTouch =
+    'ontouchstart' in window ||
+    (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) ||
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+  if (isTouch) {
+    document.body.classList.add('touch-device');
+  }
+
+  const controlsEl = document.getElementById('mobile-controls');
+  const stickZone = document.getElementById('mobile-stick-zone');
+  const stickKnob = document.getElementById('mobile-stick-knob');
+  const lookZone = document.getElementById('mobile-look-zone');
+  const jumpBtn = document.getElementById('btn-mobile-jump');
+  const interactBtn = document.getElementById('btn-mobile-interact');
+  const interactLabel = document.getElementById('mobile-interact-label');
+  const interactPromptEl = document.getElementById('interact-prompt');
+
+  let stickTouchId = null;
+  let stickCenter = { x: 0, y: 0 };
+  const MAX_R = 46;
+
+  let lookTouchId = null;
+  let lookLast = { x: 0, y: 0 };
+
+  function resetStick() {
+    stickTouchId = null;
+    stickKnob.style.transform = 'translate(0px, 0px)';
+    stickZone.classList.remove('active', 'sprinting');
+    player.setVirtualMove(0, 0, false);
+  }
+
+  function updateStick(clientX, clientY) {
+    const dx = clientX - stickCenter.x;
+    const dy = clientY - stickCenter.y;
+    const dist = Math.hypot(dx, dy);
+    const clamped = Math.min(dist, MAX_R);
+    const nx = dist > 0.001 ? (dx / dist) * (clamped / MAX_R) : 0;
+    const ny = dist > 0.001 ? (dy / dist) * (clamped / MAX_R) : 0;
+
+    stickKnob.style.transform = `translate(${(nx * MAX_R).toFixed(1)}px, ${(ny * MAX_R).toFixed(1)}px)`;
+
+    const mag = Math.hypot(nx, ny);
+    const sprinting = mag > 0.82;
+    stickZone.classList.toggle('sprinting', sprinting);
+
+    // Stick up (ny < 0) => forward > 0; stick right (nx > 0) => right > 0
+    player.setVirtualMove(-ny, nx, sprinting);
+  }
+
+  stickZone.addEventListener('touchstart', (e) => {
+    if (getPhase() !== 'playing' || story.isModalOpen()) return;
+    e.preventDefault();
+    if (stickTouchId !== null) return;
+    const t = e.changedTouches[0];
+    stickTouchId = t.identifier;
+    const rect = stickZone.getBoundingClientRect();
+    stickCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    stickZone.classList.add('active');
+    updateStick(t.clientX, t.clientY);
+  }, { passive: false });
+
+  stickZone.addEventListener('touchmove', (e) => {
+    if (stickTouchId === null) return;
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === stickTouchId) {
+        updateStick(t.clientX, t.clientY);
+        break;
+      }
+    }
+  }, { passive: false });
+
+  const endStick = (e) => {
+    if (stickTouchId === null) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === stickTouchId) {
+        resetStick();
+        break;
+      }
+    }
+  };
+  stickZone.addEventListener('touchend', endStick, { passive: true });
+  stickZone.addEventListener('touchcancel', endStick, { passive: true });
+
+  // Right-half touch-drag camera orbit
+  lookZone.addEventListener('touchstart', (e) => {
+    if (getPhase() !== 'playing' || story.isModalOpen()) return;
+    e.preventDefault();
+    if (lookTouchId !== null) return;
+    const t = e.changedTouches[0];
+    lookTouchId = t.identifier;
+    lookLast = { x: t.clientX, y: t.clientY };
+  }, { passive: false });
+
+  lookZone.addEventListener('touchmove', (e) => {
+    if (lookTouchId === null) return;
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === lookTouchId) {
+        const dx = t.clientX - lookLast.x;
+        const dy = t.clientY - lookLast.y;
+        lookLast = { x: t.clientX, y: t.clientY };
+        player.orbitCamera(dx, dy);
+        break;
+      }
+    }
+  }, { passive: false });
+
+  const endLook = (e) => {
+    if (lookTouchId === null) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === lookTouchId) {
+        lookTouchId = null;
+        break;
+      }
+    }
+  };
+  lookZone.addEventListener('touchend', endLook, { passive: true });
+  lookZone.addEventListener('touchcancel', endLook, { passive: true });
+
+  // Jump button
+  const handleJump = (e) => {
+    if (getPhase() !== 'playing' || story.isModalOpen()) return;
+    e.preventDefault();
+    player.triggerJump();
+    jumpBtn.classList.add('pressed');
+    setTimeout(() => jumpBtn.classList.remove('pressed'), 140);
+  };
+  jumpBtn.addEventListener('touchstart', handleJump, { passive: false });
+  jumpBtn.addEventListener('click', handleJump);
+
+  // Interact (E) button
+  const handleInteract = (e) => {
+    if (getPhase() !== 'playing' || story.isModalOpen()) return;
+    e.preventDefault();
+    story.triggerInteract();
+    interactBtn.classList.add('pressed');
+    setTimeout(() => interactBtn.classList.remove('pressed'), 140);
+  };
+  interactBtn.addEventListener('touchstart', handleInteract, { passive: false });
+  interactBtn.addEventListener('click', handleInteract);
+
+  // Also allow tapping the center interact prompt pill directly!
+  if (interactPromptEl) {
+    interactPromptEl.addEventListener('click', () => {
+      if (getPhase() === 'playing' && !story.isModalOpen()) {
+        story.triggerInteract();
+      }
+    });
+  }
+
+  return {
+    isTouchDevice() { return isTouch; },
+    update() {
+      const show = isTouch && getPhase() === 'playing' && !story.isModalOpen();
+      controlsEl.classList.toggle('hidden', !show);
+      if (!show) {
+        if (stickTouchId !== null) resetStick();
+        lookTouchId = null;
+        return;
+      }
+      const prompt = story.getActivePrompt();
+      const near = !!prompt;
+      interactBtn.classList.toggle('ready', near);
+      if (interactLabel) {
+        interactLabel.textContent = near ? prompt : 'Interact';
+      }
+    },
+  };
+}

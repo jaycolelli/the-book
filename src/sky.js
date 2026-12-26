@@ -181,6 +181,7 @@ export function buildSkyAndLighting(scene) {
   let targetRedemption = 0;
   let currentStorm = 0;
   let currentRedemption = 0;
+  let prologueOverride = null;
 
   const colFogParadise = new THREE.Color(0xdce8dc);
   const colFogStorm = new THREE.Color(0x3a404f);
@@ -190,6 +191,28 @@ export function buildSkyAndLighting(scene) {
 
   return {
     sunDir,
+    sunLight,
+    hemiLight,
+    fog,
+    skyUniforms,
+    skyDome,
+    cloudGroup,
+    rayGroup,
+    rayMat,
+    cloudMat,
+    setPrologueOverride(ov) {
+      prologueOverride = ov;
+      if (!ov) {
+        skyDome.visible = true;
+        cloudGroup.visible = true;
+        rayGroup.visible = true;
+        skyUniforms.uTopColor.value.set('#2c6fb8');
+        skyUniforms.uMidColor.value.set('#7ec0e6');
+        skyUniforms.uHorizonColor.value.set('#f7d59c');
+        skyUniforms.uSunDir.value.copy(sunDir);
+        sunLight.position.copy(sunDir).multiplyScalar(115);
+      }
+    },
     setMood(mood) {
       if (mood === 'paradise') { targetStorm = 0; targetRedemption = 0; }
       else if (mood === 'storm') { targetStorm = 1; targetRedemption = 0; }
@@ -197,6 +220,14 @@ export function buildSkyAndLighting(scene) {
     },
     getStormFactor() { return currentStorm; },
     update(dt, elapsed) {
+      if (prologueOverride) {
+        prologueOverride(dt, elapsed);
+        for (const c of clouds) {
+          c.position.x += c.userData.speed * dt;
+          if (c.position.x > 210) c.position.x = -210;
+        }
+        return;
+      }
       currentStorm = THREE.MathUtils.lerp(currentStorm, targetStorm, Math.min(1, dt * 0.9));
       currentRedemption = THREE.MathUtils.lerp(currentRedemption, targetRedemption, Math.min(1, dt * 0.7));
 

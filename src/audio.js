@@ -163,6 +163,42 @@ export function createAudioEngine() {
     src.stop(now + 2.7);
   }
 
+  function playDivineChord(baseScale = 1.0) {
+    if (!ctx || muted) return;
+    const now = ctx.currentTime;
+    // Warm reverent major-9th harmonic resonance
+    const freqs = [130.81, 196.0, 293.66, 329.63, 392.0, 493.88].map((f) => f * baseScale);
+    freqs.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = i < 2 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1400, now);
+      const g = ctx.createGain();
+      const peak = (i < 2 ? 0.085 : 0.048);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(peak, now + 0.55 + i * 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 4.4);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 4.5);
+    });
+  }
+
+  function playCreationDay(dayNum) {
+    if (!ctx || muted) return;
+    const scales = [1.0, 1.0, 1.122, 1.26, 1.335, 1.498, 1.682, 2.0];
+    const s = scales[Math.min(dayNum, scales.length - 1)] || 1.0;
+    playDivineChord(s * 0.85);
+    const arp = [261.63, 329.63, 392.0, 523.25].map((f) => f * s * 0.85);
+    arp.forEach((f, idx) => {
+      setTimeout(() => playHarpNote(f, 0.14, 2.6), idx * 120);
+    });
+  }
+
   function playChime() {
     if (!ctx || muted) return;
     const notes = [392.0, 493.88, 587.33, 783.99];
@@ -190,6 +226,8 @@ export function createAudioEngine() {
       if (m === 'redemption') playChime();
     },
     playDiscoveryChime() { playChime(); },
+    playDivineChord() { playDivineChord(1.0); },
+    playCreationDay(dayNum) { playCreationDay(dayNum); },
     update(dt, riverProximity) {
       if (!ctx || !started) return;
       if (riverGain) {

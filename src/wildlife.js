@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight } from './terrain.js';
+import { getTerrainHeight, getRiverCenterX } from './terrain.js';
 
 function createDeer(isStag = false) {
   const g = new THREE.Group();
@@ -97,10 +97,14 @@ export function buildWildlife(scene) {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
+  const pollenGroup = new THREE.Group();
   const pollen = new THREE.Points(pollenGeo, pollenMat);
-  scene.add(pollen);
+  pollenGroup.add(pollen);
+  scene.add(pollenGroup);
 
   // 2. Fluttering Colorful Butterflies
+  const butterflyGroup = new THREE.Group();
+  scene.add(butterflyGroup);
   const butterflies = [];
   const wingGeo = new THREE.PlaneGeometry(0.22, 0.16);
   const bfColors = [0xffc947, 0x73d2f6, 0xf287b7, 0xfff5d6, 0xb892ff];
@@ -126,11 +130,13 @@ export function buildWildlife(scene) {
       phase: Math.random() * Math.PI * 2,
       flapSpeed: 11 + Math.random() * 6,
     };
-    scene.add(bf);
+    butterflyGroup.add(bf);
     butterflies.push(bf);
   }
 
   // 3. Soaring White Doves / Birds overhead
+  const birdsGroup = new THREE.Group();
+  scene.add(birdsGroup);
   const birds = [];
   const birdWingGeo = new THREE.PlaneGeometry(0.95, 0.34);
   const birdMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, side: THREE.DoubleSide });
@@ -155,11 +161,47 @@ export function buildWildlife(scene) {
       speed: 0.16 + Math.random() * 0.14,
       phase: Math.random() * Math.PI * 2,
     };
-    scene.add(bird);
+    birdsGroup.add(bird);
     birds.push(bird);
   }
 
+  // 3b. Shimmering Silver-Gold Fish in the Crystal River (Day 5)
+  const fishGroup = new THREE.Group();
+  scene.add(fishGroup);
+  const fishList = [];
+  const fishBodyGeo = new THREE.CapsuleGeometry(0.11, 0.34, 4, 8);
+  fishBodyGeo.rotateZ(Math.PI / 2);
+  const fishTailGeo = new THREE.ConeGeometry(0.13, 0.24, 4);
+  fishTailGeo.rotateZ(-Math.PI / 2);
+  const fishColors = [0xd4f1f9, 0xffd275, 0x8be0e8, 0xffe49c];
+  for (let i = 0; i < 16; i++) {
+    const f = new THREE.Group();
+    const fMat = new THREE.MeshStandardMaterial({
+      color: fishColors[i % fishColors.length],
+      emissive: fishColors[i % fishColors.length],
+      emissiveIntensity: 0.28,
+      metalness: 0.65,
+      roughness: 0.22,
+    });
+    const body = new THREE.Mesh(fishBodyGeo, fMat);
+    const tail = new THREE.Mesh(fishTailGeo, fMat);
+    tail.position.x = -0.28;
+    f.add(body, tail);
+    f.userData = {
+      tail,
+      zBase: -42 + i * 5.2,
+      zSpan: 8 + (i % 4) * 3,
+      latOffset: ((i % 5) - 2) * 1.15,
+      speed: 0.45 + (i % 4) * 0.14,
+      phase: i * 1.37,
+    };
+    fishGroup.add(f);
+    fishList.push(f);
+  }
+
   // 4. Gentle Grazing Deer in the Living Creatures Meadow (around 22, 34) & valley
+  const deerGroup = new THREE.Group();
+  scene.add(deerGroup);
   const deerSpecs = [
     { x: 22, z: 33, stag: true },
     { x: 26, z: 36, stag: false },
@@ -176,12 +218,29 @@ export function buildWildlife(scene) {
     d.userData.homeX = spec.x;
     d.userData.homeZ = spec.z;
     d.userData.phase = i * 1.7;
-    scene.add(d);
+    deerGroup.add(d);
     deerList.push(d);
   }
 
   return {
+    pollenGroup,
+    butterflyGroup,
+    birdsGroup,
+    fishGroup,
+    deerGroup,
     update(dt, elapsed) {
+      // Shimmering river fish
+      for (const f of fishList) {
+        const u = f.userData;
+        const z = u.zBase + Math.sin(elapsed * u.speed + u.phase) * u.zSpan;
+        const dz = Math.cos(elapsed * u.speed + u.phase) * u.zSpan * u.speed;
+        const x = getRiverCenterX(z) + u.latOffset + Math.sin(elapsed * 1.2 + u.phase) * 0.6;
+        const y = -0.18 + Math.sin(elapsed * 2.1 + u.phase) * 0.08;
+        const dx = x - f.position.x;
+        f.position.set(x, y, z);
+        f.rotation.y = Math.atan2(-dz, dx || 0.01);
+        u.tail.rotation.y = Math.sin(elapsed * 10 + u.phase) * 0.42;
+      }
       // Pollen drift
       const arr = pollenGeo.attributes.position.array;
       for (let i = 0; i < pollenCount; i++) {

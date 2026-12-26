@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { getTerrainHeight, getRiverCenterX } from './terrain.js';
 
-export function buildStorySystem(scene, audio, sky, onModalToggle) {
+export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   const wfX = getRiverCenterX(-54);
 
   // 4 Living Wonders + Tree of Life + Tree of Knowledge
@@ -158,6 +158,8 @@ export function buildStorySystem(scene, audio, sky, onModalToggle) {
 
   let currentStage = 1; // 1 = 4 Wonders, 2 = Tree of Life, 3 = Tree of Knowledge, 4 = Completed / Free Roam
   let activeLandmark = null;
+  let activeCharacter = null;
+  let beaconsEnabled = true;
   let modalOpen = false;
 
   function setModalOpen(open) {
@@ -231,18 +233,34 @@ export function buildStorySystem(scene, audio, sky, onModalToggle) {
       ref: 'Genesis 3:7–8',
       choices: [
         {
-          label: 'Look Toward the Breaking Light',
+          label: 'Hear the Voice of the Lord',
           primary: true,
           onClick: () => {
+            audio.playDivineChord();
             sky.setMood('redemption');
-            audio.setMood('redemption');
-            const lm = landmarks.find((l) => l.id === 'tree_of_knowledge');
-            if (lm) lm.discovered = true;
-            currentStage = 4;
-            updateQuestHUD();
-            storyModal.classList.add('hidden');
-            completeSummary.textContent = `Scripture Journal Unlocked: ${landmarks.filter((l) => l.discovered).length} / ${landmarks.length} Passages`;
-            completeModal.classList.remove('hidden');
+            showStoryCard({
+              tag: 'THE VOICE OF GOD · GENESIS 3:9, 15',
+              title: '“Where Are You?”',
+              body: 'Through the rolling clouds, the Lord God calls gently into the shadows: “Where are you?” Even as sorrow falls upon the garden, a golden shaft of grace breaks through the storm with the first promise of a Redeemer.',
+              verse: '“But the Lord God called to the man, ‘Where are you?’ … And I will put enmity between you and the woman, and between your offspring and hers; he will crush your head, and you will strike his heel.”',
+              ref: 'Genesis 3:9, 15',
+              choices: [
+                {
+                  label: 'Look Toward the Breaking Light',
+                  primary: true,
+                  onClick: () => {
+                    audio.setMood('redemption');
+                    const lm = landmarks.find((l) => l.id === 'tree_of_knowledge');
+                    if (lm) lm.discovered = true;
+                    currentStage = 4;
+                    updateQuestHUD();
+                    storyModal.classList.add('hidden');
+                    completeSummary.textContent = `Scripture Journal Unlocked: ${landmarks.filter((l) => l.discovered).length} / ${landmarks.length} Passages`;
+                    completeModal.classList.remove('hidden');
+                  }
+                }
+              ]
+            });
           }
         }
       ]
@@ -336,14 +354,50 @@ export function buildStorySystem(scene, audio, sky, onModalToggle) {
     setModalOpen(true);
   });
 
+  function interactWithCharacter(ch) {
+    if (!ch || !ch.card) return;
+    if (ch.kind === 'divine') {
+      audio.playDivineChord();
+    } else if (ch.kind === 'character') {
+      audio.playDiscoveryChime();
+    }
+    showStoryCard({
+      tag: ch.card.tag,
+      title: ch.card.title,
+      body: ch.card.body,
+      verse: ch.card.verse,
+      ref: ch.card.ref,
+      choices: [
+        {
+          label: 'Continue Journey',
+          primary: true,
+          onClick: closeStoryModal,
+        },
+      ],
+    });
+  }
+
+  function triggerInteract() {
+    if (modalOpen) return false;
+    if (activeLandmark) {
+      interactWith(activeLandmark);
+      return true;
+    }
+    if (activeCharacter) {
+      interactWithCharacter(activeCharacter);
+      return true;
+    }
+    return false;
+  }
+
   interactPromptEl.addEventListener('click', () => {
-    if (!modalOpen && activeLandmark) interactWith(activeLandmark);
+    triggerInteract();
   });
 
   window.addEventListener('keydown', (e) => {
     if (document.body.dataset.phase && document.body.dataset.phase !== 'playing') return;
-    if (e.code === 'KeyE' && !modalOpen && activeLandmark) {
-      interactWith(activeLandmark);
+    if (e.code === 'KeyE' && !modalOpen) {
+      triggerInteract();
     }
     if (e.code === 'KeyJ') {
       if (storyModal.classList.contains('hidden') && completeModal.classList.contains('hidden')) {
@@ -362,11 +416,26 @@ export function buildStorySystem(scene, audio, sky, onModalToggle) {
 
   return {
     isModalOpen() { return modalOpen; },
+    getStage() { return currentStage; },
+    setBeaconsVisible(v) {
+      beaconsEnabled = v;
+      if (!v) {
+        for (const lm of landmarks) lm.beacon.group.visible = false;
+      }
+    },
+    triggerInteract,
+    getActivePrompt() {
+      if (modalOpen) return null;
+      if (activeLandmark) return activeLandmark.prompt;
+      if (activeCharacter) return activeCharacter.prompt;
+      return null;
+    },
     update(dt, elapsed, playerPos, camYaw) {
       // Animate beacons & visibility based on stage
       let nearestGoal = null;
       let nearestGoalDist = Infinity;
       activeLandmark = null;
+      activeCharacter = null;
 
       for (const lm of landmarks) {
         const activeForStage =
@@ -374,7 +443,7 @@ export function buildStorySystem(scene, audio, sky, onModalToggle) {
           (lm.stage === 2 && currentStage === 2 && !lm.discovered) ||
           (lm.stage === 3 && currentStage === 3 && !lm.discovered);
 
-        lm.beacon.group.visible = activeForStage;
+        lm.beacon.group.visible = beaconsEnabled && activeForStage;
         if (activeForStage) {
           lm.beacon.crystal.rotation.y = elapsed * 1.6;
           lm.beacon.crystal.position.y = 2.0 + Math.sin(elapsed * 2.4) * 0.25;
@@ -392,9 +461,22 @@ export function buildStorySystem(scene, audio, sky, onModalToggle) {
         }
       }
 
+      // Check living characters (Adam, Eve, God's Presence, Serpent) if no landmark is closer
+      if (!activeLandmark && characters) {
+        let bestDist = Infinity;
+        for (const ch of characters.getInteractables(currentStage)) {
+          const d = Math.hypot(playerPos.x - ch.pos.x, playerPos.z - ch.pos.z);
+          if (d < ch.radius && d < bestDist) {
+            bestDist = d;
+            activeCharacter = ch;
+          }
+        }
+      }
+
       // Update interact prompt
-      if (activeLandmark && !modalOpen) {
-        interactTextEl.textContent = activeLandmark.prompt;
+      const promptText = activeLandmark ? activeLandmark.prompt : (activeCharacter ? activeCharacter.prompt : null);
+      if (promptText && !modalOpen) {
+        interactTextEl.textContent = promptText;
         interactPromptEl.classList.remove('hidden');
       } else {
         interactPromptEl.classList.add('hidden');

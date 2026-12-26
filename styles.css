@@ -29,7 +29,10 @@ html, body {
   display: block;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
 #game-canvas:active {
   cursor: grabbing;
@@ -911,4 +914,436 @@ html, body {
   .swatch { width: 30px; height: 30px; }
   .creator-foot { padding: 10px 22px 12px; }
   .creator-foot .btn-primary { padding: 11px 38px; }
+}
+
+
+/* =====================================================================
+   Replay Creation Button, Creation Prologue, Day 7 Rest & Mobile Controls
+   ===================================================================== */
+
+.btn-ghost-title {
+  background: rgba(230, 195, 122, 0.08);
+  color: var(--gold-bright);
+  border: 1px solid var(--gold-dim);
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+.btn-ghost-title:hover {
+  background: rgba(230, 195, 122, 0.2);
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+/* Creation Prologue Overlay */
+.prologue-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 34;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+}
+
+.btn-prologue-skip {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  pointer-events: auto;
+  background: rgba(15, 13, 10, 0.62);
+  color: var(--text-muted);
+  border: 1px solid var(--gold-dim);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.btn-prologue-skip:hover {
+  color: var(--gold-bright);
+  border-color: var(--gold);
+  background: rgba(24, 20, 14, 0.85);
+}
+
+.prologue-card {
+  pointer-events: auto;
+  width: min(640px, 94vw);
+  background: linear-gradient(180deg, rgba(16, 14, 11, 0.78), rgba(12, 10, 8, 0.90));
+  border: 1px solid var(--gold-dim);
+  border-radius: 18px;
+  padding: 20px 26px 22px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+
+.prologue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.prologue-dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.prologue-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--gold-dim);
+  background: rgba(230, 195, 122, 0.12);
+  transition: background 0.35s, transform 0.35s, box-shadow 0.35s;
+}
+.prologue-dot.lit {
+  background: var(--gold);
+  border-color: var(--gold-bright);
+}
+.prologue-dot.current {
+  transform: scale(1.28);
+  box-shadow: 0 0 10px rgba(248, 226, 168, 0.85);
+}
+
+.prologue-title {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(22px, 3.2vw, 30px);
+  color: var(--gold-bright);
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+}
+
+.prologue-body {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+.prologue-verse {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 16.5px;
+  line-height: 1.45;
+  color: var(--gold-bright);
+  border-left: 2px solid var(--gold);
+  padding: 4px 0 4px 14px;
+  text-align: left;
+  margin: 0 auto 6px;
+  max-width: 560px;
+}
+
+.prologue-actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+}
+
+/* Day 7 Rest Golden Fade */
+.day7-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: none;
+  background: radial-gradient(circle at center, rgba(255, 228, 152, 0.38), rgba(18, 15, 10, 0.82));
+  opacity: 0;
+  transition: opacity 0.75s ease;
+}
+.day7-overlay.visible { opacity: 1; }
+.day7-overlay.fade-out { opacity: 0; }
+
+.day7-card {
+  text-align: center;
+  max-width: 520px;
+  padding: 28px 34px;
+  border-radius: 20px;
+  background: rgba(16, 14, 10, 0.74);
+  border: 1px solid var(--gold);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0 60px rgba(248, 226, 168, 0.25);
+}
+.day7-title {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: clamp(24px, 3.8vw, 34px);
+  color: var(--gold-bright);
+  margin: 6px 0 10px;
+}
+.day7-body {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 20px;
+  color: var(--text);
+}
+
+/* iPhone & Mobile Touch Controls */
+.mobile-controls {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+body.touch-device .mobile-controls {
+  display: block;
+}
+
+body.touch-device .hud-bottom {
+  display: none;
+}
+body.touch-device .interact-prompt {
+  display: none !important;
+}
+
+.mobile-look-zone {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 42%;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.mobile-stick-zone {
+  position: fixed;
+  left: max(20px, env(safe-area-inset-left));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  width: 126px;
+  height: 126px;
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-stick-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(16, 14, 10, 0.36);
+  border: 2px solid rgba(230, 195, 122, 0.42);
+  backdrop-filter: blur(6px);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.mobile-stick-zone.active .mobile-stick-ring {
+  border-color: var(--gold);
+}
+.mobile-stick-zone.sprinting .mobile-stick-ring {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 18px rgba(248, 226, 168, 0.55);
+}
+
+.mobile-stick-knob {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f8e2a8, #b88b3a);
+  border: 2px solid rgba(255, 245, 214, 0.85);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  will-change: transform;
+}
+
+.mobile-stick-hint {
+  position: absolute;
+  bottom: -18px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(245, 239, 227, 0.72);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.mobile-action-pad {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 24;
+}
+
+.mobile-btn {
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(230, 195, 122, 0.55);
+  background: rgba(16, 14, 10, 0.62);
+  color: var(--text);
+  backdrop-filter: blur(8px);
+  padding: 12px 18px;
+  min-width: 108px;
+  min-height: 52px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  transition: transform 0.12s, background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.mobile-btn.pressed {
+  transform: scale(0.93);
+  background: rgba(230, 195, 122, 0.3);
+}
+
+.mobile-btn-key {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(230, 195, 122, 0.22);
+  border: 1px solid var(--gold);
+  color: var(--gold-bright);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mobile-btn-label {
+  max-width: 145px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-btn-interact.ready {
+  background: linear-gradient(135deg, rgba(230, 195, 122, 0.36), rgba(186, 134, 48, 0.52));
+  border-color: var(--gold-bright);
+  color: #fff9ea;
+  box-shadow: 0 0 22px rgba(248, 226, 168, 0.65);
+  animation: mobilePulse 1.6s ease-in-out infinite;
+}
+
+@keyframes mobilePulse {
+  0%, 100% { box-shadow: 0 0 14px rgba(248, 226, 168, 0.45); }
+  50% { box-shadow: 0 0 28px rgba(248, 226, 168, 0.85); }
+}
+
+/* iPhone Safari Portrait & Landscape Safe-Area Polish */
+@media (max-width: 640px) {
+  .overlay {
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .title-card {
+    padding: 22px 18px;
+    max-height: 92dvh;
+    overflow-y: auto;
+  }
+  .title-actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .title-controls-hint {
+    display: none;
+  }
+  .hud-top {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  }
+  .quest-panel {
+    padding: 8px 12px;
+    max-width: 60%;
+  }
+  .quest-title { font-size: 14px; }
+  .quest-subtitle { font-size: 11px; }
+  .compass-bar {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .hud-actions {
+    gap: 6px;
+  }
+  .hud-btn {
+    padding: 7px 9px;
+    font-size: 11.5px;
+  }
+  .hud-btn span:not(.btn-icon) {
+    display: none;
+  }
+  .prologue-card {
+    padding: 15px 16px 16px;
+  }
+  .prologue-body { font-size: 13.5px; }
+  .prologue-verse { font-size: 15px; }
+  .story-card, .journal-card, .complete-card {
+    padding: 18px 16px;
+    max-height: 88dvh;
+    overflow-y: auto;
+  }
+  .creator-panel {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    height: 54dvh;
+  }
+  .creator-rotate {
+    bottom: calc(54dvh + max(16px, env(safe-area-inset-bottom)));
+  }
+  .interact-prompt {
+    bottom: 162px;
+  }
+}
+
+@media (max-height: 460px) and (orientation: landscape) {
+  .prologue-card {
+    padding: 10px 16px 12px;
+  }
+  .prologue-verse { display: none; }
+  .mobile-stick-zone {
+    width: 104px;
+    height: 104px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .mobile-action-pad {
+    bottom: max(12px, env(safe-area-inset-bottom));
+    flex-direction: row;
+  }
+  .creator-panel {
+    top: 8px;
+    bottom: 8px;
+    left: auto;
+    right: 8px;
+    width: 48vw;
+    height: auto;
+  }
+  .creator-rotate {
+    left: 25%;
+    bottom: 14px;
+  }
 }

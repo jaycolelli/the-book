@@ -10,9 +10,12 @@ import { buildSkyAndLighting } from './sky.js';
 import { buildVegetation } from './vegetation.js';
 import { buildWildlife } from './wildlife.js';
 import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js';
+import { buildEdenCharacters } from './characters.js';
 import { createAudioEngine } from './audio.js';
 import { buildStorySystem } from './story.js';
 import { createCharacterCreator } from './creator.js';
+import { createCreationPrologue } from './prologue.js';
+import { createMobileControls } from './mobile.js';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -31,7 +34,7 @@ const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerH
 camera.position.set(22, 18, 42);
 camera.lookAt(0, 8, 0);
 
-// Post-processing: subtle golden bloom on Tree of Life, sun sparkles & Creation motes
+// Post-processing: subtle golden bloom on Tree of Life, sun sparkles, God's Presence & Creation motes
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(
@@ -44,31 +47,39 @@ composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 
 // Build the Garden of Eden
-buildTerrain(scene);
+const terrainMesh = buildTerrain(scene);
 const sky = buildSkyAndLighting(scene);
 const water = buildWater(scene);
 const vegetation = buildVegetation(scene);
 const wildlife = buildWildlife(scene);
+const characters = buildEdenCharacters(scene);
 const player = buildPlayer(scene, camera, canvas);
 const audio = createAudioEngine();
 
-// Game flow: 'title' -> 'creator' -> 'playing'  (creator can be reopened from 'playing')
+// Game flow: 'title' -> 'prologue' -> 'creator' -> (Day 7 Rest) -> 'playing'
 let phase = 'title';
 let creatorReturn = 'title';
 let started = false; // true once the player has entered the garden at least once
+let day7Timer = null;
 document.body.dataset.phase = phase;
 
-const story = buildStorySystem(scene, audio, sky, (modalOpen) => {
+const story = buildStorySystem(scene, audio, sky, characters, (modalOpen) => {
   if (phase === 'playing') player.setControlsEnabled(!modalOpen);
+});
+
+const mobile = createMobileControls(canvas, player, story, {
+  getPhase: () => phase,
 });
 
 const titleOverlay = document.getElementById('title-overlay');
 const hud = document.getElementById('hud');
 const rotateBar = document.getElementById('creator-rotate');
+const day7Overlay = document.getElementById('day7-overlay');
 const hudPilgrim = document.getElementById('hud-pilgrim');
 const journalPilgrim = document.getElementById('journal-pilgrim');
 
-let character = normalizeConfig(loadSavedCharacter() || PRESETS.adam.config);
+let character = normalizeConfig(loadSavedCharacter() || PRESETS.pilgrim.config);
+characters.syncWithPlayer(character);
 
 function showCharacterName(cfg) {
   const label = 'Pilgrim: ' + cfg.name;
@@ -77,28 +88,56 @@ function showCharacterName(cfg) {
 }
 showCharacterName(character);
 
+const prologue = createCreationPrologue(
+  scene,
+  camera,
+  { terrainMesh, water, sky, vegetation, wildlife, characters, player },
+  audio,
+  {
+    onComplete: () => {
+      story.setBeaconsVisible(true);
+      openCreator('prologue');
+    },
+  }
+);
+
 const creator = createCharacterCreator(character, {
   onChange: (cfg) => {
     character = player.applyAppearance(cfg);
+    characters.syncWithPlayer(character);
   },
   onEnter: (cfg) => {
     character = player.applyAppearance(cfg);
     saveCharacter(character);
+    characters.syncWithPlayer(character);
     showCharacterName(character);
-    enterGarden();
+    enterGarden(!started || creatorReturn === 'prologue');
   },
   onBack: () => {
     if (creatorReturn === 'playing') {
-      // Discard nothing harmful: revert to the saved character
       character = normalizeConfig(loadSavedCharacter() || character);
       player.applyAppearance(character);
+      characters.syncWithPlayer(character);
       creator.setConfig(character);
-      enterGarden();
+      enterGarden(false);
     } else {
       goToTitle();
     }
   },
 });
+
+function startPrologue() {
+  phase = 'prologue';
+  document.body.dataset.phase = phase;
+  titleOverlay.classList.add('hidden');
+  hud.classList.add('hidden');
+  creator.hide();
+  rotateBar.classList.add('hidden');
+  player.setControlsEnabled(false);
+  story.setBeaconsVisible(false);
+  audio.start();
+  prologue.start();
+}
 
 function openCreator(from) {
   creatorReturn = from;
@@ -106,16 +145,37 @@ function openCreator(from) {
   document.body.dataset.phase = phase;
   titleOverlay.classList.add('hidden');
   hud.classList.add('hidden');
+  player.setVisible(true);
   player.setControlsEnabled(false);
   player.setMode('creator');
   creator.setConfig(character);
   player.applyAppearance(character);
+  characters.syncWithPlayer(character);
   creator.show();
   rotateBar.classList.remove('hidden');
   audio.start();
 }
 
-function enterGarden() {
+function showDay7Rest() {
+  if (!day7Overlay) return;
+  if (day7Timer) clearTimeout(day7Timer);
+  day7Overlay.classList.remove('hidden', 'fade-out');
+  // Force reflow so transition plays cleanly
+  void day7Overlay.offsetWidth;
+  day7Overlay.classList.add('visible');
+  audio.playDivineChord();
+  day7Timer = setTimeout(() => {
+    day7Overlay.classList.add('fade-out');
+    day7Overlay.classList.remove('visible');
+    day7Timer = setTimeout(() => {
+      day7Overlay.classList.add('hidden');
+      day7Overlay.classList.remove('fade-out');
+      day7Timer = null;
+    }, 850);
+  }, 1900);
+}
+
+function enterGarden(playDay7 = false) {
   phase = 'playing';
   started = true;
   document.body.dataset.phase = phase;
@@ -123,9 +183,14 @@ function enterGarden() {
   rotateBar.classList.add('hidden');
   titleOverlay.classList.add('hidden');
   hud.classList.remove('hidden');
+  story.setBeaconsVisible(true);
+  characters.setVisible(true);
+  characters.syncWithPlayer(character);
+  player.setVisible(true);
   audio.start();
   player.setMode('play');
   player.setControlsEnabled(!story.isModalOpen());
+  if (playDay7) showDay7Rest();
 }
 
 function goToTitle() {
@@ -135,12 +200,14 @@ function goToTitle() {
   rotateBar.classList.add('hidden');
   hud.classList.add('hidden');
   titleOverlay.classList.remove('hidden');
+  player.setVisible(true);
   player.setControlsEnabled(false);
   player.setMode('title');
   player.root.rotation.y = Math.PI;
 }
 
-document.getElementById('btn-begin').addEventListener('click', () => openCreator('title'));
+document.getElementById('btn-begin').addEventListener('click', () => startPrologue());
+document.getElementById('btn-replay-creation').addEventListener('click', () => startPrologue());
 document.getElementById('btn-customize-title').addEventListener('click', () => openCreator('title'));
 document.getElementById('btn-customize').addEventListener('click', () => {
   if (phase !== 'playing' || story.isModalOpen()) return;
@@ -194,24 +261,38 @@ function animate() {
       Math.sin(angle) * 44
     );
     camera.lookAt(0, 7.5, -2);
+  } else if (phase === 'prologue') {
+    prologue.update(dt, elapsed);
   }
 
   sky.update(dt, elapsed);
   water.update(dt, elapsed, sky.getStormFactor());
-  vegetation.update(dt, elapsed);
+  vegetation.update(dt, elapsed, player.root.position);
   wildlife.update(dt, elapsed);
-  player.update(dt, elapsed);
+  characters.update(dt, elapsed, player.root.position);
+  if (phase !== 'prologue') {
+    player.update(dt, elapsed);
+  }
 
-  if (started) {
+  if (started && phase === 'playing') {
     story.update(dt, elapsed, player.root.position, player.getCamYaw());
     const riverProx = getRiverFactor(player.root.position.x, player.root.position.z);
     audio.update(dt, riverProx);
   }
 
+  mobile.update();
   composer.render();
 }
 
 animate();
 
-// Expose a tiny debug handle for automated checks (read-only use)
-window.__theBook = { getPhase: () => phase, getCharacter: () => player.getAppearance(), player };
+// Expose read-only debug handle for automated checks
+window.__theBook = {
+  getPhase: () => phase,
+  getCharacter: () => player.getAppearance(),
+  player,
+  prologue,
+  characters,
+  story,
+  mobile,
+};
