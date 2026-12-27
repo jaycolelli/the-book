@@ -18,7 +18,7 @@ export const WORLD_RADIUS = 135;
 export const WATER_LEVEL = -0.65;
 export const BLESSINGS_KEY = 'thebook_blessings_v1';
 const REGROW_SECONDS = 90;
-const PICK_RANGE = 3.2;
+const PICK_RANGE = 2.8; // auto-collect radius (walk or ride near)
 const VITALITY_SECONDS = 8;
 export const VITALITY_MULT = 1.25;
 
@@ -810,6 +810,30 @@ export function buildLevel2World(scene, player, audio) {
     mounts.push(h);
   }
 
+  // Abel's sheep are ridable too — every ground animal can be ridden
+  for (const sh of sheepList) {
+    const u = sh.userData;
+    u.kind = 'sheep';
+    u.label = 'Sheep';
+    u.seatY = 1.02; // top of the woolly back
+    u.ridden = false;
+    u.jumpY = 0;
+    u.gaitPhase = 0;
+    u.gaitAmount = 0;
+    u.speedNorm = 0;
+    u.airborne = false;
+    mounts.push(sh);
+  }
+
+  function releaseMount(m) {
+    if (!m) return;
+    const u = m.userData;
+    u.ridden = false;
+    u.jumpY = 0;
+    // Let sheep/other animals graze from wherever they were left
+    if (u.kind !== 'horse') { u.homeX = m.position.x; u.homeZ = m.position.z; }
+  }
+
   function animateMountGait(m, dt, elapsed, moving, galloping, airborne) {
     const u = m.userData;
     const target = airborne ? 1 : (moving ? 1 : 0);
@@ -952,7 +976,7 @@ export function buildLevel2World(scene, player, audio) {
   );
   scene.add(motePts);
 
-  function update(dt, elapsed) {
+  function update(dt, elapsed, harvestActive = false) {
     swordPivot.rotation.z = elapsed * 2.6;
     swordPivot.rotation.y = Math.sin(elapsed * 1.4) * 0.45;
     swordLight.intensity = 4.2 + Math.sin(elapsed * 9.5) * 0.65;
@@ -984,6 +1008,7 @@ export function buildLevel2World(scene, player, audio) {
 
     for (const sh of sheepList) {
       const u = sh.userData;
+      if (u.ridden) continue;
       const a = elapsed * 0.16 + u.phase;
       const nx = u.homeX + Math.cos(a) * 1.8;
       const nz = u.homeZ + Math.sin(a * 0.8) * 1.6;
@@ -995,7 +1020,7 @@ export function buildLevel2World(scene, player, audio) {
 
     for (const m of mounts) {
       const u = m.userData;
-      if (u.ridden || u.isSummoned) continue;
+      if (u.ridden || u.isSummoned || u.kind !== 'horse') continue; // sheep/deer wander in their own loops
       const a = elapsed * 0.14 + u.phase;
       const nx = u.homeX + Math.cos(a) * 5.2;
       const nz = u.homeZ + Math.sin(a * 0.75) * 4.4;
@@ -1020,6 +1045,11 @@ export function buildLevel2World(scene, player, audio) {
       }
     }
     nearestHarvest = findNearestHarvest();
+    // Auto-collect: walking or riding within ~2.8m harvests the Blessing instantly (no E / Pick needed)
+    if (harvestActive && nearestHarvest) {
+      tryPick();
+      nearestHarvest = null;
+    }
 
     if (vitalityTimer > 0) {
       vitalityTimer -= dt;
@@ -1035,13 +1065,15 @@ export function buildLevel2World(scene, player, audio) {
     mounts,
     animateMount: animateMountGait,
     animateMountGait,
+    releaseMount,
     animateRidden(m, dt, el, moving, galloping, airborne) {
       m.position.y = getTerrainHeight(m.position.x, m.position.z) + (m.userData.jumpY || 0);
       animateMountGait(m, dt, el, moving, galloping, airborne);
     },
     harvests,
-    getNearbyFruit: () => nearestHarvest,
-    getFruitPrompt: () => nearestHarvest ? `Pick ${nearestHarvest.type.name} (+1 Blessing ✨)` : null,
+    // Harvests auto-collect on proximity, so they never claim the E / Interact prompt
+    getNearbyFruit: () => null,
+    getFruitPrompt: () => null,
     tryPick,
     getBlessings: () => blessings,
     update,

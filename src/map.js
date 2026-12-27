@@ -3,7 +3,7 @@ import {
   getTerrainHeight, getRiverCenterX, getRiverHalfWidth, getStreamCenterZ,
   noise2D, WATER_LEVEL, WORLD_RADIUS,
 } from './terrain.js';
-import { getHeadwaterBranches, branchDistance, MAIN_RIVER_END_Z } from './headwaters.js?v=22';
+import { getHeadwaterBranches, branchDistance, MAIN_RIVER_END_Z } from './headwaters.js?v=23';
 
 const MAP_EXTENT = 112; // world units from center to each map edge
 

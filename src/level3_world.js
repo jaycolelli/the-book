@@ -282,12 +282,14 @@ function createSheep(darkWool = false) {
   headPivot.add(head);
   g.add(headPivot);
 
+  const legs = [];
   for (const [lx, lz] of [[0.24, 0.16], [0.24, -0.16], [-0.26, 0.16], [-0.26, -0.16]]) {
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.44, 6), faceMat);
     leg.position.set(lx, 0.22, lz);
     g.add(leg);
+    legs.push(leg);
   }
-  g.userData = { headPivot };
+  g.userData = { headPivot, legs };
   return g;
 }
 
@@ -850,6 +852,30 @@ export function buildLevel3World(scene, player, audio) {
     mounts.push(h);
   }
 
+  // Every two-by-two ground animal (deer & sheep pairs) is ridable too
+  for (const item of gatheredAnimals) {
+    const u = item.mesh.userData;
+    u.kind = item.kind;
+    u.label = item.kind === 'deer' ? 'Deer' : 'Sheep';
+    u.seatY = item.kind === 'deer' ? 1.34 : 1.02;
+    u.ridden = false;
+    u.jumpY = 0;
+    u.gaitPhase = 0;
+    u.gaitAmount = 0;
+    u.speedNorm = 0;
+    u.airborne = false;
+    if (!u.legs) u.legs = [];
+    mounts.push(item.mesh);
+  }
+
+  function releaseMount(m) {
+    if (!m) return;
+    const u = m.userData;
+    u.ridden = false;
+    u.jumpY = 0;
+    if (u.kind !== 'horse') { u.homeX = m.position.x; u.homeZ = m.position.z; }
+  }
+
   function animateMountGait(m, dt, elapsed, moving, galloping, airborne) {
     const u = m.userData;
     const target = airborne ? 1 : (moving ? 1 : 0);
@@ -954,7 +980,7 @@ export function buildLevel3World(scene, player, audio) {
     const px = player.root.position.x;
     const pz = player.root.position.z;
     let best = null;
-    let bestD = 3.6;
+    let bestD = 2.8; // auto-collect radius (walk or ride near)
     for (const h of harvests) {
       if (!h.group.visible) continue;
       const d = Math.hypot(h.x - px, h.z - pz);
@@ -993,7 +1019,7 @@ export function buildLevel3World(scene, player, audio) {
   }
 
   // ---- 13. World Update Loop ----
-  function update(dt, elapsed) {
+  function update(dt, elapsed, harvestActive = false) {
     for (const cg of clouds) {
       cg.position.x += dt * 0.45;
       if (cg.position.x > 110) cg.position.x = -110;
@@ -1018,6 +1044,7 @@ export function buildLevel3World(scene, player, audio) {
     for (const item of gatheredAnimals) {
       const m = item.mesh;
       const u = m.userData;
+      if (u.ridden) continue;
       if (item.kind === 'deer') {
         const a = elapsed * 0.16 + u.phase;
         const nx = u.homeX + Math.cos(a) * u.radiusX;
@@ -1059,7 +1086,7 @@ export function buildLevel3World(scene, player, audio) {
     // Wild horses
     for (const m of mounts) {
       const u = m.userData;
-      if (u.ridden || u.isSummoned) continue;
+      if (u.ridden || u.isSummoned || u.kind !== 'horse') continue; // sheep/deer wander in their own loops
       const a = elapsed * 0.14 + u.phase;
       const nx = u.homeX + Math.cos(a) * 5.0;
       const nz = u.homeZ + Math.sin(a * 0.75) * 4.2;
@@ -1083,6 +1110,11 @@ export function buildLevel3World(scene, player, audio) {
       }
     }
     nearestHarvest = findNearestHarvest();
+    // Auto-collect: walking or riding within ~2.8m harvests the Blessing instantly (no E / Pick needed)
+    if (harvestActive && nearestHarvest) {
+      tryPick();
+      nearestHarvest = null;
+    }
 
     if (vitalityTimer > 0) {
       vitalityTimer -= dt;
@@ -1103,13 +1135,15 @@ export function buildLevel3World(scene, player, audio) {
     mounts,
     animateMount: animateMountGait,
     animateMountGait,
+    releaseMount,
     animateRidden(m, dt, el, moving, galloping, airborne) {
       m.position.y = getTerrainHeight(m.position.x, m.position.z) + (m.userData.jumpY || 0);
       animateMountGait(m, dt, el, moving, galloping, airborne);
     },
     harvests,
-    getNearbyFruit: () => nearestHarvest,
-    getFruitPrompt: () => nearestHarvest ? `Pick ${nearestHarvest.type.name} (+1 Blessing ✨)` : null,
+    // Harvests auto-collect on proximity, so they never claim the E / Interact prompt
+    getNearbyFruit: () => null,
+    getFruitPrompt: () => null,
     tryPick,
     getBlessings: () => blessings,
     update,

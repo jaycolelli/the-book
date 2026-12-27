@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=22';
-import { createAudioEngine } from './audio.js?v=22';
-import { createMobileControls } from './mobile.js?v=22';
-import { buildLevel3World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level3_world.js?v=22';
-import { buildLevel3Story, createLevel3Map } from './level3_story.js?v=22';
-import { createFloodRainbowEpilogue } from './level3_epilogue.js?v=22';
-import { createUnlocksSystem } from './unlocks.js?v=22';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=23';
+import { createAudioEngine } from './audio.js?v=23';
+import { createMobileControls } from './mobile.js?v=23';
+import { buildLevel3World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level3_world.js?v=23';
+import { buildLevel3Story, createLevel3Map } from './level3_story.js?v=23';
+import { createFloodRainbowEpilogue } from './level3_epilogue.js?v=23';
+import { createUnlocksSystem } from './unlocks.js?v=23';
 
 // ============================================================================
 // THE BOOK — Chapter III: Noah's Ark & the Great Flood (Genesis 6–9)
@@ -24,8 +24,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 460);
 
 const audio = createAudioEngine({
-  epilogueSrc: 'audio/level3/epilogue_flood_rainbow.mp3?v=22',
-  primeVoiceSrc: 'audio/level3/p1_call.mp3?v=22',
+  epilogueSrc: 'audio/level3/epilogue_flood_rainbow.mp3?v=23',
+  primeVoiceSrc: 'audio/level3/p1_call.mp3?v=23',
   skipProloguePreload: true,
 });
 
@@ -289,7 +289,7 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   elapsed += dt;
 
-  world.update(dt, elapsed);
+  world.update(dt, elapsed, phase === 'playing' && !story.isModalOpen() && !levelMap.isOpen() && !(controlsModal && !controlsModal.classList.contains('hidden')) && !(unlocks && unlocks.isOpen()));
 
   if (phase === 'title') {
     const a = elapsed * 0.08;

@@ -7,19 +7,19 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTerrain, getRiverFactor, getTerrainHeight } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildSkyAndLighting } from './sky.js';
-import { buildVegetation } from './vegetation.js?v=22';
-import { buildWildlife } from './wildlife.js?v=22';
-import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=22';
-import { buildEdenCharacters } from './characters.js?v=22';
-import { createAudioEngine } from './audio.js?v=22';
-import { buildStorySystem } from './story.js?v=22';
+import { buildVegetation } from './vegetation.js?v=23';
+import { buildWildlife } from './wildlife.js?v=23';
+import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=23';
+import { buildEdenCharacters } from './characters.js?v=23';
+import { createAudioEngine } from './audio.js?v=23';
+import { buildStorySystem } from './story.js?v=23';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js?v=22';
-import { createFallEpilogue } from './epilogue.js?v=22';
-import { createMobileControls } from './mobile.js?v=22';
-import { createLevelMap } from './map.js?v=22';
-import { buildFruitSystem } from './fruits.js?v=22';
-import { createUnlocksSystem } from './unlocks.js?v=22';
+import { createCreationPrologue } from './prologue.js?v=23';
+import { createFallEpilogue } from './epilogue.js?v=23';
+import { createMobileControls } from './mobile.js?v=23';
+import { createLevelMap } from './map.js?v=23';
+import { buildFruitSystem } from './fruits.js?v=23';
+import { createUnlocksSystem } from './unlocks.js?v=23';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -374,7 +374,7 @@ function animate() {
   sky.update(dt, elapsed);
   water.update(dt, elapsed, sky.getStormFactor());
   vegetation.update(dt, elapsed, player.root.position);
-  fruits.update(dt, elapsed, player.root.position, started && phase === 'playing' && !story.isModalOpen());
+  fruits.update(dt, elapsed, player.root.position, started && phase === 'playing' && !story.isModalOpen() && !levelMap.isOpen() && !(unlocks && unlocks.isOpen()));
   wildlife.update(dt, elapsed);
   characters.update(dt, elapsed, player.root.position);
   if (phase !== 'prologue' && phase !== 'epilogue') {

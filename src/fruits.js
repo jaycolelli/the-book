@@ -11,7 +11,7 @@ import { getTerrainHeight, getRiverFactor } from './terrain.js';
 
 export const BLESSINGS_KEY = 'thebook_blessings_v1';
 const REGROW_SECONDS = 90;
-const PICK_RANGE = 3.2;
+const PICK_RANGE = 2.8; // auto-collect radius (walk or ride near)
 const VITALITY_SECONDS = 8;
 export const VITALITY_MULT = 1.25;
 
@@ -357,11 +357,9 @@ export function buildFruitSystem(scene, vegetation, player, audio) {
     group,
     setVisible(v) { group.visible = !!v; },
     getBlessings() { return blessings; },
-    getNearbyFruit() { return nearby; },
-    getFruitPrompt() {
-      if (!nearby) return null;
-      return 'Pick & Eat ' + FRUIT_TYPES[nearby.type].name;
-    },
+    // Fruit auto-collects on proximity, so it never claims the E / Interact prompt
+    getNearbyFruit() { return null; },
+    getFruitPrompt() { return null; },
     tryPick() { return pick(nearby); },
     isVitalityActive() { return vitalityLeft > 0; },
     getVitalityLeft() { return Math.max(0, vitalityLeft); },
@@ -421,6 +419,11 @@ export function buildFruitSystem(scene, vegetation, player, audio) {
       }
 
       nearby = active ? findNearby(playerPos) : null;
+      // Auto-collect: walking or riding within ~2.8m of a ripe cluster harvests it instantly (no E / Pick needed)
+      if (active && nearby && group.visible) {
+        pick(nearby);
+        nearby = null;
+      }
     },
   };
 }
