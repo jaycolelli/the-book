@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight, getStreamCenterX, WORLD_RADIUS } from './level2_world.js?v=18';
+import { getTerrainHeight, getStreamCenterX, WORLD_RADIUS } from './level2_world.js?v=19';
 
 // ============================================================================
 // THE BOOK — Level 2 Story, Voiced BSB Encounters, Journal (0/8) & Level 2 Map
@@ -287,7 +287,7 @@ export function buildLevel2Story(scene, audio, onModalChange) {
     };
 
     if (audio && audio.playVoice) {
-      audio.playVoice(`${VOICE_BASE}${pt.file}?v=18`, onVoiceEnd, pt.id);
+      audio.playVoice(`${VOICE_BASE}${pt.file}?v=19`, onVoiceEnd, pt.id);
     } else {
       captionTimer = setTimeout(onVoiceEnd, 9000);
     }

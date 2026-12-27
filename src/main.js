@@ -7,18 +7,18 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTerrain, getRiverFactor } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildSkyAndLighting } from './sky.js';
-import { buildVegetation } from './vegetation.js?v=18';
-import { buildWildlife } from './wildlife.js?v=18';
-import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=18';
-import { buildEdenCharacters } from './characters.js?v=18';
-import { createAudioEngine } from './audio.js?v=18';
-import { buildStorySystem } from './story.js?v=18';
+import { buildVegetation } from './vegetation.js?v=19';
+import { buildWildlife } from './wildlife.js?v=19';
+import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=19';
+import { buildEdenCharacters } from './characters.js?v=19';
+import { createAudioEngine } from './audio.js?v=19';
+import { buildStorySystem } from './story.js?v=19';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js?v=18';
-import { createFallEpilogue } from './epilogue.js?v=18';
-import { createMobileControls } from './mobile.js?v=18';
-import { createLevelMap } from './map.js?v=18';
-import { buildFruitSystem } from './fruits.js?v=18';
+import { createCreationPrologue } from './prologue.js?v=19';
+import { createFallEpilogue } from './epilogue.js?v=19';
+import { createMobileControls } from './mobile.js?v=19';
+import { createLevelMap } from './map.js?v=19';
+import { buildFruitSystem } from './fruits.js?v=19';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -61,6 +61,8 @@ try {
 const terrainMesh = buildTerrain(scene);
 const sky = buildSkyAndLighting(scene);
 const water = buildWater(scene);
+// Keep the southern headwater fork hidden until the land rises on Day 3, and moving with the terrain
+if (water.forkGroup) terrainMesh.add(water.forkGroup);
 const vegetation = buildVegetation(scene);
 const wildlife = buildWildlife(scene);
 const characters = buildEdenCharacters(scene);

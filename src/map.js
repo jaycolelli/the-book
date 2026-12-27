@@ -3,6 +3,7 @@ import {
   getTerrainHeight, getRiverCenterX, getRiverHalfWidth, getStreamCenterZ,
   noise2D, WATER_LEVEL, WORLD_RADIUS,
 } from './terrain.js';
+import { getHeadwaterBranches, branchDistance, MAIN_RIVER_END_Z } from './headwaters.js?v=19';
 
 const MAP_EXTENT = 112; // world units from center to each map edge
 
@@ -63,6 +64,24 @@ export function createLevelMap({ story, player, wildlife, characters, canOpen, o
           const rDist = Math.abs(x - getRiverCenterX(z));
           const hw = getRiverHalfWidth(z);
           water = Math.max(0, Math.min(1, (hw + 0.6 - rDist) / 1.4));
+          // Southern end: the River of Eden branches into four headwaters (Gen 2:10)
+          if (z > MAIN_RIVER_END_Z - 3) {
+            const fade = Math.max(0, Math.min(1, (MAIN_RIVER_END_Z + 1.5 - z) / 4.5));
+            water *= fade;
+          }
+        }
+        let branchBank = 0;
+        if (z > 66) {
+          for (const br of getHeadwaterBranches()) {
+            const bd = branchDistance(br, x, z);
+            const bw = Math.max(0, Math.min(1, (bd.hw + 0.6 - bd.dist) / 1.4));
+            water = Math.max(water, bw);
+            branchBank = Math.max(branchBank, Math.max(0, Math.min(1, (bd.hw + 3.2 - bd.dist) / 2.6)));
+          }
+        }
+        if (branchBank > 0 && water < 0.5) {
+          const t = branchBank * (1 - water) * 0.7;
+          r = r * (1 - t) + 214 * t; g = g * (1 - t) + 190 * t; b = b * (1 - t) + 138 * t;
         }
         if (x > 4 && x < 70) {
           const sDist = Math.abs(z - getStreamCenterZ(x));
@@ -201,6 +220,35 @@ export function createLevelMap({ story, player, wildlife, characters, canOpen, o
     ctx.translate(toX(getRiverCenterX(lz)), toY(lz));
     ctx.rotate(-0.25);
     ctx.fillText('River of Eden', 0, 0);
+    ctx.restore();
+
+    // Four headwater labels (Genesis 2:10–14), parchment-gold italic serif beside each branch
+    ctx.save();
+    const labelPx = Math.max(10, Math.min(15, size * 0.03));
+    ctx.font = 'italic 700 ' + labelPx + 'px "Cormorant Garamond", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    // Fixed anchors in open ground beside each branch (world x, z), kept clear of the bottom frame
+    const labelAnchors = [
+      ['Pishon', -50, 93],
+      ['Gihon', -35, 105.5],
+      ['Tigris', 30, 105.5],
+      ['Euphrates', 43, 93],
+    ];
+    for (const [name, wx, wz] of labelAnchors) {
+      const w = ctx.measureText(name).width;
+      const lx = Math.max(ox + 8 + w / 2, Math.min(ox + size - 8 - w / 2, toX(wx)));
+      const ly = Math.max(oy + 8 + labelPx / 2, Math.min(oy + size - 10 - labelPx / 2, toY(wz)));
+      ctx.shadowColor = 'rgba(20, 10, 2, 0.85)';
+      ctx.shadowBlur = 3;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(34, 20, 6, 0.8)';
+      ctx.strokeText(name, lx, ly);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#f8dc96';
+      ctx.fillText(name, lx, ly);
+    }
     ctx.restore();
 
     const t = (performance.now() - t0) / 1000;

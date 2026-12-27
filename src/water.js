@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { WATER_LEVEL, getRiverCenterX } from './terrain.js';
+import { WATER_LEVEL, getRiverCenterX, getTerrainHeight } from './terrain.js';
+import { getHeadwaterBranches } from './headwaters.js?v=19';
 
 export function buildWater(scene) {
   const wfX = getRiverCenterX(-60);
@@ -110,6 +111,57 @@ export function buildWater(scene) {
   waterMesh.position.y = WATER_LEVEL;
   scene.add(waterMesh);
 
+  // Southern fork: the River of Eden branches into four sparkling headwaters (Genesis 2:10–14)
+  // Lightweight ribbons draped just above the existing terrain (terrain itself is untouched).
+  const forkGroup = new THREE.Group();
+  forkGroup.name = 'edenHeadwaters';
+  {
+    const positions = [];
+    const indices = [];
+    const LIFT = 1.0;
+    const COLS = 6; // cross-ribbon subdivisions so the strip hugs the terrain between its edges
+    for (const br of getHeadwaterBranches()) {
+      const pts = br.pts;
+      const base = positions.length / 3;
+      for (let i = 0; i < pts.length; i++) {
+        const [x, z, hw] = pts[i];
+        const prev = pts[Math.max(0, i - 1)], next = pts[Math.min(pts.length - 1, i + 1)];
+        let tx = next[0] - prev[0], tz = next[1] - prev[1];
+        const tl = Math.hypot(tx, tz) || 1;
+        tx /= tl; tz /= tl;
+        const nx = -tz, nz = tx;
+        for (let c = 0; c <= COLS; c++) {
+          const off = -hw + (2 * hw * c) / COLS;
+          const vx = x + nx * off, vz = z + nz * off;
+          // Never sink below the river surface where the branch still runs inside the main channel
+          const vy = Math.max(getTerrainHeight(vx, vz) + LIFT, WATER_LEVEL + 0.08);
+          positions.push(vx, vy, vz);
+        }
+      }
+      const W = COLS + 1;
+      for (let i = 0; i < pts.length - 1; i++) {
+        for (let c = 0; c < COLS; c++) {
+          const a0 = base + i * W + c, b0 = a0 + 1, a1 = a0 + W, b1 = a1 + 1;
+          indices.push(a0, b0, a1, b0, b1, a1);
+        }
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const forkMat = waterMat.clone();
+    forkMat.uniforms = uniforms; // share time / storm uniforms with the main river
+    forkMat.side = THREE.DoubleSide;
+    forkMat.polygonOffset = true;
+    forkMat.polygonOffsetFactor = -2;
+    forkMat.polygonOffsetUnits = -2;
+    const forkMesh = new THREE.Mesh(geo, forkMat);
+    forkMesh.renderOrder = 2;
+    forkGroup.add(forkMesh);
+  }
+  scene.add(forkGroup);
+
   // Crystal Northern Waterfall with organic curved edges & flanking mossy cliff boulders
   const fallGeom = new THREE.PlaneGeometry(10.5, 22, 18, 24);
   const fallMat = new THREE.ShaderMaterial({
@@ -195,6 +247,7 @@ export function buildWater(scene) {
 
   return {
     waterMesh,
+    forkGroup,
     waterfallGroup,
     uniforms,
     waterfallPos: new THREE.Vector3(wfX, 1.0, -56),
