@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
   <script type="importmap">
     {
       "imports": {
@@ -175,6 +175,14 @@
         <div id="hud-pilgrim" class="hud-pilgrim"></div>
         <div id="quest-title" class="quest-title">Behold Creation</div>
         <div id="quest-subtitle" class="quest-subtitle">Discover the 4 Living Wonders of Eden (0 / 4)</div>
+        <div class="blessings-row">
+          <div id="blessings-badge" class="blessings-badge" title="Blessings earned by picking &amp; eating Eden's fruit">
+            <span class="blessings-icon" aria-hidden="true">&#10024;</span>
+            <span id="blessings-count" class="blessings-count">0</span>
+            <span class="blessings-label">Blessings</span>
+          </div>
+          <div id="vitality-pill" class="vitality-pill hidden" aria-live="polite">&#10024; Vitality Boost</div>
+        </div>
       </div>
 
       <div class="compass-bar">
@@ -260,6 +268,7 @@
     <p id="voice-text" class="voice-text"></p>
   </div>
   <div id="journal-pill" class="journal-pill hidden" aria-live="polite">&#10022; Journal Updated</div>
+  <div id="blessing-toast" class="journal-pill blessing-toast hidden" aria-live="polite"></div>
 
   <!-- Legacy story modal (kept hidden; encounters are now voiced in-world) -->
   <div id="story-modal" class="overlay hidden">
@@ -308,6 +317,7 @@
             <li><kbd>Mouse Drag</kbd> / <kbd>Q &middot; R</kbd><span>Look &amp; turn camera</span></li>
             <li><kbd>Space</kbd><span>Jump (or Pause in movie)</span></li>
             <li><kbd>E</kbd><span>Interact with Wonders &amp; characters</span></li>
+            <li><kbd>E</kbd><span>Pick &amp; eat fruit from Eden's trees for +1 Blessing &#10024; and an 8-second Vitality Boost</span></li>
             <li><kbd>E</kbd> / <kbd>F</kbd><span>Mount / Dismount: <kbd>E</kbd> near a deer or horse to ride &middot; <kbd>F</kbd> or <kbd>E</kbd> to dismount &middot; <kbd>Shift</kbd> to gallop</span></li>
             <li><kbd>J</kbd><span>Open Scripture Journal</span></li>
             <li><kbd>M</kbd> / <kbd>Tab</kbd><span>Open / close the Level Map &middot; <kbd>Esc</kbd> closes it</span></li>
@@ -321,6 +331,7 @@
             <li><kbd>Outer Gold Rim</kbd><span>Push stick all the way out to sprint</span></li>
             <li><kbd>Right Side</kbd><span>Swipe to look around</span></li>
             <li><kbd>Interact</kbd><span>Tap when glowing near a character or Wonder</span></li>
+            <li><kbd>Pick</kbd><span>Tap Pick under a fruit tree to eat Eden's fruit for +1 Blessing &#10024; and a Vitality Boost</span></li>
             <li><kbd>Ride</kbd><span>Tap Ride near a deer or horse &middot; push the stick to the outer gold rim to gallop</span></li>
             <li><kbd>Dismount</kbd><span>Tap Dismount while riding to hop back down</span></li>
             <li><kbd>Jump</kbd><span>Tap to jump</span></li>
@@ -393,6 +404,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=15"></script>
+  <script type="module" src="src/main.js?v=16"></script>
 </body>
 </html>

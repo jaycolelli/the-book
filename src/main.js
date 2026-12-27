@@ -7,16 +7,17 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTerrain, getRiverFactor } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildSkyAndLighting } from './sky.js';
-import { buildVegetation } from './vegetation.js';
-import { buildWildlife } from './wildlife.js?v=15';
-import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=15';
-import { buildEdenCharacters } from './characters.js?v=15';
-import { createAudioEngine } from './audio.js?v=15';
-import { buildStorySystem } from './story.js?v=15';
+import { buildVegetation } from './vegetation.js?v=16';
+import { buildWildlife } from './wildlife.js?v=16';
+import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=16';
+import { buildEdenCharacters } from './characters.js?v=16';
+import { createAudioEngine } from './audio.js?v=16';
+import { buildStorySystem } from './story.js?v=16';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js?v=15';
-import { createMobileControls } from './mobile.js?v=15';
-import { createLevelMap } from './map.js?v=15';
+import { createCreationPrologue } from './prologue.js?v=16';
+import { createMobileControls } from './mobile.js?v=16';
+import { createLevelMap } from './map.js?v=16';
+import { buildFruitSystem } from './fruits.js?v=16';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -91,6 +92,14 @@ story.setRideBridge({
   getRidePrompt: () => player.getRidePrompt(),
   tryMount: () => player.tryMount(),
   dismount: () => player.dismount(),
+});
+
+// Eden fruit trees: pick & eat for Blessings + Vitality Sprint Boost
+const fruits = buildFruitSystem(scene, vegetation, player, audio);
+story.setFruitBridge({
+  getNearbyFruit: () => fruits.getNearbyFruit(),
+  getFruitPrompt: () => fruits.getFruitPrompt(),
+  tryPick: () => fruits.tryPick(),
 });
 
 const mobile = createMobileControls(canvas, player, story, {
@@ -317,6 +326,7 @@ function animate() {
   sky.update(dt, elapsed);
   water.update(dt, elapsed, sky.getStormFactor());
   vegetation.update(dt, elapsed, player.root.position);
+  fruits.update(dt, elapsed, player.root.position, started && phase === 'playing' && !story.isModalOpen());
   wildlife.update(dt, elapsed);
   characters.update(dt, elapsed, player.root.position);
   if (phase !== 'prologue') {
@@ -359,4 +369,6 @@ window.__theBook = {
   mobile,
   wildlife,
   levelMap,
+  fruits,
+  vegetation,
 };

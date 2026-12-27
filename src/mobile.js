@@ -191,7 +191,8 @@ export function createMobileControls(canvas, player, story, { getPhase }) {
       const storyTarget = story.hasStoryTarget ? story.hasStoryTarget() : true;
       interactBtn.classList.toggle('ready', near);
       if (interactLabel) {
-        if (prompt && prompt.startsWith('Ride ')) interactLabel.textContent = 'Ride';
+        if (prompt && prompt.startsWith('Pick & Eat')) interactLabel.textContent = 'Pick';
+        else if (prompt && prompt.startsWith('Ride ')) interactLabel.textContent = 'Ride';
         else if (mounted && !storyTarget) interactLabel.textContent = 'Interact';
         else interactLabel.textContent = near && prompt !== 'Dismount' ? prompt : 'Interact';
       }

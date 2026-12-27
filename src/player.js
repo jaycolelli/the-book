@@ -472,6 +472,7 @@ export function buildPlayer(scene, camera, domElement) {
   let prevMountHeading = 0;
   let camDistCurrent = camDist;
   let lastSpeed = 0;
+  let vitalityBoost = false;    // Eden fruit: +25% movement speed for ~8s
   const RIDE_RANGE = 3.8;
   const WALK_SPEED = 6.4;
   const camLook = new THREE.Vector3();
@@ -735,7 +736,7 @@ export function buildPlayer(scene, camera, domElement) {
     const inputMag = Math.min(1, Math.hypot(forward, right));
     const moving = inputMag > 0.04;
     // Trot ~1.8x walk, gallop ~2.5x walk
-    const speed = WALK_SPEED * (galloping ? 2.5 : 1.8) * (inWater ? 0.72 : 1.0) * (moving ? Math.max(0.35, inputMag) : 1.0);
+    const speed = WALK_SPEED * (galloping ? 2.5 : 1.8) * (inWater ? 0.72 : 1.0) * (moving ? Math.max(0.35, inputMag) : 1.0) * (vitalityBoost ? 1.25 : 1.0);
     lastSpeed = moving ? speed * inputMag : 0;
 
     let turnRate = 0;
@@ -870,6 +871,8 @@ export function buildPlayer(scene, camera, domElement) {
     },
     dismount() { return dismountNow(); },
     getSpeed() { return lastSpeed; },
+    setVitalityBoost(on) { vitalityBoost = !!on; },
+    isVitalityBoosted() { return vitalityBoost; },
     getCamYaw() { return camYaw; },
     getAppearance() { return { ...appearance }; },
     applyAppearance(cfg) {
@@ -966,7 +969,7 @@ export function buildPlayer(scene, camera, domElement) {
       const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight'] || vStick.sprinting);
       const inWater = root.position.y < WATER_LEVEL + 0.25;
       const inputMag = Math.min(1, Math.hypot(forward, right));
-      const speed = (sprinting ? 11.2 : 6.4) * (inWater ? 0.68 : 1.0) * (inputMag > 0.01 ? Math.max(0.35, inputMag) : 1.0);
+      const speed = (sprinting ? 11.2 : 6.4) * (inWater ? 0.68 : 1.0) * (inputMag > 0.01 ? Math.max(0.35, inputMag) : 1.0) * (vitalityBoost ? 1.25 : 1.0);
 
       moveVec.set(0, 0, 0);
       if (inputMag > 0.04) {

@@ -382,8 +382,8 @@ export function createAudioEngine() {
   // ===== Recorded prologue soundtrack (narration + dramatic score, one MP3) =====
   // A single <audio> element started synchronously inside the user's tap/click
   // so iPhone Safari allows playback. Day 7 uses its own element, unlocked the same way.
-  const MOVIE_SRC = 'audio/prologue_movie.mp3?v=15';
-  const DAY7_SRC = 'audio/day7_rest.mp3?v=15';
+  const MOVIE_SRC = 'audio/prologue_movie.mp3?v=16';
+  const DAY7_SRC = 'audio/day7_rest.mp3?v=16';
   let movieEl = null;
   let day7El = null;
   let movieTrackActive = false;
@@ -503,7 +503,7 @@ export function createAudioEngine() {
     if (!voiceEl || voicePrimed) return;
     voicePrimed = true;
     try {
-      if (!voiceEl.src) voiceEl.src = 'audio/voices/wonder_light.mp3?v=15';
+      if (!voiceEl.src) voiceEl.src = 'audio/voices/wonder_light.mp3?v=16';
       voiceEl.muted = true;
       const p = voiceEl.play();
       if (p && p.then) {
@@ -604,6 +604,48 @@ export function createAudioEngine() {
       if (m === 'redemption') playChime();
     },
     playDiscoveryChime() { playChime(); },
+    // Eden fruit harvest: crisp rising chime + a soft light bite
+    playHarvest() {
+      if (!ctx || muted) return;
+      const now = ctx.currentTime;
+      // Light bite: short filtered noise crunch
+      try {
+        const buf = createNoiseBuffer(ctx, 0.18);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1800, now);
+        bp.frequency.exponentialRampToValueAtTime(700, now + 0.12);
+        bp.Q.value = 1.1;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.22, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+        src.connect(bp); bp.connect(g); g.connect(masterGain);
+        src.start(now);
+        src.stop(now + 0.16);
+      } catch (e) { /* noop */ }
+      // Crisp harvest chime: bright bell-like arpeggio just after the bite
+      [1046.5, 1318.5, 1568.0, 2093.0].forEach((f, idx) => {
+        const t0 = now + 0.06 + idx * 0.075;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, t0);
+        const o2 = ctx.createOscillator();
+        o2.type = 'triangle';
+        o2.frequency.setValueAtTime(f * 2.0, t0);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.13, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
+        const g2 = ctx.createGain();
+        g2.gain.value = 0.25;
+        osc.connect(g); o2.connect(g2); g2.connect(g); g.connect(masterGain);
+        osc.start(t0); o2.start(t0);
+        osc.stop(t0 + 0.95); o2.stop(t0 + 0.95);
+      });
+    },
     playDivineChord() { playDivineChord(1.0); },
     playCreationDay(dayNum) { playCreationDay(dayNum); },
     startMovieTrack,

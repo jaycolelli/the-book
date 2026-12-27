@@ -163,6 +163,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   let modalOpen = false;
   const charJournal = [];
   let ride = null; // riding bridge (set by main): mounts, prompts, mount/dismount
+  let fruit = null; // fruit bridge (set by main): nearby ripe fruit, prompt, pick & eat
 
   function setModalOpen(open) {
     modalOpen = open;
@@ -406,7 +407,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=15';
+    const url = VOICE_BASE + line.file + '?v=16';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
         // An interrupted clip was replaced by a newer line, which owns the caption now
@@ -539,8 +540,9 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       interactWithCharacter(activeCharacter);
       return true;
     }
-    // Not in front of a story landmark / character: E rides a nearby deer or
-    // horse, or (while riding) hops back down.
+    // Story first, then fruit: E picks & eats a ripe fruit cluster under a tree
+    if (fruit && fruit.getNearbyFruit()) return fruit.tryPick();
+    // Otherwise E rides a nearby deer or horse, or (while riding) hops back down.
     if (ride) {
       if (ride.isMounted()) return ride.dismount();
       if (ride.getNearbyMount()) return ride.tryMount();
@@ -664,6 +666,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     triggerInteract,
     triggerDismount,
     setRideBridge(bridge) { ride = bridge; },
+    setFruitBridge(bridge) { fruit = bridge; },
     getJournalCount() { return getJournalUnlockedCount(); },
     getJournalTotal() { return JOURNAL_TOTAL; },
     getSpeakingKey() { return speakingKey; },
@@ -708,6 +711,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       if (modalOpen) return null;
       if (activeLandmark) return activeLandmark.prompt;
       if (activeCharacter) return activeCharacter.prompt;
+      if (fruit && fruit.getNearbyFruit()) return fruit.getFruitPrompt();
       if (ride) {
         if (ride.isMounted()) return 'Dismount';
         const rp = ride.getRidePrompt();
@@ -781,9 +785,14 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
         }
       }
 
-      // Update interact prompt (story landmarks & characters always win over riding)
+      // Update interact prompt: Story Landmark/Character > Fruit > Ride
       let promptText = activeLandmark ? activeLandmark.prompt : (activeCharacter ? activeCharacter.prompt : null);
       let promptRide = false;
+      let promptFruit = false;
+      if (!promptText && fruit && fruit.getNearbyFruit()) {
+        promptText = fruit.getFruitPrompt();
+        promptFruit = true;
+      }
       if (!promptText && ride) {
         if (ride.isMounted()) {
           promptText = 'Dismount';
@@ -794,6 +803,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
         }
       }
       interactPromptEl.classList.toggle('ride-prompt', promptRide);
+      interactPromptEl.classList.toggle('fruit-prompt', promptFruit);
       const keyBadge = interactPromptEl.querySelector('.key-badge');
       if (keyBadge) keyBadge.textContent = promptRide && ride && ride.isMounted() ? 'F' : 'E';
       if (promptText && !modalOpen) {

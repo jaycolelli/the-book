@@ -662,6 +662,7 @@ export function buildVegetation(scene) {
   ];
 
   let tPlaced = 0;
+  const valleyTrees = []; // recorded so fruit clusters can hang on real trees
   for (let i = 0; i < 900 && tPlaced < valleyTreeMax; i++) {
     const a = rand() * Math.PI * 2;
     const r = 17 + Math.sqrt(rand()) * 58;
@@ -680,7 +681,9 @@ export function buildVegetation(scene) {
     const sc = 0.85 + rand() * 0.75;
     dummy.position.set(x, y - 0.2, z);
     dummy.rotation.set(0, rand() * Math.PI * 2, 0);
-    dummy.scale.set(sc, sc * (0.9 + rand() * 0.35), sc);
+    const sy = sc * (0.9 + rand() * 0.35);
+    dummy.scale.set(sc, sy, sc);
+    valleyTrees.push({ x, z, groundY: y, scale: sc, scaleY: sy });
     dummy.updateMatrix();
     trunkInst.setMatrixAt(tPlaced, dummy.matrix);
     crownInst.setMatrixAt(tPlaced, dummy.matrix);
@@ -781,6 +784,7 @@ export function buildVegetation(scene) {
 
   return {
     rootGroup: vegGroup,
+    valleyTrees,
     treeOfLife,
     treeOfKnowledge,
     update(dt, elapsed, playerPos) {

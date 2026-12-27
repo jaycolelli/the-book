@@ -2030,3 +2030,107 @@ body.touch-device .voice-caption {
   .map-item-name { font-size: 12.5px; }
 }
 
+
+/* ===== Eden Fruit, Blessings badge & Vitality Boost ===== */
+.blessings-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: nowrap;
+}
+.blessings-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 195, 122, 0.75);
+  background: linear-gradient(135deg, rgba(58, 42, 14, 0.85), rgba(24, 18, 9, 0.85));
+  color: #ffe6a6;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 10px rgba(230, 190, 100, 0.18);
+  transition: box-shadow 0.3s ease;
+}
+.blessings-icon { font-size: 13px; line-height: 1; }
+.blessings-count { font-variant-numeric: tabular-nums; color: #fff3cf; min-width: 0.8em; text-align: center; }
+.blessings-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e6c37a;
+}
+.blessings-badge.pulse {
+  animation: blessingPulse 0.85s ease-out;
+}
+@keyframes blessingPulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 rgba(255, 220, 130, 0); }
+  30% { transform: scale(1.18); box-shadow: 0 0 22px rgba(255, 214, 110, 0.95); border-color: #ffe6a6; }
+  100% { transform: scale(1); box-shadow: 0 0 10px rgba(230, 190, 100, 0.18); }
+}
+.blessings-badge.vitality {
+  border-color: #ffd978;
+  box-shadow: 0 0 16px rgba(255, 214, 110, 0.55);
+}
+.vitality-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 222, 140, 0.9);
+  background: linear-gradient(135deg, rgba(120, 86, 24, 0.9), rgba(60, 42, 12, 0.9));
+  color: #fff4d2;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  animation: vitalityShimmer 1.4s ease-in-out infinite;
+}
+.vitality-pill.hidden { display: none; }
+@keyframes vitalityShimmer {
+  0%, 100% { box-shadow: 0 0 6px rgba(255, 214, 110, 0.35); filter: brightness(1); }
+  50% { box-shadow: 0 0 18px rgba(255, 224, 140, 0.95); filter: brightness(1.15); }
+}
+.blessing-toast {
+  top: max(164px, calc(env(safe-area-inset-top) + 150px));
+  border-color: rgba(255, 220, 130, 0.9);
+  color: #ffe9b0;
+  letter-spacing: 0.06em;
+  text-align: center;
+  max-width: calc(100vw - 28px);
+  z-index: 42;
+}
+.interact-prompt.fruit-prompt {
+  border-color: rgba(255, 214, 110, 0.95);
+  box-shadow: 0 0 22px rgba(255, 200, 90, 0.45), 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+body.touch-device #btn-mobile-interact.ready .mobile-btn-label {
+  /* label switches to "Pick" near ripe fruit */
+}
+
+@media (max-width: 680px) {
+  .blessings-row { margin-top: 5px; gap: 5px; }
+  .blessings-badge { padding: 2px 8px 2px 6px; font-size: 11.5px; gap: 4px; }
+  .blessings-icon { font-size: 11px; }
+  .blessings-label { font-size: 9px; letter-spacing: 0.08em; }
+  .vitality-pill { padding: 2px 7px; font-size: 9.5px; }
+  .blessing-toast {
+    top: max(204px, calc(env(safe-area-inset-top) + 196px));
+    font-size: 10.5px;
+    padding: 6px 12px;
+    letter-spacing: 0.03em;
+  }
+}
+
+@media (max-width: 680px) and (orientation: portrait) {
+  /* Keep the Blessings badge + Vitality pill on one line inside the quest card */
+  .quest-panel { max-width: 64vw !important; }
+  .blessings-row { flex-wrap: nowrap; }
+  .vitality-pill { font-size: 9px; padding: 2px 6px; }
+}
