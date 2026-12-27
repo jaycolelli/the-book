@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=20';
-import { createAudioEngine } from './audio.js?v=20';
-import { createMobileControls } from './mobile.js?v=20';
-import { buildLevel2World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level2_world.js?v=20';
-import { buildLevel2Story, createLevel2Map } from './level2_story.js?v=20';
-import { createNoahBridgeEpilogue } from './level2_epilogue.js?v=20';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=21';
+import { createAudioEngine } from './audio.js?v=21';
+import { createMobileControls } from './mobile.js?v=21';
+import { buildLevel2World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level2_world.js?v=21';
+import { buildLevel2Story, createLevel2Map } from './level2_story.js?v=21';
+import { createNoahBridgeEpilogue } from './level2_epilogue.js?v=21';
+import { createUnlocksSystem } from './unlocks.js?v=21';
 
 // ============================================================================
 // THE BOOK — Chapter II: Outside Eden — Cain & Abel (Genesis 4–5)
@@ -23,8 +24,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 420);
 
 const audio = createAudioEngine({
-  epilogueSrc: 'audio/level2/epilogue_noah_bridge.mp3?v=20',
-  primeVoiceSrc: 'audio/level2/p1_gate.mp3?v=20',
+  epilogueSrc: 'audio/level2/epilogue_noah_bridge.mp3?v=21',
+  primeVoiceSrc: 'audio/level2/p1_gate.mp3?v=21',
   skipProloguePreload: true,
 });
 
@@ -70,8 +71,11 @@ story.setFruitBridge({
   tryPick: () => world.tryPick(),
 });
 
+let unlocks = null;
 const mobile = createMobileControls(canvas, player, story, {
   getPhase: () => phase,
+  canCallStallion: () => !!(unlocks && unlocks.canCallStallion()),
+  onCallStallion: () => { if (unlocks) unlocks.summonStallion(); },
 });
 
 const titleOverlay = document.getElementById('title-overlay');
@@ -149,8 +153,26 @@ const levelMap = createLevel2Map({
   player,
   mounts: world.mounts,
   onToggle: (open) => {
+    if (open && unlocks && unlocks.isOpen()) unlocks.close();
     story.setModalOpen(open);
-    if (open && player.resetInput) player.resetInput();
+    if (open && player.clearKeys) player.clearKeys();
+  },
+});
+
+unlocks = createUnlocksSystem({
+  scene,
+  player,
+  audio,
+  getTerrainHeight,
+  getMounts: () => world.mounts,
+  getActiveStepPos: () => (story.getActiveStepPos ? story.getActiveStepPos() : null),
+  getPhase: () => phase,
+  canOpen: () => phase === 'playing',
+  isOtherModalOpen: () => story.isModalOpen() || levelMap.isOpen(),
+  onOpenChange: (open) => {
+    if (open && levelMap.isOpen()) levelMap.close();
+    if (open && controlsModal && !controlsModal.classList.contains('hidden')) closeControls();
+    story.setModalOpen(open);
   },
 });
 
@@ -219,6 +241,7 @@ window.addEventListener('keydown', (e) => {
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
   if (e.code === 'Escape') {
+    if (unlocks && unlocks.isOpen()) { unlocks.close(); return; }
     if (levelMap.isOpen()) { levelMap.close(); return; }
     if (controlsModal && !controlsModal.classList.contains('hidden')) { closeControls(); return; }
     story.closeJournal();
@@ -226,6 +249,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyM' || e.code === 'Tab' || e.code === 'KeyJ') {
     e.preventDefault();
+    if (unlocks && unlocks.isOpen()) unlocks.close();
     if (controlsModal && !controlsModal.classList.contains('hidden')) closeControls();
     levelMap.toggle();
     return;
@@ -279,6 +303,7 @@ function animate() {
     epilogue.update(dt);
   } else {
     player.update(dt, elapsed);
+    if (unlocks) unlocks.update(dt, elapsed);
     story.update(dt, elapsed, player.root.position, player.getCamYaw ? player.getCamYaw() : 0);
     if (mobile && mobile.update) mobile.update();
     if (levelMap.isOpen()) levelMap.update(elapsed);
@@ -296,6 +321,7 @@ window.__LEVEL2__ = {
   story,
   world,
   levelMap,
+  unlocks,
   epilogue,
   camera,
   getPhase: () => phase,

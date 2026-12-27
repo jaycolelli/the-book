@@ -4,21 +4,22 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-import { buildTerrain, getRiverFactor } from './terrain.js';
+import { buildTerrain, getRiverFactor, getTerrainHeight } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildSkyAndLighting } from './sky.js';
-import { buildVegetation } from './vegetation.js?v=20';
-import { buildWildlife } from './wildlife.js?v=20';
-import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=20';
-import { buildEdenCharacters } from './characters.js?v=20';
-import { createAudioEngine } from './audio.js?v=20';
-import { buildStorySystem } from './story.js?v=20';
+import { buildVegetation } from './vegetation.js?v=21';
+import { buildWildlife } from './wildlife.js?v=21';
+import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=21';
+import { buildEdenCharacters } from './characters.js?v=21';
+import { createAudioEngine } from './audio.js?v=21';
+import { buildStorySystem } from './story.js?v=21';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js?v=20';
-import { createFallEpilogue } from './epilogue.js?v=20';
-import { createMobileControls } from './mobile.js?v=20';
-import { createLevelMap } from './map.js?v=20';
-import { buildFruitSystem } from './fruits.js?v=20';
+import { createCreationPrologue } from './prologue.js?v=21';
+import { createFallEpilogue } from './epilogue.js?v=21';
+import { createMobileControls } from './mobile.js?v=21';
+import { createLevelMap } from './map.js?v=21';
+import { buildFruitSystem } from './fruits.js?v=21';
+import { createUnlocksSystem } from './unlocks.js?v=21';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -105,8 +106,11 @@ story.setFruitBridge({
   tryPick: () => fruits.tryPick(),
 });
 
+let unlocks = null;
 const mobile = createMobileControls(canvas, player, story, {
   getPhase: () => phase,
+  canCallStallion: () => !!(unlocks && unlocks.canCallStallion()),
+  onCallStallion: () => { if (unlocks) unlocks.summonStallion(); },
 });
 
 const titleOverlay = document.getElementById('title-overlay');
@@ -376,6 +380,7 @@ function animate() {
   if (phase !== 'prologue' && phase !== 'epilogue') {
     player.update(dt, elapsed);
   }
+  if (unlocks) unlocks.update(dt, elapsed);
 
   if (started && phase === 'playing') {
     story.update(dt, elapsed, player.root.position, player.getCamYaw());
@@ -395,7 +400,24 @@ const levelMap = createLevelMap({
   characters,
   canOpen: () => phase === 'playing',
   onOpenChange: (isOpen) => {
-    if (phase === 'playing') player.setControlsEnabled(!isOpen && !story.isModalOpen());
+    if (isOpen && unlocks && unlocks.isOpen()) unlocks.close();
+    if (phase === 'playing') player.setControlsEnabled(!isOpen && !story.isModalOpen() && !(unlocks && unlocks.isOpen()));
+  },
+});
+
+unlocks = createUnlocksSystem({
+  scene,
+  player,
+  audio,
+  getTerrainHeight,
+  getMounts: () => wildlife.mounts,
+  getActiveStepPos: () => (story.getActiveStepPos ? story.getActiveStepPos() : null),
+  getPhase: () => phase,
+  canOpen: () => phase === 'playing' || phase === 'creator',
+  isOtherModalOpen: () => story.isModalOpen() || levelMap.isOpen(),
+  onOpenChange: (isOpen) => {
+    if (isOpen && levelMap.isOpen()) levelMap.close();
+    if (phase === 'playing') player.setControlsEnabled(!isOpen && !story.isModalOpen() && !levelMap.isOpen());
   },
 });
 
@@ -417,6 +439,7 @@ window.__theBook = {
   levelMap,
   fruits,
   vegetation,
+  unlocks,
 };
 
 // ---- Chapters Switcher Dropdown ----

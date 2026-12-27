@@ -1,6 +1,7 @@
 // iPhone & Mobile Touch Controls (auto-enabled on touch devices / coarse pointers)
 
-export function createMobileControls(canvas, player, story, { getPhase }) {
+export function createMobileControls(canvas, player, story, opts = {}) {
+  const { getPhase } = opts;
   const isTouch =
     'ontouchstart' in window ||
     (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) ||
@@ -19,6 +20,7 @@ export function createMobileControls(canvas, player, story, { getPhase }) {
   const interactLabel = document.getElementById('mobile-interact-label');
   const interactPromptEl = document.getElementById('interact-prompt');
   const dismountBtn = document.getElementById('btn-mobile-dismount');
+  const callBtn = document.getElementById('btn-mobile-call');
 
   let stickTouchId = null;
   let stickCenter = { x: 0, y: 0 };
@@ -155,6 +157,18 @@ export function createMobileControls(canvas, player, story, { getPhase }) {
     dismountBtn.addEventListener('click', handleDismount);
   }
 
+  if (callBtn) {
+    const handleCall = (e) => {
+      if (getPhase() !== 'playing' || story.isModalOpen()) return;
+      e.preventDefault();
+      if (opts && opts.onCallStallion) opts.onCallStallion();
+      callBtn.classList.add('pressed');
+      setTimeout(() => callBtn.classList.remove('pressed'), 140);
+    };
+    callBtn.addEventListener('touchstart', handleCall, { passive: false });
+    callBtn.addEventListener('click', handleCall);
+  }
+
   // Interact (E) button
   const handleInteract = (e) => {
     if (getPhase() !== 'playing' || story.isModalOpen()) return;
@@ -197,6 +211,10 @@ export function createMobileControls(canvas, player, story, { getPhase }) {
         else interactLabel.textContent = near && prompt !== 'Dismount' ? prompt : 'Interact';
       }
       if (dismountBtn) dismountBtn.classList.toggle('hidden', !mounted);
+      if (callBtn) {
+        const showCall = !!(opts && opts.canCallStallion && opts.canCallStallion()) && !mounted;
+        callBtn.classList.toggle('hidden', !showCall);
+      }
     },
   };
 }

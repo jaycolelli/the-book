@@ -275,6 +275,10 @@ export function buildFruitSystem(scene, vegetation, player, audio) {
 
   function renderBlessings() {
     if (countEl) countEl.textContent = String(blessings);
+  window.addEventListener('thebook:blessings-changed', () => {
+    blessings = loadBlessings();
+    if (countEl) countEl.textContent = String(blessings);
+  });
   }
   renderBlessings();
 
@@ -332,8 +336,9 @@ export function buildFruitSystem(scene, vegetation, player, audio) {
     c.pivot.getWorldPosition(wp);
     sparkleBurst(wp.x, wp.y, wp.z, 0xffd978, 18);
 
-    blessings += 1;
+    blessings = loadBlessings() + 1;
     saveBlessings(blessings);
+    window.dispatchEvent(new CustomEvent('thebook:blessings-changed', { detail: { blessings } }));
     renderBlessings();
     pulseBadge();
 

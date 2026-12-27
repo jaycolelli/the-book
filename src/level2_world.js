@@ -845,6 +845,10 @@ export function buildLevel2World(scene, player, audio) {
 
   function renderBlessings() {
     if (countEl) countEl.textContent = String(blessings);
+  window.addEventListener('thebook:blessings-changed', () => {
+    blessings = loadBlessings();
+    if (countEl) countEl.textContent = String(blessings);
+  });
   }
   renderBlessings();
 
@@ -913,8 +917,9 @@ export function buildLevel2World(scene, player, audio) {
     const now = performance.now() / 1000;
     h.regrowAt = now + REGROW_SECONDS;
     h.group.visible = false;
-    blessings += 1;
+    blessings = loadBlessings() + 1;
     saveBlessings(blessings);
+    window.dispatchEvent(new CustomEvent('thebook:blessings-changed', { detail: { blessings } }));
     renderBlessings();
     if (badgeEl) {
       badgeEl.classList.remove('pulse');
@@ -990,7 +995,7 @@ export function buildLevel2World(scene, player, audio) {
 
     for (const m of mounts) {
       const u = m.userData;
-      if (u.ridden) continue;
+      if (u.ridden || u.isSummoned) continue;
       const a = elapsed * 0.14 + u.phase;
       const nx = u.homeX + Math.cos(a) * 5.2;
       const nz = u.homeZ + Math.sin(a * 0.75) * 4.4;
@@ -1030,6 +1035,10 @@ export function buildLevel2World(scene, player, audio) {
     mounts,
     animateMount: animateMountGait,
     animateMountGait,
+    animateRidden(m, dt, el, moving, galloping, airborne) {
+      m.position.y = getTerrainHeight(m.position.x, m.position.z) + (m.userData.jumpY || 0);
+      animateMountGait(m, dt, el, moving, galloping, airborne);
+    },
     harvests,
     getNearbyFruit: () => nearestHarvest,
     getFruitPrompt: () => nearestHarvest ? `Pick ${nearestHarvest.type.name} (+1 Blessing ✨)` : null,

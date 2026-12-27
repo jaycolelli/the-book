@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight, getRiverCenterX } from './terrain.js?v=20';
+import { getTerrainHeight, getRiverCenterX } from './terrain.js?v=21';
 
 function makeStepBadgeTexture(num) {
   const c = document.createElement('canvas');
@@ -524,7 +524,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=20';
+    const url = VOICE_BASE + line.file + '?v=21';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
         if (interrupted) return;
@@ -788,7 +788,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
 
   window.addEventListener('keydown', (e) => {
     if (document.body.dataset.phase && document.body.dataset.phase !== 'playing') return;
-    if (document.body.classList.contains('map-open')) return;
+    if (document.body.classList.contains('map-open') || document.body.classList.contains('unlocks-open')) return;
     if (e.code === 'KeyE' && !modalOpen) {
       triggerInteract();
     }
@@ -815,6 +815,12 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     getStage() { return currentStage; },
     getCompletedSteps() { return completedSteps; },
     getActiveStep,
+    getActiveStepPos() {
+      const s = getActiveStep();
+      if (!s) return null;
+      const p = getStepWorldPos(s);
+      return p ? { x: p.x, y: p.y, z: p.z } : null;
+    },
     getSequence() { return STORY_SEQUENCE.map((s, i) => ({ ...s, stepNum: i + 1, done: i < completedSteps, active: i === completedSteps, locked: i > completedSteps })); },
     setBeaconsVisible(v) {
       beaconsEnabled = v;

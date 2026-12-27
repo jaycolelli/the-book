@@ -347,7 +347,37 @@ export function buildHumanRig(bodyGroup, cfg) {
     const legRPivot = makeLeg(1);
 
     // ---- Cloak / mantle ----
-    if (cfg.cloak === 'sash') {
+    if (cfg._royalGear) {
+      // Royal Golden Mantle (Blessings Unlock)
+      const royalFabric = new THREE.MeshStandardMaterial({
+        color: 0xf7eed8,
+        emissive: 0x3b2c0d,
+        emissiveIntensity: 0.22,
+        roughness: 0.45,
+        side: THREE.DoubleSide,
+      });
+      const royalGold = new THREE.MeshStandardMaterial({
+        color: 0xeac256,
+        metalness: 0.68,
+        roughness: 0.24,
+        emissive: 0x6b4b08,
+        emissiveIntensity: 0.36,
+        side: THREE.DoubleSide,
+      });
+      const len = female ? 1.32 : 1.15;
+      const cape = mesh(new THREE.CylinderGeometry(0.34, female ? 0.56 : 0.52, len, 18, 1, true, Math.PI * 0.58, Math.PI * 0.84), royalFabric, 0, 1.46 - len / 2, -0.02);
+      bodyGroup.add(cape);
+      const hem = mesh(new THREE.CylinderGeometry(female ? 0.545 : 0.505, female ? 0.565 : 0.525, 0.11, 18, 1, true, Math.PI * 0.58, Math.PI * 0.84), royalGold, 0, 1.46 - len + 0.055, -0.02);
+      bodyGroup.add(hem);
+      const mantle = mesh(new THREE.SphereGeometry(0.35, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.46), royalFabric, 0, 1.42, -0.01);
+      mantle.scale.set(1.06, 0.52, 1.02);
+      bodyGroup.add(mantle);
+      const collar = mesh(new THREE.TorusGeometry(0.28, 0.032, 8, 22), royalGold, 0, 1.44, 0.0);
+      collar.rotation.x = Math.PI / 2;
+      bodyGroup.add(collar);
+      const clasp = mesh(new THREE.OctahedronGeometry(0.055, 0), royalGold, 0, 1.42, 0.29, false);
+      bodyGroup.add(clasp);
+    } else if (cfg.cloak === 'sash') {
       const sash = mesh(new THREE.TorusGeometry(0.3, 0.055, 8, 24), cloakMat, 0, 1.2, 0);
       sash.rotation.set(Math.PI / 2, 0, 0);
       sash.rotation.y = 0.0;
@@ -376,7 +406,41 @@ export function buildHumanRig(bodyGroup, cfg) {
     // ---- Carried item (right hand) ----
     let itemGroup = null;
     let lanternGlow = null;
-    if (cfg.item !== 'none') {
+    if (cfg._royalGear) {
+      // Glowing Ornate Shepherd's Staff (Blessings Unlock)
+      itemGroup = new THREE.Group();
+      itemGroup.position.set(0.02, -0.62, 0.04);
+      armRPivot.add(itemGroup);
+      const gildedWood = new THREE.MeshStandardMaterial({ color: 0x6b4722, roughness: 0.45, metalness: 0.25 });
+      const ornateGold = new THREE.MeshStandardMaterial({
+        color: 0xf0c95c,
+        metalness: 0.72,
+        roughness: 0.22,
+        emissive: 0x7d580a,
+        emissiveIntensity: 0.42,
+      });
+      const orbMat = new THREE.MeshStandardMaterial({
+        color: 0xfff3c4,
+        emissive: 0xffd268,
+        emissiveIntensity: 1.55,
+        roughness: 0.15,
+      });
+      const shaft = mesh(new THREE.CylinderGeometry(0.023, 0.03, 1.92, 8), gildedWood, 0.05, 0.34, 0.02);
+      itemGroup.add(shaft);
+      for (const ry of [0.15, 0.78, 1.12]) {
+        const band = mesh(new THREE.TorusGeometry(0.032, 0.01, 6, 12), ornateGold, 0.05, ry, 0.02, false);
+        band.rotation.x = Math.PI / 2;
+        itemGroup.add(band);
+      }
+      const crook = mesh(new THREE.TorusGeometry(0.13, 0.024, 8, 18, Math.PI * 1.45), ornateGold, 0.05 - 0.11, 1.32, 0.02);
+      crook.rotation.z = Math.PI * 0.14;
+      itemGroup.add(crook);
+      const orb = mesh(new THREE.OctahedronGeometry(0.068, 1), orbMat, 0.05 - 0.1, 1.31, 0.02, false);
+      itemGroup.add(orb);
+      lanternGlow = new THREE.PointLight(0xffd778, 1.55, 5.2, 1.6);
+      lanternGlow.position.set(0.05 - 0.1, 1.31, 0.02);
+      itemGroup.add(lanternGlow);
+    } else if (cfg.item !== 'none') {
       itemGroup = new THREE.Group();
       itemGroup.position.set(0.02, -0.62, 0.04);
       armRPivot.add(itemGroup);
@@ -435,8 +499,11 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
   let rig = null;
   let appearance = normalizeConfig(loadSavedCharacter() || PRESETS.pilgrim.config);
 
+  let speedBonus = 1.0;         // Blessings Unlock: Swift Footsteps (+20%)
+  let royalGear = false;        // Blessings Unlock: Royal Golden Mantle & Ornate Staff
+
   function buildAppearance(cfg) {
-    rig = buildHumanRig(bodyGroup, cfg);
+    rig = buildHumanRig(bodyGroup, { ...cfg, _royalGear: royalGear });
   }
 
   buildAppearance(appearance);
@@ -739,7 +806,7 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
     const inputMag = Math.min(1, Math.hypot(forward, right));
     const moving = inputMag > 0.04;
     // Trot ~1.8x walk, gallop ~2.5x walk
-    const speed = WALK_SPEED * (galloping ? 2.5 : 1.8) * (inWater ? 0.72 : 1.0) * (moving ? Math.max(0.35, inputMag) : 1.0) * (vitalityBoost ? 1.25 : 1.0);
+    const speed = WALK_SPEED * (galloping ? 2.5 : 1.8) * (inWater ? 0.72 : 1.0) * (moving ? Math.max(0.35, inputMag) : 1.0) * (u.speedBonus || 1.0) * (vitalityBoost ? 1.25 : 1.0);
     lastSpeed = moving ? speed * inputMag : 0;
 
     let turnRate = 0;
@@ -876,6 +943,15 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
     getSpeed() { return lastSpeed; },
     setVitalityBoost(on) { vitalityBoost = !!on; },
     isVitalityBoosted() { return vitalityBoost; },
+    setSpeedBonus(mult) { speedBonus = Math.max(0.5, Number(mult) || 1.0); },
+    getSpeedBonus() { return speedBonus; },
+    setRoyalGear(on) {
+      const next = !!on;
+      if (royalGear === next) return;
+      royalGear = next;
+      buildAppearance(appearance);
+    },
+    hasRoyalGear() { return royalGear; },
     getCamYaw() { return camYaw; },
     getAppearance() { return { ...appearance }; },
     applyAppearance(cfg) {
@@ -972,7 +1048,7 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
       const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight'] || vStick.sprinting);
       const inWater = root.position.y < WATER_LEVEL + 0.25;
       const inputMag = Math.min(1, Math.hypot(forward, right));
-      const speed = (sprinting ? 11.2 : 6.4) * (inWater ? 0.68 : 1.0) * (inputMag > 0.01 ? Math.max(0.35, inputMag) : 1.0) * (vitalityBoost ? 1.25 : 1.0);
+      const speed = (sprinting ? 11.2 : 6.4) * (inWater ? 0.68 : 1.0) * (inputMag > 0.01 ? Math.max(0.35, inputMag) : 1.0) * speedBonus * (vitalityBoost ? 1.25 : 1.0);
 
       moveVec.set(0, 0, 0);
       if (inputMag > 0.04) {

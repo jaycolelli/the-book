@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
   <script type="importmap">
     {
       "imports": {
@@ -190,6 +190,7 @@
     </div>
 
     <div class="creator-foot">
+      <button id="btn-unlocks-creator" class="btn-ghost creator-unlocks-btn" type="button">&#10024; Blessings Unlocks</button>
       <button id="btn-enter-garden" class="btn-primary">Enter the Garden</button>
     </div>
   </div>
@@ -210,11 +211,12 @@
         <div id="quest-title" class="quest-title">Behold Creation</div>
         <div id="quest-subtitle" class="quest-subtitle">Discover the 4 Living Wonders of Eden (0 / 4)</div>
         <div class="blessings-row">
-          <div id="blessings-badge" class="blessings-badge" title="Blessings earned by picking &amp; eating Eden's fruit">
+          <button id="blessings-badge" type="button" class="blessings-badge blessings-btn" title="Open Blessings Unlocks" aria-label="Open Blessings Unlocks">
             <span class="blessings-icon" aria-hidden="true">&#10024;</span>
             <span id="blessings-count" class="blessings-count">0</span>
             <span class="blessings-label">Blessings</span>
-          </div>
+            <span class="blessings-caret" aria-hidden="true">&#9656;</span>
+          </button>
           <div id="vitality-pill" class="vitality-pill hidden" aria-live="polite">&#10024; Vitality Boost</div>
         </div>
       </div>
@@ -301,6 +303,10 @@
         <span class="mobile-btn-key">E</span>
         <span id="mobile-interact-label" class="mobile-btn-label">Interact</span>
       </button>
+      <button id="btn-mobile-call" class="mobile-btn mobile-btn-call hidden" type="button" aria-label="Call White Stallion">
+        <span class="mobile-btn-key">&#128014;</span>
+        <span class="mobile-btn-label">Call</span>
+      </button>
       <button id="btn-mobile-dismount" class="mobile-btn mobile-btn-dismount hidden" type="button" aria-label="Dismount">
         <span class="mobile-btn-key">&#8595;</span>
         <span class="mobile-btn-label">Dismount</span>
@@ -370,6 +376,7 @@
             <li><kbd>E</kbd><span>Pick &amp; eat fruit from Eden's trees for +1 Blessing &#10024; and an 8-second Vitality Boost</span></li>
             <li><kbd>E</kbd> / <kbd>F</kbd><span>Mount / Dismount: <kbd>E</kbd> near a deer or horse to ride &middot; <kbd>F</kbd> or <kbd>E</kbd> to dismount &middot; <kbd>Shift</kbd> to gallop</span></li>
             <li><kbd>M</kbd> / <kbd>Tab</kbd> / <kbd>J</kbd><span>Open / close Map &amp; Scripture &middot; <kbd>Esc</kbd> closes it</span></li>
+            <li><kbd>&#10024; Blessings</kbd><span>Click your Blessings pill to unlock rewards &middot; press <kbd>G</kbd> to summon your White Stallion once unlocked</span></li>
             <li><kbd>Sound On</kbd><span>Click the Sound button to mute / unmute</span></li>
           </ul>
         </div>
@@ -384,11 +391,29 @@
             <li><kbd>Ride</kbd><span>Tap Ride near a deer or horse &middot; push the stick to the outer gold rim to gallop</span></li>
             <li><kbd>Dismount</kbd><span>Tap Dismount while riding to hop back down</span></li>
             <li><kbd>Jump</kbd><span>Tap to jump</span></li>
+            <li><kbd>&#10024; Blessings</kbd><span>Tap your Blessings pill to open Unlocks &middot; tap <b>&#128014; Call</b> once the White Stallion Whistle is unlocked</span></li>
             <li><kbd>Map</kbd><span>Tap &#128506;&#65039; Map at the top to see what you have accomplished</span></li>
             <li><kbd>?</kbd><span>Tap ? for this controls guide</span></li>
           </ul>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Blessings Unlocks Shop Modal -->
+  <div id="unlocks-modal" class="overlay unlocks-overlay hidden" role="dialog" aria-modal="true" aria-label="Blessings Unlocks">
+    <div class="unlocks-card">
+      <div class="unlocks-header">
+        <div class="unlocks-header-text">
+          <div class="story-tag">THE BOOK &middot; REWARDS</div>
+          <h2 class="unlocks-title">&#10024; Blessings Unlocks</h2>
+        </div>
+        <div id="unlocks-balance" class="unlocks-balance">&#10024; 0 Blessings Available</div>
+        <button id="btn-close-unlocks" class="btn-ghost unlocks-close" type="button" aria-label="Close Unlocks">&times;</button>
+      </div>
+      <p class="unlocks-sub">Spend Blessings earned across Eden &amp; Outside Eden on lasting rewards that carry into every chapter. Toggle any unlocked reward on or off anytime.</p>
+      <div id="unlocks-grid" class="unlocks-grid"></div>
+      <div class="unlocks-footer-tip">Tip: Pick fruit in Eden or harvest olives, figs &amp; wheat Outside Eden to earn more Blessings &#10024;</div>
     </div>
   </div>
 
@@ -455,6 +480,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=20"></script>
+  <script type="module" src="src/main.js?v=21"></script>
 </body>
 </html>
