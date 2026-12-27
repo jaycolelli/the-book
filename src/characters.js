@@ -741,14 +741,14 @@ export function buildEdenCharacters(scene) {
               tag: 'ADAM · AFTER THE STORM',
               title: 'Adam',
               body: '“Even in our sorrow, the Lord did not forsake us. Did you see that golden shaft of light pierce the clouds? He promised One will come to heal what we broke.”',
-              verse: '“The Lord God made garments of skin for Adam and his wife and clothed them.”',
+              verse: '“And the LORD God made garments of skin for Adam and his wife, and He clothed them.”',
               ref: 'Genesis 3:21',
             }
           : {
               tag: 'ADAM · KEEPER OF EDEN',
               title: 'Adam',
               body: '“Welcome, friend! Every morning I walk beside the river naming the deer, the soaring doves, and every living creature. The Lord placed us here to tend this garden in joy—and gave us just one command: we may eat freely from every tree, even the Tree of Life, but never from the Tree of Knowledge in the misty eastern glade.”',
-              verse: '“So the man gave names to all the livestock, the birds in the sky and all the wild animals.”',
+              verse: '“The man gave names to all the livestock, to the birds of the air, and to every beast of the field.”',
               ref: 'Genesis 2:20',
             },
       });
@@ -766,14 +766,14 @@ export function buildEdenCharacters(scene) {
               tag: 'EVE · HOPE IN THE PROMISE',
               title: 'Eve',
               body: '“I listened to the serpent’s whisper instead of the Creator’s voice… yet when the Lord walked in the cool of the day, He spoke a promise of mercy over our offspring. I will hold to that light.”',
-              verse: '“Adam named his wife Eve, because she would become the mother of all the living.”',
+              verse: '“And Adam named his wife Eve, because she would be the mother of all the living.”',
               ref: 'Genesis 3:20',
             }
           : {
               tag: 'EVE · MOTHER OF ALL THE LIVING',
               title: 'Eve',
               body: '“Listen to the waterfall and the breeze through the wildflowers! When the cool of the evening comes, the Lord’s golden Presence descends right behind the Tree of Life. Go stand near His light—and beware the strange voice that lingers near the eastern glade.”',
-              verse: '“The Lord God said, ‘It is not good for the man to be alone. I will make a helper suitable for him.’”',
+              verse: '“The LORD God also said, “It is not good for the man to be alone. I will make for him a suitable helper.””',
               ref: 'Genesis 2:18',
             },
       });
@@ -790,14 +790,14 @@ export function buildEdenCharacters(scene) {
             tag: 'THE VOICE OF THE LORD · GENESIS 3:15',
             title: 'The Promise Remains',
             body: 'A warm, resonant stillness surrounds you in the golden light. Though the harmony of Eden was wounded, the Creator’s covenant of grace shines unbroken across the ages.',
-            verse: '“And I will put enmity between you and the woman, and between your offspring and hers; he will crush your head, and you will strike his heel.”',
+            verse: '“And I will put enmity between you and the woman, and between your seed and her seed. He will crush your head, and you will strike his heel.”',
             ref: 'Genesis 3:15',
           }
         : {
             tag: 'THE PRESENCE OF THE LORD · GENESIS 2:15–17',
             title: 'Walking in the Cool of the Day',
             body: 'A gentle, awe-inspiring warmth radiates from the pillar of golden light, filling the sanctuary with peace. In the stillness, you hear the Creator’s blessing and His one loving boundary for the garden.',
-            verse: '“The Lord God took the man and put him in the Garden of Eden to work it and take care of it. And the Lord God commanded the man, ‘You are free to eat from any tree in the garden; but you must not eat from the tree of the knowledge of good and evil, for when you eat from it you will certainly die.’”',
+            verse: '“Then the LORD God took the man and placed him in the Garden of Eden to cultivate and keep it. And the LORD God commanded him, “You may eat freely from every tree of the garden, but you must not eat from the tree of the knowledge of good and evil; for in the day that you eat of it, you will surely die.””',
             ref: 'Genesis 2:15–17',
           },
     });
@@ -814,7 +814,7 @@ export function buildEdenCharacters(scene) {
           tag: 'THE SERPENT · GENESIS 3:1',
           title: 'A Whisper in the Mist',
           body: 'High along the dark bough, an emerald-and-bronze serpent coils slowly, its glowing eyes fixed upon you. “Did God really say you must not eat from any tree in the garden?” it hisses softly. (Discover the 4 Living Wonders and stand beneath the Tree of Life first to reach the climax of Genesis 3.)',
-          verse: '“Now the serpent was more crafty than any of the wild animals the Lord God had made. He said to the woman, ‘Did God really say, “You must not eat from any tree in the garden”?’”',
+          verse: '“Now the serpent was more crafty than any beast of the field that the LORD God had made. And he said to the woman, “Did God really say, ‘You must not eat from any tree in the garden?’””',
           ref: 'Genesis 3:1',
         },
       });

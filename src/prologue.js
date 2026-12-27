@@ -6,7 +6,7 @@ const DAYS = [
     tag: 'PROLOGUE · GENESIS 1:1–2',
     title: 'In The Beginning',
     body: 'Before mountains rose or rivers ran, the earth was formless and empty, darkness lay over the deep waters, and the Spirit of God hovered over the surface.',
-    verse: '“In the beginning, God created the heavens and the earth. The earth was formless and empty, and darkness was over the surface of the deep.”',
+    verse: '“In the beginning God created the heavens and the earth. Now the earth was formless and void, and darkness was over the surface of the deep. And the Spirit of God was hovering over the surface of the waters.”',
     ref: 'Genesis 1:1–2',
     cta: 'Speak: Let There Be Light',
   },
@@ -15,7 +15,7 @@ const DAYS = [
     tag: 'DAY 1 · LIGHT',
     title: 'Let There Be Light',
     body: 'A single word echoes across the void—and a golden burst of light sweeps over the deep, splitting night from day for the very first time.',
-    verse: '“And God said, ‘Let there be light.’ And there was light.”',
+    verse: '“And God said, “Let there be light,” and there was light.”',
     ref: 'Genesis 1:3',
     cta: 'Day 2: Part the Waters',
   },
@@ -24,7 +24,7 @@ const DAYS = [
     tag: 'DAY 2 · SKY & WATERS',
     title: 'The Vast Expanse',
     body: 'The vaulted blue sky rises above the shimmering waters as luminous clouds drift apart across the newborn heavens.',
-    verse: '“And God said, ‘Let there be a vault between the waters.’ And God called the vault sky.”',
+    verse: '“And God said, “Let there be an expanse between the waters, to separate the waters from the waters.” … God called the expanse “sky.””',
     ref: 'Genesis 1:6–8',
     cta: 'Day 3: Raise the Land',
   },
@@ -33,7 +33,7 @@ const DAYS = [
     tag: 'DAY 3 · LAND, TREES & FLOWERS',
     title: 'The Emerald Valley Rises',
     body: 'Mountains and sunlit hills surge upward from the deep, bursting into emerald meadows, blossoming wildflowers, and fruit-bearing trees.',
-    verse: '“Then the dry ground appeared, and the land brought forth plants and trees. And God saw that it was good.”',
+    verse: '“And God said, “Let the waters under the sky be gathered into one place, so that the dry land may appear.” … The earth produced vegetation … And God saw that it was good.”',
     ref: 'Genesis 1:9–12',
     cta: 'Day 4: Ignite the Heavens',
   },
@@ -42,7 +42,7 @@ const DAYS = [
     tag: 'DAY 4 · SUN, MOON & STARS',
     title: 'Lights in the Vault of the Sky',
     body: 'A glittering starfield, a glowing silver moon, and the radiant golden sun ignite and arc across the sky to mark the seasons, days, and years.',
-    verse: '“God made two great lights, and He also made the stars.”',
+    verse: '“God made two great lights: the greater light to rule the day and the lesser light to rule the night. And He made the stars as well.”',
     ref: 'Genesis 1:16',
     cta: 'Day 5: Fill Sky & Sea',
   },
@@ -51,7 +51,7 @@ const DAYS = [
     tag: 'DAY 5 · BIRDS & SEA CREATURES',
     title: 'Wings Above, Life Below',
     body: 'Flocks of white doves soar through the golden sky while shimmering silver-gold fish dart and gleam beneath the crystal river.',
-    verse: '“Let the waters teem with living creatures, and let birds fly across the sky.”',
+    verse: '“And God said, “Let the waters teem with living creatures, and let birds fly above the earth in the open expanse of the sky.””',
     ref: 'Genesis 1:20',
     cta: 'Day 6: Creatures & Humanity',
   },
@@ -60,7 +60,7 @@ const DAYS = [
     tag: 'DAY 6 · ANIMALS & HUMANITY',
     title: 'Made in His Image',
     body: 'Gentle deer step into the wildflower meadow as butterflies dance in the sunlit breeze. Creation is ready—and now God forms humanity in His own image.',
-    verse: '“Then God said, ‘Let us make mankind in our image.’ So God created mankind in His own image.”',
+    verse: '“Then God said, “Let Us make man in Our image, after Our likeness…” So God created man in His own image; in the image of God He created him; male and female He created them.”',
     ref: 'Genesis 1:26–27',
     cta: 'Shape Your Pilgrim →',
   },
@@ -206,28 +206,28 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
   const fadeEl = document.getElementById('cinema-fade');
 
   // Movie timeline: each shot [start, end) in seconds, matched to the narrated
-  // master soundtrack audio/prologue_movie.mp3 (~54.2s total)
+  // master soundtrack audio/prologue_movie.mp3 (~76.7s total, BSB narration)
   const SHOTS = [
-    { start: 0.0, end: 10.453 },
-    { start: 10.453, end: 16.205 },
-    { start: 16.205, end: 23.871 },
-    { start: 23.871, end: 32.447 },
-    { start: 32.447, end: 37.66 },
-    { start: 37.66, end: 43.92 },
-    { start: 43.92, end: 54.201 },
+    { start: 0.0, end: 15.062 },
+    { start: 15.062, end: 19.927 },
+    { start: 19.927, end: 30.033 },
+    { start: 30.033, end: 42.473 },
+    { start: 42.473, end: 52.255 },
+    { start: 52.255, end: 61.274 },
+    { start: 61.274, end: 76.652 },
   ];
-  const DURATION = 54.201;
+  const DURATION = 76.652;
   const FADE_START = DURATION - 1.4; // golden cross-fade begins near the end of Day 6
 
   // Spoken narration windows [start, end] per shot (seconds in the master track)
   const NARRATION = [
-    [0.8, 9.353],
-    [11.053, 15.105],
-    [16.805, 22.771],
-    [24.471, 31.347],
-    [33.047, 36.56],
-    [38.26, 42.82],
-    [44.52, 51.601],
+    [0.8, 13.962],
+    [15.662, 18.827],
+    [20.527, 28.933],
+    [30.633, 41.373],
+    [43.073, 51.155],
+    [52.855, 60.174],
+    [61.874, 74.052],
   ];
 
   // The original visual choreography was authored on a 37s timeline.

@@ -491,6 +491,13 @@ button {
   margin-top: 4px;
 }
 
+.journal-translation {
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgba(230, 195, 122, 0.78);
+}
+
 .journal-list {
   margin-top: 16px;
   overflow-y: auto;

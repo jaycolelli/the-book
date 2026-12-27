@@ -14,7 +14,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       prompt: 'Behold the Sunlit Overlook',
       pos: new THREE.Vector3(-44, getTerrainHeight(-44, 8), 8),
       body: 'From this sunlit ridge, golden light pours across the valley of Eden. Before mountains rose or rivers ran, God spoke a single word into the dark—and light awakened creation.',
-      verse: '“And God said, ‘Let there be light,’ and there was light. God saw that the light was good, and he separated the light from the darkness.”',
+      verse: '“And God said, “Let there be light,” and there was light. And God saw that the light was good, and He separated the light from the darkness.”',
       ref: 'Genesis 1:3–4',
       color: 0xffdf80,
       discovered: false,
@@ -27,7 +27,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       prompt: 'Behold the Crystal Waterfall',
       pos: new THREE.Vector3(wfX + 8.5, getTerrainHeight(wfX + 8.5, -50), -50),
       body: 'Pure crystal waters cascade down the northern cliffs, feeding a sparkling river that winds through the entire garden and branches out to nourish the earth.',
-      verse: '“A river watering the garden flowed from Eden; from there it was separated into four headwaters.”',
+      verse: '“Now a river flowed out of Eden to water the garden, and from there it branched into four headwaters:”',
       ref: 'Genesis 2:10',
       color: 0x6ce5e8,
       discovered: false,
@@ -40,7 +40,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       prompt: 'Behold the Wildflower Grove',
       pos: new THREE.Vector3(-8, getTerrainHeight(-8, 36), 36),
       body: 'Purple lupines, golden marigolds, crimson poppies, and white daisies sway in the warm breeze. Every seed, blossom, and fruit-bearing tree carries the artistry of its Maker.',
-      verse: '“The land produced vegetation: plants bearing seed according to their kinds and trees bearing fruit with seed in it according to their kinds. And God saw that it was good.”',
+      verse: '“The earth produced vegetation: seed-bearing plants according to their kinds and trees bearing fruit with seed according to their kinds. And God saw that it was good.”',
       ref: 'Genesis 1:12',
       color: 0xc084fc,
       discovered: false,
@@ -53,7 +53,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       prompt: 'Behold the Meadow of Life',
       pos: new THREE.Vector3(21, getTerrainHeight(21, 33), 33),
       body: 'Gentle deer graze unafraid beside fluttering butterflies while white doves circle overhead. In Eden, humanity and every living creature dwell together in perfect peace.',
-      verse: '“God made the wild animals according to their kinds, the livestock according to their kinds, and all the creatures that move along the ground according to their kinds. And God saw that it was good.”',
+      verse: '“God made the beasts of the earth according to their kinds, the livestock according to their kinds, and everything that crawls upon the earth according to its kind. And God saw that it was good.”',
       ref: 'Genesis 1:25',
       color: 0x7ee081,
       discovered: false,
@@ -66,7 +66,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       prompt: 'Stand Beneath the Tree of Life',
       pos: new THREE.Vector3(0, getTerrainHeight(0, 6.5), 6.5),
       body: 'At the very heart of the garden rises the Tree of Life, radiant with golden light and unending blessing. Here God walks with humanity in unbroken fellowship and joy.',
-      verse: '“The Lord God made all kinds of trees grow out of the ground—trees that were pleasing to the eye and good for food. In the middle of the garden were the tree of life and the tree of the knowledge of good and evil.”',
+      verse: '“Out of the ground the LORD God gave growth to every tree that is pleasing to the eye and good for food. And in the middle of the garden were the tree of life and the tree of the knowledge of good and evil.”',
       ref: 'Genesis 2:9',
       color: 0xffd766,
       discovered: false,
@@ -78,8 +78,8 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       title: 'The Choice in the Mist',
       prompt: 'Approach the Tree of Knowledge',
       pos: new THREE.Vector3(41, getTerrainHeight(41, -10), -10),
-      body: 'Mist curls around the ancient boughs of the Tree of Knowledge of Good and Evil. A gleaming bronze-emerald serpent uncoils along the branch and whispers softly: “Did God really say you must not eat from any tree in the garden? You will not certainly die—your eyes will be opened, and you will be like God.”',
-      verse: '“You will not certainly die,” the serpent said to the woman. “For God knows that when you eat from it your eyes will be opened, and you will be like God, knowing good and evil.”',
+      body: 'Mist curls around the ancient boughs of the Tree of Knowledge of Good and Evil. A gleaming bronze-emerald serpent uncoils along the branch and whispers softly: “Did God really say, ‘You must not eat from any tree in the garden?’” … “You will not surely die” … “your eyes will be opened and you will be like God.”',
+      verse: '“You will not surely die,” the serpent told the woman. “For God knows that in the day you eat of it, your eyes will be opened and you will be like God, knowing good and evil.”',
       ref: 'Genesis 3:4–5',
       color: 0xe6455c,
       discovered: false,
@@ -214,63 +214,63 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   const LINES = {
     light: {
       file: 'wonder_light.mp3', speaker: 'NARRATOR · GENESIS 1:3–4',
-      text: '“And God said, ‘Let there be light,’ and there was light. God saw that the light was good, and He separated the light from the darkness.”',
+      text: '“And God said, “Let there be light,” and there was light. And God saw that the light was good, and He separated the light from the darkness.”',
     },
     waters: {
       file: 'wonder_waters.mp3', speaker: 'NARRATOR · GENESIS 2:10',
-      text: '“A river watering the garden flowed from Eden; from there it was separated into four headwaters.”',
+      text: '“Now a river flowed out of Eden to water the garden, and from there it branched into four headwaters:”',
     },
     earth: {
       file: 'wonder_earth.mp3', speaker: 'NARRATOR · GENESIS 1:11–12',
-      text: '“Then God said, ‘Let the land produce vegetation: seed-bearing plants and trees on the land that bear fruit with seed in it.’ … And God saw that it was good.”',
+      text: '“Then God said, “Let the earth bring forth vegetation: seed-bearing plants and fruit trees, each bearing fruit with seed according to its kind.” And it was so. The earth produced vegetation: seed-bearing plants according to their kinds and trees bearing fruit with seed according to their kinds. And God saw that it was good.”',
     },
     creatures: {
       file: 'wonder_creatures.mp3', speaker: 'NARRATOR · GENESIS 1:24–25',
-      text: '“And God said, ‘Let the land produce living creatures according to their kinds.’ … And God saw that it was good.”',
+      text: '“And God said, “Let the earth bring forth living creatures according to their kinds: livestock, land crawlers, and beasts of the earth according to their kinds.” And it was so. God made the beasts of the earth according to their kinds, the livestock according to their kinds, and everything that crawls upon the earth according to its kind. And God saw that it was good.”',
     },
     tree_of_life: {
       file: 'tree_of_life.mp3', speaker: 'NARRATOR · GENESIS 2:9',
-      text: '“The Lord God made all kinds of trees grow out of the ground—trees that were pleasing to the eye and good for food. In the middle of the garden were the tree of life and the tree of the knowledge of good and evil.”',
+      text: '“Out of the ground the LORD God gave growth to every tree that is pleasing to the eye and good for food. And in the middle of the garden were the tree of life and the tree of the knowledge of good and evil.”',
     },
     npc_adam: {
       file: 'npc_adam.mp3', speaker: 'ADAM · GENESIS 2:19–20',
-      text: '“Peace to you, traveler. Now the Lord God had formed out of the ground all the wild animals and all the birds in the sky. He brought them to the man to see what he would name them; and whatever the man called each living creature, that was its name. So the man gave names to all the livestock, the birds in the sky and all the wild animals.”',
+      text: '“Peace to you, traveler. And out of the ground the LORD God formed every beast of the field and every bird of the air, and He brought them to the man to see what he would name each one. And whatever the man called each living creature, that was its name. The man gave names to all the livestock, to the birds of the air, and to every beast of the field.”',
     },
     npc_adam_after: {
       file: 'npc_adam_after.mp3', speaker: 'ADAM · GENESIS 3:21',
-      text: '“Even in our sorrow, the Lord did not forsake us. The Lord God made garments of skin for Adam and his wife and clothed them.”',
+      text: '“Even in our sorrow, the LORD did not forsake us. And the LORD God made garments of skin for Adam and his wife, and He clothed them.”',
     },
     npc_eve: {
       file: 'npc_eve.mp3', speaker: 'EVE · GENESIS 2:16–17',
-      text: '“Walk gently through this garden, friend. And the Lord God commanded the man, ‘You are free to eat from any tree in the garden; but you must not eat from the tree of the knowledge of good and evil.’”',
+      text: '“Walk gently through this garden, friend. And the LORD God commanded him, “You may eat freely from every tree of the garden, but you must not eat from the tree of the knowledge of good and evil; for in the day that you eat of it, you will surely die.””',
     },
     npc_eve_after: {
       file: 'npc_eve_after.mp3', speaker: 'EVE · GENESIS 3:20',
-      text: '“Yet when the Lord walked in the garden, He spoke a promise of mercy. Adam named his wife Eve, because she would become the mother of all the living.”',
+      text: '“Yet when the LORD walked in the garden, He spoke a promise of mercy. And Adam named his wife Eve, because she would be the mother of all the living.”',
     },
     god_presence: {
       file: 'npc_god.mp3', speaker: 'THE VOICE OF THE LORD · GENESIS 2:15–17',
-      text: '“The Lord God took the man and put him in the Garden of Eden to work it and take care of it. And the Lord God commanded the man, ‘You are free to eat from any tree in the garden; but you must not eat from the tree of the knowledge of good and evil, for when you eat from it you will certainly die.’”',
+      text: '“Then the LORD God took the man and placed him in the Garden of Eden to cultivate and keep it. And the LORD God commanded him, “You may eat freely from every tree of the garden, but you must not eat from the tree of the knowledge of good and evil; for in the day that you eat of it, you will surely die.””',
     },
     god_presence_after: {
       file: 'npc_god_after.mp3', speaker: 'THE VOICE OF THE LORD · GENESIS 3:15',
-      text: '“And I will put enmity between you and the woman, and between your offspring and hers; he will crush your head, and you will strike his heel.”',
+      text: '“And I will put enmity between you and the woman, and between your seed and her seed. He will crush your head, and you will strike his heel.”',
     },
     serpent_whisper: {
       file: 'npc_serpent_early.mp3', speaker: 'THE SERPENT · GENESIS 3:1',
-      text: '“Now the serpent was more crafty than any of the wild animals the Lord God had made. He said to the woman, ‘Did God really say, “You must not eat from any tree in the garden”?’”',
+      text: '“Now the serpent was more crafty than any beast of the field that the LORD God had made. And he said to the woman, “Did God really say, ‘You must not eat from any tree in the garden?’””',
     },
     climax_serpent: {
       file: 'climax_serpent.mp3', speaker: 'THE SERPENT · GENESIS 3:4–5',
-      text: '“‘You will not certainly die,’ the serpent said to the woman. ‘For God knows that when you eat from it your eyes will be opened, and you will be like God, knowing good and evil.’”',
+      text: '““You will not surely die,” the serpent told the woman. “For God knows that in the day you eat of it, your eyes will be opened and you will be like God, knowing good and evil.””',
     },
     climax_fall: {
       file: 'climax_fall.mp3', speaker: 'NARRATOR · GENESIS 3:6',
-      text: '“When the woman saw that the fruit of the tree was good for food and pleasing to the eye, and also desirable for gaining wisdom, she took some and ate it. She also gave some to her husband, who was with her, and he ate it.”',
+      text: '“When the woman saw that the tree was good for food and pleasing to the eyes, and that it was desirable for obtaining wisdom, she took the fruit and ate it. She also gave some to her husband who was with her, and he ate it.”',
     },
     climax_god: {
       file: 'climax_god.mp3', speaker: 'THE VOICE OF THE LORD · GENESIS 3:9, 15',
-      text: '“But the Lord God called to the man, ‘Where are you?’ … ‘And I will put enmity between you and the woman, and between your offspring and hers; he will crush your head, and you will strike his heel.’”',
+      text: '“But the LORD God called out to the man, “Where are you?” … “And I will put enmity between you and the woman, and between your seed and her seed. He will crush your head, and you will strike his heel.””',
     },
   };
 
@@ -382,7 +382,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=11';
+    const url = VOICE_BASE + line.file + '?v=12';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
         // An interrupted clip was replaced by a newer line, which owns the caption now

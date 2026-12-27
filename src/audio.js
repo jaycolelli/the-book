@@ -382,8 +382,8 @@ export function createAudioEngine() {
   // ===== Recorded prologue soundtrack (narration + dramatic score, one MP3) =====
   // A single <audio> element started synchronously inside the user's tap/click
   // so iPhone Safari allows playback. Day 7 uses its own element, unlocked the same way.
-  const MOVIE_SRC = 'audio/prologue_movie.mp3?v=5';
-  const DAY7_SRC = 'audio/day7_rest.mp3?v=5';
+  const MOVIE_SRC = 'audio/prologue_movie.mp3?v=12';
+  const DAY7_SRC = 'audio/day7_rest.mp3?v=12';
   let movieEl = null;
   let day7El = null;
   let movieTrackActive = false;
@@ -503,7 +503,7 @@ export function createAudioEngine() {
     if (!voiceEl || voicePrimed) return;
     voicePrimed = true;
     try {
-      if (!voiceEl.src) voiceEl.src = 'audio/voices/wonder_light.mp3?v=11';
+      if (!voiceEl.src) voiceEl.src = 'audio/voices/wonder_light.mp3?v=12';
       voiceEl.muted = true;
       const p = voiceEl.play();
       if (p && p.then) {
