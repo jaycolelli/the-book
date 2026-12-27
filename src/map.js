@@ -3,7 +3,7 @@ import {
   getTerrainHeight, getRiverCenterX, getRiverHalfWidth, getStreamCenterZ,
   noise2D, WATER_LEVEL, WORLD_RADIUS,
 } from './terrain.js';
-import { getHeadwaterBranches, branchDistance, MAIN_RIVER_END_Z } from './headwaters.js?v=19';
+import { getHeadwaterBranches, branchDistance, MAIN_RIVER_END_Z } from './headwaters.js?v=20';
 
 const MAP_EXTENT = 112; // world units from center to each map edge
 
@@ -125,17 +125,19 @@ export function createLevelMap({ story, player, wildlife, characters, canOpen, o
     if (!listEl) return;
     listEl.innerHTML = '';
     points.forEach((p, idx) => {
+      const stepNum = p.stepNum || (idx + 1);
+      const stateCls = p.done ? ' done' : (p.active ? ' active' : ' locked');
       const li = document.createElement('li');
-      li.className = 'map-item' + (p.done ? ' done' : ' todo') + (highlightId === p.id ? ' highlight' : '');
+      li.className = 'map-item' + stateCls + (highlightId === p.id ? ' highlight' : '');
       li.dataset.id = p.id;
       const mark = document.createElement('span');
       mark.className = 'map-item-mark';
-      mark.textContent = p.done ? '\u2713' : '\u25CB';
+      mark.textContent = p.done ? '\u2713' : String(stepNum);
       const txt = document.createElement('span');
       txt.className = 'map-item-text';
       const nm = document.createElement('span');
       nm.className = 'map-item-name';
-      nm.textContent = (idx + 1) + '. ' + p.name;
+      nm.textContent = stepNum + '. ' + p.name;
       const rf = document.createElement('span');
       rf.className = 'map-item-ref';
       rf.textContent = p.ref;
@@ -148,7 +150,7 @@ export function createLevelMap({ story, player, wildlife, characters, canOpen, o
       }
       const st = document.createElement('span');
       st.className = 'map-item-state';
-      st.textContent = p.done ? 'Done' : 'To do';
+      st.textContent = p.done ? 'Done' : (p.active ? 'NEXT' : 'Locked');
       li.appendChild(mark); li.appendChild(txt); li.appendChild(st);
       li.addEventListener('pointerenter', () => { highlightId = p.id; syncHighlight(); });
       li.addEventListener('pointerleave', () => { if (highlightId === p.id) { highlightId = null; syncHighlight(); } });
@@ -299,28 +301,50 @@ export function createLevelMap({ story, player, wildlife, characters, canOpen, o
         ctx.lineTo(px - pinR * 0.12, py + pinR * 0.4);
         ctx.lineTo(px + pinR * 0.52, py - pinR * 0.38);
         ctx.stroke();
-      } else {
-        const pulse = 0.5 + 0.5 * Math.sin(t * 3.2);
-        const ring = pinR + 3 + pulse * 5 + (hl ? 3 : 0);
+      } else if (p.active) {
+        const stepNum = p.stepNum || 1;
+        const pulse = 0.5 + 0.5 * Math.sin(t * 3.8);
+        const ring = pinR + 4 + pulse * 6 + (hl ? 3 : 0);
         ctx.beginPath();
         ctx.arc(px, py, ring, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255, 206, 110, ' + (0.75 - pulse * 0.5).toFixed(3) + ')';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(px, py, pinR, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(30, 18, 8, 0.72)';
-        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 218, 118, ' + (0.88 - pulse * 0.48).toFixed(3) + ')';
         ctx.lineWidth = 2.6;
-        ctx.strokeStyle = p.kind === 'character' ? '#ffd27a' : '#f2b84b';
-        ctx.shadowColor = 'rgba(255, 190, 80, 0.9)';
-        ctx.shadowBlur = 8 + pulse * 6;
         ctx.stroke();
-        ctx.shadowBlur = 0;
+
         ctx.beginPath();
-        ctx.arc(px, py, pinR * 0.32, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffd98a';
+        ctx.arc(px, py, pinR + 1.5, 0, Math.PI * 2);
+        const grd = ctx.createRadialGradient(px - 2, py - 2, 1, px, py, pinR + 2);
+        grd.addColorStop(0, '#fff3c4');
+        grd.addColorStop(0.55, '#f6c85f');
+        grd.addColorStop(1, '#c27e1c');
+        ctx.fillStyle = grd;
+        ctx.shadowColor = 'rgba(255, 200, 80, 0.95)';
+        ctx.shadowBlur = 10 + pulse * 6;
         ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#fff9e6';
+        ctx.stroke();
+
+        ctx.fillStyle = '#1c1104';
+        ctx.font = '800 ' + Math.max(9, Math.round(pinR * 1.05)) + 'px "Cinzel", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(stepNum), px, py + 0.8);
+      } else {
+        const stepNum = p.stepNum || 1;
+        ctx.beginPath();
+        ctx.arc(px, py, pinR * 0.88, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(24, 17, 10, 0.66)';
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = 'rgba(204, 178, 128, 0.55)';
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(224, 206, 168, 0.78)';
+        ctx.font = '700 ' + Math.max(8, Math.round(pinR * 0.92)) + 'px "Cinzel", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(stepNum), px, py + 0.8);
       }
       if (hl) {
         ctx.beginPath();

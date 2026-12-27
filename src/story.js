@@ -1,8 +1,86 @@
 import * as THREE from 'three';
-import { getTerrainHeight, getRiverCenterX } from './terrain.js';
+import { getTerrainHeight, getRiverCenterX } from './terrain.js?v=20';
+
+function makeStepBadgeTexture(num) {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 128, 128);
+
+  // Soft outer glow
+  const glow = ctx.createRadialGradient(64, 64, 24, 64, 64, 60);
+  glow.addColorStop(0, 'rgba(255, 224, 128, 0.72)');
+  glow.addColorStop(1, 'rgba(255, 200, 80, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(64, 64, 60, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Golden medallion
+  const grad = ctx.createRadialGradient(54, 48, 8, 64, 64, 42);
+  grad.addColorStop(0, '#fff4c8');
+  grad.addColorStop(0.45, '#f6c85f');
+  grad.addColorStop(1, '#b87618');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(64, 64, 42, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#fff9e6';
+  ctx.stroke();
+
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(72, 42, 8, 0.65)';
+  ctx.beginPath();
+  ctx.arc(64, 64, 36, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.font = '800 ' + (num >= 10 ? '42px' : '48px') + ' "Cinzel", Georgia, serif';
+  ctx.fillStyle = '#1c1104';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(num), 64, 67);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makeStepBadgeSprite(num) {
+  const mat = new THREE.SpriteMaterial({
+    map: makeStepBadgeTexture(num),
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(1.38, 1.38, 1);
+  sp.renderOrder = 20;
+  return sp;
+}
 
 export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   const wfX = getRiverCenterX(-54);
+
+  // Canonical 10-step chronological sequence for Level 1 (strict 1 -> 10 order)
+  const STORY_SEQUENCE = [
+    { id: 'light', kind: 'landmark', title: 'Let There Be Light', ref: 'Genesis 1:3–4', hint: 'Follow the golden beacon to the sunlit western ridge' },
+    { id: 'earth', kind: 'landmark', title: 'The Lush Earth', ref: 'Genesis 1:12', hint: 'Walk south to the blooming wildflower grove' },
+    { id: 'creatures', kind: 'landmark', title: 'The Living Creatures', ref: 'Genesis 1:25', hint: 'Visit the peaceful meadow of life to the southeast' },
+    { id: 'waters', kind: 'landmark', title: 'The Living Waters', ref: 'Genesis 2:10', hint: 'Head north to the crystal waterfall of Eden' },
+    { id: 'god_presence', kind: 'character', title: "God's Presence", ref: 'Genesis 2:15–17', hint: 'Stand before the golden pillar of light at the northern sanctuary' },
+    { id: 'tree_of_life', kind: 'landmark', title: 'Tree of Life', ref: 'Genesis 2:9', hint: 'Stand beneath the radiant Tree of Life at the heart of Eden' },
+    { id: 'npc_adam', kind: 'character', title: 'Adam', ref: 'Genesis 2:19–20', hint: 'Speak with Adam near the Tree of Life' },
+    { id: 'npc_eve', kind: 'character', title: 'Eve', ref: 'Genesis 2:22–23', hint: 'Speak with Eve in the heart of the garden' },
+    { id: 'serpent_whisper', kind: 'character', title: "The Serpent's Whisper", ref: 'Genesis 3:1', hint: 'Approach the misty eastern glade and hear the Serpent' },
+    { id: 'tree_of_knowledge', kind: 'landmark', title: 'Tree of Knowledge', ref: 'Genesis 3:4–5', hint: 'Approach the Tree of Knowledge in the eastern glade' },
+  ];
+
+  const stepIndexById = new Map(STORY_SEQUENCE.map((s, i) => [s.id, i]));
+  const getStepIndex = (id) => (stepIndexById.has(id) ? stepIndexById.get(id) : -1);
 
   // 4 Living Wonders + Tree of Life + Tree of Knowledge
   const landmarks = [
@@ -62,7 +140,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       id: 'tree_of_life',
       stage: 2,
       tag: 'SANCTUARY HEART · GENESIS 2',
-      title: 'The Tree of Life',
+      title: 'Tree of Life',
       prompt: 'Stand Beneath the Tree of Life',
       pos: new THREE.Vector3(0, getTerrainHeight(0, 6.5), 6.5),
       body: 'At the very heart of the garden rises the Tree of Life, radiant with golden light and unending blessing. Here God walks with humanity in unbroken fellowship and joy.',
@@ -75,10 +153,10 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       id: 'tree_of_knowledge',
       stage: 3,
       tag: 'THE EASTERN GLADE · GENESIS 3',
-      title: 'The Choice in the Mist',
+      title: 'Tree of Knowledge',
       prompt: 'Approach the Tree of Knowledge',
       pos: new THREE.Vector3(41, getTerrainHeight(41, -10), -10),
-      body: 'Mist curls around the ancient boughs of the Tree of Knowledge of Good and Evil. A gleaming bronze-emerald serpent uncoils along the branch and whispers softly: “Did God really say, ‘You must not eat from any tree in the garden?’” … “You will not surely die” … “your eyes will be opened and you will be like God.”',
+      body: 'Mist curls around the ancient boughs of the Tree of Knowledge of Good and Evil. A gleaming bronze-emerald serpent uncoils along the branch and whispers softly.',
       verse: '“You will not surely die,” the serpent told the woman. “For God knows that in the day you eat of it, your eyes will be opened and you will be like God, knowing good and evil.”',
       ref: 'Genesis 3:4–5',
       color: 0xe6455c,
@@ -86,20 +164,18 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     },
   ];
 
-  // Create subtle glowing 3D beacon rings & floating light crystals for each landmark
-  const ringGeo = new THREE.RingGeometry(1.15, 1.45, 32);
+  // Create glowing 3D beacon rings, floating light crystals & numbered step badges
+  const ringGeo = new THREE.RingGeometry(1.15, 1.48, 32);
   ringGeo.rotateX(-Math.PI / 2);
-  const crystalGeo = new THREE.OctahedronGeometry(0.42, 0);
-  const beamGeo = new THREE.CylinderGeometry(0.08, 0.55, 14, 12, 1, true);
+  const crystalGeo = new THREE.OctahedronGeometry(0.45, 0);
+  const beamGeo = new THREE.CylinderGeometry(0.1, 0.62, 16, 12, 1, true);
 
-  for (const lm of landmarks) {
+  function buildBeacon(colorHex, stepNum) {
     const g = new THREE.Group();
-    g.position.set(lm.pos.x, lm.pos.y + 0.12, lm.pos.z);
-
     const ringMat = new THREE.MeshBasicMaterial({
-      color: lm.color,
+      color: colorHex,
       transparent: true,
-      opacity: 0.7,
+      opacity: 0.78,
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
@@ -108,29 +184,57 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     g.add(ring);
 
     const crystalMat = new THREE.MeshStandardMaterial({
-      color: lm.color,
-      emissive: lm.color,
-      emissiveIntensity: 1.4,
-      roughness: 0.2,
+      color: colorHex,
+      emissive: colorHex,
+      emissiveIntensity: 1.5,
+      roughness: 0.18,
     });
     const crystal = new THREE.Mesh(crystalGeo, crystalMat);
     crystal.position.y = 2.1;
     g.add(crystal);
 
     const beamMat = new THREE.MeshBasicMaterial({
-      color: lm.color,
+      color: colorHex,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.22,
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const beam = new THREE.Mesh(beamGeo, beamMat);
-    beam.position.y = 7.0;
+    beam.position.y = 8.0;
     g.add(beam);
 
+    const badge = makeStepBadgeSprite(stepNum);
+    badge.position.y = 3.45;
+    g.add(badge);
+
     scene.add(g);
-    lm.beacon = { group: g, ring, crystal, beam, ringMat, beamMat };
+    return { group: g, ring, crystal, beam, badge, ringMat, crystalMat, beamMat };
+  }
+
+  for (const lm of landmarks) {
+    const stepNum = getStepIndex(lm.id) + 1;
+    const beacon = buildBeacon(0xffd966, stepNum);
+    beacon.group.position.set(lm.pos.x, lm.pos.y + 0.12, lm.pos.z);
+    lm.beacon = beacon;
+  }
+
+  // Shared active golden beacon for character steps (Steps 5, 7, 8, 9)
+  const charBeacon = buildBeacon(0xffd966, 5);
+  charBeacon.group.visible = false;
+  let charBeaconStepNum = 5;
+  const charBadgeCache = new Map();
+  function setCharBeaconNumber(num) {
+    if (charBeaconStepNum === num) return;
+    charBeaconStepNum = num;
+    let tex = charBadgeCache.get(num);
+    if (!tex) {
+      tex = makeStepBadgeTexture(num);
+      charBadgeCache.set(num, tex);
+    }
+    charBeacon.badge.material.map = tex;
+    charBeacon.badge.material.needsUpdate = true;
   }
 
   // DOM references
@@ -143,41 +247,62 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   const interactPromptEl = document.getElementById('interact-prompt');
   const interactTextEl = document.getElementById('interact-text');
 
-  const storyModal = document.getElementById('story-modal');
-  const storyTag = document.getElementById('story-tag');
-  const storyTitle = document.getElementById('story-title');
-  const storyBody = document.getElementById('story-body');
-  const storyVerse = document.getElementById('story-verse');
-  const storyRef = document.getElementById('story-ref');
-  const storyChoices = document.getElementById('story-choices');
-
   const journalModal = document.getElementById('journal-modal');
   const journalList = document.getElementById('journal-list');
   const completeModal = document.getElementById('complete-modal');
   const completeSummary = document.getElementById('complete-summary');
 
-  let currentStage = 1; // 1 = 4 Wonders, 2 = Tree of Life, 3 = Tree of Knowledge, 4 = Completed / Free Roam
+  let completedSteps = 0; // 0..10 strict chronological progress
+  let currentStage = 1;   // 1..3 while progressing, 4 = Completed / Free Roam
   let activeLandmark = null;
   let activeCharacter = null;
+  let lockedNearbyStep = null;
   let beaconsEnabled = true;
   let modalOpen = false;
   const charJournal = [];
-  let ride = null; // riding bridge (set by main): mounts, prompts, mount/dismount
-  let fruit = null; // fruit bridge (set by main): nearby ripe fruit, prompt, pick & eat
-  let epilogueLauncher = null; // wired by main.js to launch Genesis 3 Cinematic Epilogue
-  let epiloguePromiseUnlocked = false; // auto-logs Genesis 3:15 in Scripture Journal
+  let ride = null;
+  let fruit = null;
+  let epilogueLauncher = null;
+  let epiloguePromiseUnlocked = false;
+
+  function syncStageFromSteps() {
+    if (completedSteps >= STORY_SEQUENCE.length) currentStage = 4;
+    else if (completedSteps === STORY_SEQUENCE.length - 1) currentStage = 3;
+    else if (completedSteps >= 5) currentStage = 2;
+    else currentStage = 1;
+  }
+
+  function getActiveStep() {
+    return completedSteps < STORY_SEQUENCE.length ? STORY_SEQUENCE[completedSteps] : null;
+  }
+
+  function getStepWorldPos(step) {
+    if (!step) return null;
+    if (step.kind === 'landmark') {
+      const lm = landmarks.find((l) => l.id === step.id);
+      return lm ? lm.pos : null;
+    }
+    if (step.id === 'npc_adam') {
+      return characters && characters.adam ? characters.adam.root.position : new THREE.Vector3(7.2, getTerrainHeight(7.2, 12.2), 12.2);
+    }
+    if (step.id === 'npc_eve') {
+      return characters && characters.eve ? characters.eve.root.position : new THREE.Vector3(10.6, getTerrainHeight(10.6, 7.6), 7.6);
+    }
+    if (step.id === 'god_presence') {
+      return characters && characters.godPresence ? characters.godPresence.pos : new THREE.Vector3(0, getTerrainHeight(0, -11.5), -11.5);
+    }
+    if (step.id === 'serpent_whisper') {
+      return new THREE.Vector3(46, getTerrainHeight(46, -10), -10);
+    }
+    return null;
+  }
 
   function setModalOpen(open) {
     modalOpen = open;
     onModalToggle(open);
   }
 
-  // Level 1 has 10 Journal points: the 6 landmarks (4 Creation Wonders +
-  // Tree of Life + Tree of Knowledge) plus the 4 living characters
-  // (Adam, Eve, God's Presence, the Serpent). Post-Fall repeat lines from the
-  // same character never add a second point, so the count tops out at 10/10.
-  const JOURNAL_TOTAL = 10;
-  const JOURNAL_CHARACTERS = ['npc_adam', 'npc_eve', 'god_presence', 'serpent_whisper'];
+  const JOURNAL_TOTAL = STORY_SEQUENCE.length;
   function journalCharacterId(key) {
     if (!key) return null;
     if (key.startsWith('npc_adam')) return 'npc_adam';
@@ -187,48 +312,31 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     return null;
   }
   function getJournalUnlockedCount() {
-    const found = new Set();
-    for (const lm of landmarks) if (lm.discovered) found.add('lm:' + lm.id);
-    for (const k of journaledChars) {
-      const id = journalCharacterId(k);
-      if (id) found.add('ch:' + id);
-    }
-    return Math.min(JOURNAL_TOTAL, found.size);
+    return Math.min(JOURNAL_TOTAL, completedSteps);
   }
 
   function updateJournalUI() {
-    journalCountEl.textContent = getJournalUnlockedCount() + '/' + JOURNAL_TOTAL;
+    if (journalCountEl) journalCountEl.textContent = getJournalUnlockedCount() + '/' + JOURNAL_TOTAL;
+    if (!journalList) return;
     journalList.innerHTML = '';
-    for (const lm of landmarks) {
+    for (let i = 0; i < STORY_SEQUENCE.length; i++) {
+      const step = STORY_SEQUENCE[i];
+      const done = i < completedSteps;
       const div = document.createElement('div');
-      div.className = 'journal-entry' + (lm.discovered ? '' : ' locked');
-      div.innerHTML = lm.discovered
-        ? `<div class="journal-entry-head"><span class="journal-entry-title">${lm.title}</span><span class="journal-entry-ref">${lm.ref}</span></div><div class="journal-entry-verse">${lm.verse}</div>`
-        : `<div class="journal-entry-head"><span class="journal-entry-title">Undiscovered Passage</span><span class="journal-entry-ref">Explore Eden</span></div><div class="journal-entry-verse">Continue walking through the garden to unlock this chapter of Scripture.</div>`;
-      journalList.appendChild(div);
-    }
-    const unlockedCharIds = new Set();
-    for (const k of journaledChars) {
-      const id = journalCharacterId(k);
-      if (id) unlockedCharIds.add(id);
-    }
-    for (const cj of charJournal) {
-      const div = document.createElement('div');
-      div.className = 'journal-entry';
-      div.innerHTML = `<div class="journal-entry-head"><span class="journal-entry-title">${cj.title}</span><span class="journal-entry-ref">${cj.ref}</span></div><div class="journal-entry-verse">${cj.verse}</div>`;
-      journalList.appendChild(div);
-    }
-    const CHAR_SLOTS = [
-      { id: 'npc_adam', title: 'Undiscovered Encounter — Adam', hint: 'Speak with Adam in the Garden of Eden.' },
-      { id: 'npc_eve', title: 'Undiscovered Encounter — Eve', hint: 'Speak with Eve in the Garden of Eden.' },
-      { id: 'god_presence', title: "Undiscovered Encounter — God's Presence", hint: "Approach God's Presence at the Sanctuary Overlook in Eden." },
-      { id: 'serpent_whisper', title: 'Undiscovered Encounter — The Serpent', hint: 'Visit the eastern glade near the Tree of Knowledge in Eden.' },
-    ];
-    for (const slot of CHAR_SLOTS) {
-      if (unlockedCharIds.has(slot.id)) continue;
-      const div = document.createElement('div');
-      div.className = 'journal-entry locked';
-      div.innerHTML = `<div class="journal-entry-head"><span class="journal-entry-title">${slot.title}</span><span class="journal-entry-ref">Explore Eden</span></div><div class="journal-entry-verse">${slot.hint}</div>`;
+      div.className = 'journal-entry' + (done ? '' : ' locked');
+      let verseText = '';
+      if (done) {
+        if (step.kind === 'landmark') {
+          const lm = landmarks.find((l) => l.id === step.id);
+          verseText = lm ? lm.verse : '';
+        } else {
+          const cj = charJournal.find((c) => journalCharacterId(c.key) === step.id);
+          verseText = cj ? cj.verse : (LINES[step.id] ? LINES[step.id].text : '');
+        }
+      }
+      div.innerHTML = done
+        ? `<div class="journal-entry-head"><span class="journal-entry-title">${i + 1}. ${step.title}</span><span class="journal-entry-ref">${step.ref}</span></div><div class="journal-entry-verse">${verseText}</div>`
+        : `<div class="journal-entry-head"><span class="journal-entry-title">${i + 1}. ${step.title}</span><span class="journal-entry-ref">${i === completedSteps ? 'Next Step' : 'Locked'}</span></div><div class="journal-entry-verse">${i === completedSteps ? step.hint : 'Complete Step ' + (completedSteps + 1) + ' first.'}</div>`;
       journalList.appendChild(div);
     }
     if (epiloguePromiseUnlocked) {
@@ -240,27 +348,18 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   }
 
   function updateQuestHUD() {
-    const wondersFound = landmarks.filter((l) => l.stage === 1 && l.discovered).length;
-    if (currentStage === 1) {
-      questTitleEl.textContent = 'Behold Creation';
-      questSubEl.textContent = `Discover the 4 Living Wonders of Eden (${wondersFound} / 4)`;
-    } else if (currentStage === 2) {
-      questTitleEl.textContent = 'The Tree of Life';
-      questSubEl.textContent = 'Return to the radiant Tree of Life at the heart of the sanctuary';
-    } else if (currentStage === 3) {
-      questTitleEl.textContent = 'The Choice in the Mist';
-      questSubEl.textContent = 'Walk into the eastern glade toward the Tree of Knowledge';
+    const active = getActiveStep();
+    if (active) {
+      if (questTitleEl) questTitleEl.textContent = `Step ${completedSteps + 1} of ${JOURNAL_TOTAL} · ${active.title}`;
+      if (questSubEl) questSubEl.textContent = active.hint;
     } else {
-      questTitleEl.textContent = 'Chapter I Complete · Free Roam';
-      questSubEl.textContent = 'Explore the sunlit Garden of Eden at your own pace';
+      if (questTitleEl) questTitleEl.textContent = 'Chapter I Complete · Free Roam';
+      if (questSubEl) questSubEl.textContent = 'All 10 accomplishments open — explore Eden freely';
     }
     updateJournalUI();
   }
 
   // ===== Spoken encounters (no blocking popups) =====
-  // Every encounter plays a real voice clip that reads the Genesis Scripture
-  // aloud, with nature / animal / water soundscapes mixed underneath, while a
-  // soft non-blocking caption strip at the bottom shows who is speaking.
   const VOICE_BASE = 'audio/voices/';
   const LINES = {
     light: {
@@ -333,10 +432,10 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   let captionHideTimer = null;
   let captionChunkTimers = [];
   let pillTimer = null;
-  let speakingKey = null;     // encounter currently being spoken
-  let climaxRunning = false;  // Genesis 3 sequence in progress
+  let speakingKey = null;
+  let climaxRunning = false;
   let climaxToken = 0;
-  const greeted = new Set();  // characters/landmarks already auto-voiced
+  const greeted = new Set();
   const journaledChars = new Set();
 
   function clearCaptionChunks() {
@@ -358,45 +457,38 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       } else {
         cur = next;
       }
-      // Prefer breaking cleanly after sentence-ending punctuation once chunk has substance
-      if (cur.length >= 28 && /[.!?;:][’”'"]*$/.test(cur)) {
-        chunks.push(cur);
-        cur = '';
-      }
     }
-    if (cur) {
-      if (chunks.length && cur.length < 18 && (chunks[chunks.length - 1].length + 1 + cur.length) <= maxChars + 14) {
-        chunks[chunks.length - 1] += ' ' + cur;
-      } else {
-        chunks.push(cur);
-      }
-    }
+    if (cur) chunks.push(cur);
     return chunks;
   }
 
   function showCaption(line) {
     if (!captionEl) return;
-    if (captionHideTimer) { clearTimeout(captionHideTimer); captionHideTimer = null; }
+    if (captionHideTimer) clearTimeout(captionHideTimer);
     clearCaptionChunks();
     captionSpeakerEl.textContent = line.speaker;
-    const isNarrow = window.innerWidth <= 680;
-    const chunks = splitSubtitleChunks(line.text, isNarrow ? 58 : 88);
-    captionTextEl.textContent = chunks[0] || line.text;
     captionEl.classList.remove('hidden');
+    document.body.classList.add('voice-speaking');
     void captionEl.offsetWidth;
     captionEl.classList.add('visible');
-    document.body.classList.add('voice-speaking');
 
+    const isNarrow = window.innerWidth <= 900 || window.matchMedia('(pointer: coarse)').matches;
+    if (!isNarrow || line.text.length <= 72) {
+      captionTextEl.textContent = line.text;
+      return;
+    }
+
+    const chunks = splitSubtitleChunks(line.text, 64);
+    captionTextEl.textContent = chunks[0];
     if (chunks.length > 1) {
-      // Advance movie-style 1-2 line subtitle chunks at natural narration pace (~2.65 words/sec)
+      const totalChars = chunks.reduce((s, c) => s + c.length, 0);
+      const estTotalMs = Math.max(4500, Math.min(28000, totalChars * 74));
       let elapsedMs = 0;
-      for (let i = 0; i < chunks.length - 1; i++) {
-        const wordCount = Math.max(3, chunks[i].split(/\s+/).length);
-        const holdMs = Math.max(1900, Math.round(wordCount * 385));
-        elapsedMs += holdMs;
-        const nextText = chunks[i + 1];
+      for (let i = 1; i < chunks.length; i++) {
+        elapsedMs += Math.round((chunks[i - 1].length / totalChars) * estTotalMs);
+        const idx = i;
         const tid = setTimeout(() => {
-          captionTextEl.textContent = nextText;
+          captionTextEl.textContent = chunks[idx];
         }, elapsedMs);
         captionChunkTimers.push(tid);
       }
@@ -427,16 +519,14 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     }, 2600);
   }
 
-  // Speak a line in-world. onDone(interrupted) runs when the clip ends.
   function speak(key, onDone) {
     const line = LINES[key];
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=19';
+    const url = VOICE_BASE + line.file + '?v=20';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
-        // An interrupted clip was replaced by a newer line, which owns the caption now
         if (interrupted) return;
         if (speakingKey === key) speakingKey = null;
         hideCaption();
@@ -447,17 +537,44 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     }
   }
 
-  function discoverLandmark(lm) {
-    const wasNew = !lm.discovered;
-    lm.discovered = true;
-    const wondersFound = landmarks.filter((l) => l.stage === 1 && l.discovered).length;
-    if (currentStage === 1 && wondersFound === 4) {
-      currentStage = 2;
-    } else if (currentStage === 2 && lm.id === 'tree_of_life') {
-      currentStage = 3;
-    }
+  function advanceStep(stepIdx, refLabel) {
+    if (stepIdx !== completedSteps) return false;
+    completedSteps = Math.min(JOURNAL_TOTAL, completedSteps + 1);
+    syncStageFromSteps();
     updateQuestHUD();
-    if (wasNew) showJournalPill('Journal Updated · ' + lm.ref);
+    showJournalPill(`Step ${completedSteps}/${JOURNAL_TOTAL} · ${refLabel}`);
+    return true;
+  }
+
+  function discoverLandmark(lm) {
+    const idx = getStepIndex(lm.id);
+    if (idx !== completedSteps) return false;
+    lm.discovered = true;
+    return advanceStep(idx, lm.ref);
+  }
+
+  function markAllStepsComplete() {
+    for (const lm of landmarks) lm.discovered = true;
+    const defaultChars = [
+      { id: 'god_presence', title: "God's Presence", ref: 'Genesis 2:15–17' },
+      { id: 'npc_adam', title: 'Adam', ref: 'Genesis 2:19–20' },
+      { id: 'npc_eve', title: 'Eve', ref: 'Genesis 2:22–23' },
+      { id: 'serpent_whisper', title: "The Serpent's Whisper", ref: 'Genesis 3:1' },
+    ];
+    for (const dc of defaultChars) {
+      if (![...journaledChars].some((k) => journalCharacterId(k) === dc.id)) {
+        journaledChars.add(dc.id);
+        charJournal.push({
+          key: dc.id,
+          title: dc.title,
+          tag: dc.ref,
+          verse: LINES[dc.id] ? LINES[dc.id].text : '',
+          ref: dc.ref,
+        });
+      }
+    }
+    completedSteps = JOURNAL_TOTAL;
+    syncStageFromSteps();
   }
 
   function startClimax() {
@@ -465,42 +582,19 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     climaxRunning = true;
     const token = ++climaxToken;
     const alive = () => token === climaxToken;
-    // The Serpent speaks Genesis 3:4–5 while storm clouds begin to gather
     sky.setMood('storm');
-    // The Genesis 3 climax is the Serpent's story moment: record the Serpent's
-    // Journal passage if the early whisper (Genesis 3:1) was never heard.
-    if (![...journaledChars].some((k) => journalCharacterId(k) === 'serpent_whisper')) {
-      journaledChars.add('serpent_whisper');
-      charJournal.push({
-        key: 'serpent_whisper',
-        title: 'A Whisper in the Mist',
-        tag: 'THE SERPENT · GENESIS 3:1',
-        verse: LINES.serpent_whisper.text,
-        ref: 'Genesis 3:1',
-      });
-      updateJournalUI();
-    }
     speak('climax_serpent', (interrupted) => {
       if (!alive() || interrupted) return;
-      // Genesis 3:6 — the narrator tells of the fruit being taken as thunder rolls
       audio.setMood('storm');
-      // Genesis 3:6–7 — the glory of Eden's innocence fades; Adam & Eve's
-      // radiant garments of light gently give way to woven fig leaves.
       if (characters && characters.setFallen) characters.setFallen(true);
       speak('climax_fall', (interrupted2) => {
         if (!alive() || interrupted2) return;
-        // Distant thunder, then the Voice of the Lord: "Where are you?" and the Promise
         sky.setMood('redemption');
         audio.playDivineChord();
         speak('climax_god', (interrupted3) => {
           if (!alive() || interrupted3) return;
           audio.setMood('redemption');
-          const lm = landmarks.find((l) => l.id === 'tree_of_knowledge');
-          if (lm && !lm.discovered) {
-            lm.discovered = true;
-            showJournalPill('Journal Updated · ' + lm.ref);
-          }
-          currentStage = 4;
+          markAllStepsComplete();
           updateQuestHUD();
           climaxRunning = false;
           setTimeout(() => {
@@ -515,26 +609,15 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   }
 
   function completeChapterFromEpilogue() {
-    if (![...journaledChars].some((k) => journalCharacterId(k) === 'serpent_whisper')) {
-      journaledChars.add('serpent_whisper');
-      charJournal.push({
-        key: 'serpent_whisper',
-        title: 'A Whisper in the Mist',
-        tag: 'THE SERPENT · GENESIS 3:1',
-        verse: LINES.serpent_whisper.text,
-        ref: 'Genesis 3:1',
-      });
-    }
-    const lm = landmarks.find((l) => l.id === 'tree_of_knowledge');
-    if (lm && !lm.discovered) lm.discovered = true;
+    markAllStepsComplete();
     epiloguePromiseUnlocked = true;
-    currentStage = 4;
     climaxRunning = false;
     updateQuestHUD();
-    updateJournalUI();
     showJournalPill('Journal Updated · Genesis 3:15');
-    completeSummary.textContent = 'Scripture Journal Unlocked: ' + getJournalUnlockedCount() + ' / ' + JOURNAL_TOTAL + ' Passages (+ Genesis 3:15 Epilogue)';
-    completeModal.classList.remove('hidden');
+    if (completeSummary) {
+      completeSummary.textContent = 'Scripture Journal Unlocked: ' + getJournalUnlockedCount() + ' / ' + JOURNAL_TOTAL + ' Passages (+ Genesis 3:15 Epilogue)';
+    }
+    if (completeModal) completeModal.classList.remove('hidden');
     setModalOpen(true);
   }
 
@@ -545,18 +628,29 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   }
 
   function interactWith(lm) {
-    if (!lm || climaxRunning) return;
-    greeted.add(lm.id);
+    if (!lm || climaxRunning) return false;
+    const idx = getStepIndex(lm.id);
+    // Strict sequential lock: block future steps
+    if (idx > completedSteps) return false;
+
     if (lm.id === 'tree_of_knowledge') {
-      if (currentStage === 3) {
+      if (idx === completedSteps) {
+        greeted.add(lm.id);
         if (epilogueLauncher) epilogueLauncher();
         else startClimax();
+        return true;
       }
-      return;
+      // Free-roam revisit after completion
+      audio.playDiscoveryChime();
+      speak('climax_serpent');
+      return true;
     }
+
+    greeted.add(lm.id);
     audio.playDiscoveryChime();
-    discoverLandmark(lm);
+    if (idx === completedSteps) discoverLandmark(lm);
     speak(lm.id);
+    return true;
   }
 
   function characterLineKey(ch) {
@@ -569,35 +663,42 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   }
 
   function interactWithCharacter(ch, manual = true) {
-    if (!ch || climaxRunning) return;
+    if (!ch || climaxRunning) return false;
+    const idx = getStepIndex(ch.id);
+    // Strict sequential lock: block future steps
+    if (idx > completedSteps) return false;
+
     const key = characterLineKey(ch);
-    if (!key) return;
+    if (!key) return false;
     greeted.add(ch.id + (currentStage >= 4 ? ':after' : ''));
-    if (speakingKey === key && !manual) return;
+    if (speakingKey === key && !manual) return false;
+
     if (ch.kind === 'divine') {
       audio.playDivineChord();
-    } else if (ch.kind === 'character') {
+    } else if (ch.kind === 'character' || ch.kind === 'serpent') {
       audio.playDiscoveryChime();
     }
-    // Quietly save the character's Scripture to the Journal
+
     if (ch.card && !journaledChars.has(key)) {
       journaledChars.add(key);
       charJournal.push({ key, title: ch.card.title, tag: ch.card.tag, verse: ch.card.verse, ref: ch.card.ref });
+    }
+    if (idx === completedSteps) {
+      advanceStep(idx, STORY_SEQUENCE[idx].ref);
+    } else {
       updateJournalUI();
-      showJournalPill('Journal Updated · ' + ch.card.ref);
     }
     speak(key);
+    return true;
   }
 
   function triggerInteract() {
     if (modalOpen) return false;
     if (activeLandmark) {
-      interactWith(activeLandmark);
-      return true;
+      return interactWith(activeLandmark);
     }
     if (activeCharacter) {
-      interactWithCharacter(activeCharacter);
-      return true;
+      return interactWithCharacter(activeCharacter, true);
     }
     // Story first, then fruit: E picks & eats a ripe fruit cluster under a tree
     if (fruit && fruit.getNearbyFruit()) return fruit.tryPick();
@@ -615,9 +716,11 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     return false;
   }
 
-  interactPromptEl.addEventListener('click', () => {
-    triggerInteract();
-  });
+  if (interactPromptEl) {
+    interactPromptEl.addEventListener('click', () => {
+      if (!interactPromptEl.classList.contains('locked-prompt')) triggerInteract();
+    });
+  }
 
   const btnJournal = document.getElementById('btn-journal');
   if (btnJournal) {
@@ -638,18 +741,18 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     const isHidden = controlsModal.classList.contains('hidden');
     const open = typeof forceOpen === 'boolean' ? forceOpen : isHidden;
     if (open) {
-      journalModal.classList.add('hidden');
+      if (journalModal) journalModal.classList.add('hidden');
       controlsModal.classList.remove('hidden');
       setModalOpen(true);
     } else {
       controlsModal.classList.add('hidden');
-      setModalOpen(!journalModal.classList.contains('hidden') || !completeModal.classList.contains('hidden'));
+      setModalOpen((journalModal && !journalModal.classList.contains('hidden')) || (completeModal && !completeModal.classList.contains('hidden')));
     }
   }
 
   if (btnControls) {
     btnControls.addEventListener('click', () => {
-      if (!completeModal.classList.contains('hidden')) return;
+      if (completeModal && !completeModal.classList.contains('hidden')) return;
       toggleControlsModal();
     });
   }
@@ -660,7 +763,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   const btnCloseJournal = document.getElementById('btn-close-journal');
   if (btnCloseJournal) {
     btnCloseJournal.addEventListener('click', () => {
-      journalModal.classList.add('hidden');
+      if (journalModal) journalModal.classList.add('hidden');
       setModalOpen(false);
     });
   }
@@ -668,7 +771,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   const btnExplore = document.getElementById('btn-explore');
   if (btnExplore) {
     btnExplore.addEventListener('click', () => {
-      completeModal.classList.add('hidden');
+      if (completeModal) completeModal.classList.add('hidden');
       restoreBrightEden();
       setModalOpen(false);
     });
@@ -677,31 +780,28 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   const btnReplayEpilogue = document.getElementById('btn-replay-epilogue');
   if (btnReplayEpilogue) {
     btnReplayEpilogue.addEventListener('click', () => {
-      completeModal.classList.add('hidden');
+      if (completeModal) completeModal.classList.add('hidden');
       setModalOpen(false);
       if (epilogueLauncher) epilogueLauncher();
     });
   }
 
-  // Unified Map & Scripture modal handles #btn-open-journal-end and KeyJ
-
   window.addEventListener('keydown', (e) => {
     if (document.body.dataset.phase && document.body.dataset.phase !== 'playing') return;
-    if (document.body.classList.contains('map-open')) return; // Level Map handles its own keys
+    if (document.body.classList.contains('map-open')) return;
     if (e.code === 'KeyE' && !modalOpen) {
       triggerInteract();
     }
     if (e.code === 'KeyF' && !modalOpen) {
       triggerDismount();
     }
-    // KeyJ handled by unified Map & Scripture modal
-    if ((e.code === 'KeyH' || e.key === '?') && completeModal.classList.contains('hidden')) {
+    if ((e.code === 'KeyH' || e.key === '?') && (!completeModal || completeModal.classList.contains('hidden'))) {
       toggleControlsModal();
     }
     if (e.code === 'Escape') {
       if (controlsModal && !controlsModal.classList.contains('hidden')) {
         toggleControlsModal(false);
-      } else if (!journalModal.classList.contains('hidden')) {
+      } else if (journalModal && !journalModal.classList.contains('hidden')) {
         journalModal.classList.add('hidden');
         setModalOpen(false);
       }
@@ -713,10 +813,14 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   return {
     isModalOpen() { return modalOpen; },
     getStage() { return currentStage; },
+    getCompletedSteps() { return completedSteps; },
+    getActiveStep,
+    getSequence() { return STORY_SEQUENCE.map((s, i) => ({ ...s, stepNum: i + 1, done: i < completedSteps, active: i === completedSteps, locked: i > completedSteps })); },
     setBeaconsVisible(v) {
       beaconsEnabled = v;
       if (!v) {
         for (const lm of landmarks) lm.beacon.group.visible = false;
+        charBeacon.group.visible = false;
       }
     },
     triggerInteract,
@@ -732,43 +836,42 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     getSpeakingKey() { return speakingKey; },
     isClimaxRunning() { return climaxRunning; },
     getLandmarks() { return landmarks.map((l) => ({ id: l.id, x: l.pos.x, z: l.pos.z, discovered: l.discovered, stage: l.stage })); },
-    // Level Map: the 10 Level 1 points at their world (x, z), with accomplished state
+    // Level Map: all 10 Level 1 points in strict 1 -> 10 chronological order
     getMapPoints() {
-      const friendly = {
-        light: 'Let There Be Light',
-        waters: 'The Living Waters',
-        earth: 'The Lush Earth',
-        creatures: 'The Living Creatures',
-        tree_of_life: 'Tree of Life',
-        tree_of_knowledge: 'Tree of Knowledge',
-      };
-      const pts = landmarks.map((lm) => ({
-        id: lm.id,
-        kind: 'landmark',
-        name: friendly[lm.id] || lm.title,
-        ref: lm.discovered ? lm.ref : 'Explore Eden',
-        verse: lm.discovered ? lm.verse : '',
-        x: lm.pos.x,
-        z: lm.pos.z,
-        done: !!lm.discovered,
-      }));
-      const has = (id) => [...journaledChars].some((k) => journalCharacterId(k) === id);
-      const savedRef = (id, fallback) => {
-        const cj = charJournal.find((c) => journalCharacterId(c.key) === id && c.ref);
-        return cj ? cj.ref : fallback;
-      };
       const savedVerse = (id) => {
         const cj = charJournal.find((c) => journalCharacterId(c.key) === id && c.verse);
-        return cj ? cj.verse : '';
+        if (cj) return cj.verse;
+        return LINES[id] ? LINES[id].text : '';
       };
-      const adamP = characters && characters.adam ? characters.adam.root.position : { x: 7.2, z: 12.2 };
-      const eveP = characters && characters.eve ? characters.eve.root.position : { x: 10.6, z: 7.6 };
-      const godP = characters && characters.godPresence ? characters.godPresence.pos : { x: 0, z: -11.5 };
-      pts.push({ id: 'npc_adam', kind: 'character', name: 'Adam', ref: has('npc_adam') ? savedRef('npc_adam', 'Genesis 2:20') : 'Explore Eden', verse: has('npc_adam') ? savedVerse('npc_adam') : '', x: adamP.x, z: adamP.z, done: has('npc_adam') });
-      pts.push({ id: 'npc_eve', kind: 'character', name: 'Eve', ref: has('npc_eve') ? savedRef('npc_eve', 'Genesis 2:18') : 'Explore Eden', verse: has('npc_eve') ? savedVerse('npc_eve') : '', x: eveP.x, z: eveP.z, done: has('npc_eve') });
-      pts.push({ id: 'god_presence', kind: 'character', name: "God's Presence", ref: has('god_presence') ? savedRef('god_presence', 'Genesis 2:15–17') : 'Explore Eden', verse: has('god_presence') ? savedVerse('god_presence') : '', x: godP.x, z: godP.z, done: has('god_presence') });
-      pts.push({ id: 'serpent_whisper', kind: 'character', name: 'The Serpent', ref: has('serpent_whisper') ? savedRef('serpent_whisper', 'Genesis 3:1') : 'Explore Eden', verse: has('serpent_whisper') ? savedVerse('serpent_whisper') : '', x: 46, z: -10, done: has('serpent_whisper') });
-      return pts;
+      return STORY_SEQUENCE.map((step, i) => {
+        const done = i < completedSteps;
+        const active = i === completedSteps;
+        const locked = i > completedSteps;
+        const pos = getStepWorldPos(step) || { x: 0, z: 0 };
+        let verse = '';
+        if (done) {
+          if (step.kind === 'landmark') {
+            const lm = landmarks.find((l) => l.id === step.id);
+            verse = lm ? lm.verse : '';
+          } else {
+            verse = savedVerse(step.id);
+          }
+        }
+        return {
+          id: step.id,
+          stepNum: i + 1,
+          kind: step.kind,
+          name: step.title,
+          ref: done ? step.ref : (active ? step.ref : `Locked — Complete Step ${completedSteps + 1} first`),
+          verse,
+          hint: step.hint,
+          x: pos.x,
+          z: pos.z,
+          done,
+          active,
+          locked,
+        };
+      });
     },
     getMapProgress() { return { done: getJournalUnlockedCount(), total: JOURNAL_TOTAL }; },
     hasStoryTarget() { return !!(activeLandmark || activeCharacter); },
@@ -776,6 +879,10 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       if (modalOpen) return null;
       if (activeLandmark) return activeLandmark.prompt;
       if (activeCharacter) return activeCharacter.prompt;
+      if (lockedNearbyStep) {
+        const cur = getActiveStep();
+        return cur ? `Complete Step ${completedSteps + 1} first (${cur.title})` : null;
+      }
       if (fruit && fruit.getNearbyFruit()) return fruit.getFruitPrompt();
       if (ride) {
         if (ride.isMounted()) return 'Dismount';
@@ -785,63 +892,129 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       return null;
     },
     update(dt, elapsed, playerPos, camYaw) {
-      // Animate beacons & visibility based on stage
-      let nearestGoal = null;
-      let nearestGoalDist = Infinity;
+      const activeStep = getActiveStep();
       activeLandmark = null;
       activeCharacter = null;
+      lockedNearbyStep = null;
 
+      // 1. Update landmark 3D beacons (active = bright pulsing gold + number badge; completed = soft dim; future = hidden)
       for (const lm of landmarks) {
-        const activeForStage =
-          (lm.stage === 1 && !lm.discovered) ||
-          (lm.stage === 2 && currentStage === 2 && !lm.discovered) ||
-          (lm.stage === 3 && currentStage === 3 && !lm.discovered);
+        const idx = getStepIndex(lm.id);
+        const isCurrent = idx === completedSteps;
+        const isDone = idx < completedSteps;
 
-        lm.beacon.group.visible = beaconsEnabled && activeForStage;
-        if (activeForStage) {
-          lm.beacon.crystal.rotation.y = elapsed * 1.6;
-          lm.beacon.crystal.position.y = 2.0 + Math.sin(elapsed * 2.4) * 0.25;
-          const s = 1.0 + Math.sin(elapsed * 2.8) * 0.1;
+        if (!beaconsEnabled || (!isCurrent && !isDone)) {
+          lm.beacon.group.visible = false;
+        } else if (isCurrent) {
+          lm.beacon.group.visible = true;
+          lm.beacon.beam.visible = true;
+          lm.beacon.badge.visible = true;
+          lm.beacon.crystal.scale.setScalar(1.0);
+          lm.beacon.crystalMat.emissiveIntensity = 1.65 + Math.sin(elapsed * 3.5) * 0.35;
+          lm.beacon.beamMat.opacity = 0.24 + Math.sin(elapsed * 2.6) * 0.08;
+          lm.beacon.ringMat.opacity = 0.8;
+          lm.beacon.crystal.rotation.y = elapsed * 1.8;
+          lm.beacon.crystal.position.y = 2.05 + Math.sin(elapsed * 2.6) * 0.24;
+          lm.beacon.badge.position.y = 3.4 + Math.sin(elapsed * 2.6) * 0.24;
+          const s = 1.04 + Math.sin(elapsed * 3.0) * 0.12;
           lm.beacon.ring.scale.set(s, s, s);
+        } else {
+          // Soft dimmed completed landmark beacon
+          lm.beacon.group.visible = true;
+          lm.beacon.beam.visible = false;
+          lm.beacon.badge.visible = false;
+          lm.beacon.crystal.scale.setScalar(0.55);
+          lm.beacon.crystalMat.emissiveIntensity = 0.35;
+          lm.beacon.ringMat.opacity = 0.2;
+          lm.beacon.crystal.rotation.y = elapsed * 0.7;
+          lm.beacon.crystal.position.y = 1.5;
+          lm.beacon.ring.scale.set(0.85, 0.85, 0.85);
+        }
+      }
 
-          const dist = Math.hypot(playerPos.x - lm.pos.x, playerPos.z - lm.pos.z);
-          if (dist < nearestGoalDist) {
-            nearestGoalDist = dist;
-            nearestGoal = lm;
-          }
-          if (dist < 6.2) {
+      // 2. Update active character 3D beacon when current step is a character
+      if (beaconsEnabled && activeStep && activeStep.kind === 'character') {
+        const cPos = getStepWorldPos(activeStep);
+        if (cPos) {
+          setCharBeaconNumber(completedSteps + 1);
+          const cy = getTerrainHeight(cPos.x, cPos.z);
+          charBeacon.group.position.set(cPos.x, cy + 0.12, cPos.z);
+          charBeacon.group.visible = true;
+          charBeacon.beam.visible = true;
+          charBeacon.badge.visible = true;
+          charBeacon.crystal.rotation.y = elapsed * 1.8;
+          charBeacon.crystal.position.y = 2.7 + Math.sin(elapsed * 2.6) * 0.22;
+          charBeacon.badge.position.y = 4.05 + Math.sin(elapsed * 2.6) * 0.22;
+          charBeacon.beamMat.opacity = 0.22 + Math.sin(elapsed * 2.6) * 0.08;
+          const s = 1.05 + Math.sin(elapsed * 3.0) * 0.12;
+          charBeacon.ring.scale.set(s, s, s);
+        } else {
+          charBeacon.group.visible = false;
+        }
+      } else {
+        charBeacon.group.visible = false;
+      }
+
+      // 3. Gather interactable characters
+      const charList = characters ? characters.getInteractables(currentStage) : [];
+
+      // 4. Priority #1: Is the player in range of the CURRENT ACTIVE STEP?
+      if (activeStep) {
+        if (activeStep.kind === 'landmark') {
+          const lm = landmarks.find((l) => l.id === activeStep.id);
+          if (lm && Math.hypot(playerPos.x - lm.pos.x, playerPos.z - lm.pos.z) < 6.2) {
             activeLandmark = lm;
           }
-        }
-      }
-
-      // Revisit a discovered landmark: allow pressing E to hear its Scripture again
-      if (!activeLandmark) {
-        let bestD = Infinity;
-        for (const lm of landmarks) {
-          if (!lm.discovered || lm.id === 'tree_of_knowledge') continue;
-          const d = Math.hypot(playerPos.x - lm.pos.x, playerPos.z - lm.pos.z);
-          if (d < 6.2 && d < bestD) { bestD = d; activeLandmark = lm; }
-        }
-      }
-
-      // Check living characters (Adam, Eve, God's Presence, Serpent) if no landmark is closer
-      if (!activeLandmark && characters) {
-        let bestDist = Infinity;
-        for (const ch of characters.getInteractables(currentStage)) {
-          const d = Math.hypot(playerPos.x - ch.pos.x, playerPos.z - ch.pos.z);
-          if (d < ch.radius && d < bestDist) {
-            bestDist = d;
+        } else {
+          const ch = charList.find((c) => c.id === activeStep.id);
+          if (ch && Math.hypot(playerPos.x - ch.pos.x, playerPos.z - ch.pos.z) < ch.radius) {
             activeCharacter = ch;
           }
         }
       }
 
-      // Auto-voice on arrival (first time only); player keeps full control
-      if (!modalOpen && !climaxRunning) {
-        if (activeLandmark && activeLandmark.id !== 'tree_of_knowledge' && !greeted.has(activeLandmark.id)) {
+      // 5. Priority #2: Already-completed steps (revisit to re-listen anytime!)
+      if (!activeLandmark && !activeCharacter) {
+        let bestD = Infinity;
+        for (const lm of landmarks) {
+          const idx = getStepIndex(lm.id);
+          if (idx >= completedSteps) continue;
+          const d = Math.hypot(playerPos.x - lm.pos.x, playerPos.z - lm.pos.z);
+          if (d < 6.2 && d < bestD) { bestD = d; activeLandmark = lm; }
+        }
+        if (!activeLandmark) {
+          let bestChD = Infinity;
+          for (const ch of charList) {
+            const idx = getStepIndex(ch.id);
+            if (idx < 0 || idx >= completedSteps) continue;
+            const d = Math.hypot(playerPos.x - ch.pos.x, playerPos.z - ch.pos.z);
+            if (d < ch.radius && d < bestChD) { bestChD = d; activeCharacter = ch; }
+          }
+        }
+      }
+
+      // 6. Priority #3: Detect nearby FUTURE LOCKED step to show gentle dimmed hint (never unlocks!)
+      if (!activeLandmark && !activeCharacter && activeStep) {
+        let bestLockedD = Infinity;
+        for (const lm of landmarks) {
+          const idx = getStepIndex(lm.id);
+          if (idx <= completedSteps) continue;
+          const d = Math.hypot(playerPos.x - lm.pos.x, playerPos.z - lm.pos.z);
+          if (d < 6.2 && d < bestLockedD) { bestLockedD = d; lockedNearbyStep = STORY_SEQUENCE[idx]; }
+        }
+        for (const ch of charList) {
+          const idx = getStepIndex(ch.id);
+          if (idx <= completedSteps) continue;
+          const d = Math.hypot(playerPos.x - ch.pos.x, playerPos.z - ch.pos.z);
+          if (d < ch.radius && d < bestLockedD) { bestLockedD = d; lockedNearbyStep = STORY_SEQUENCE[idx]; }
+        }
+      }
+
+      // 7. Auto-voice on arrival: ONLY for the current active step (Steps 1-9); Step 10 waits for E/Interact
+      if (!modalOpen && !climaxRunning && activeStep) {
+        if (activeLandmark && activeLandmark.id === activeStep.id && activeLandmark.id !== 'tree_of_knowledge' && !greeted.has(activeLandmark.id)) {
           if (!speakingKey) interactWith(activeLandmark);
-        } else if (!activeLandmark && activeCharacter) {
+        } else if (!activeLandmark && activeCharacter && activeCharacter.id === activeStep.id) {
           const gk = activeCharacter.id + (currentStage >= 4 ? ':after' : '');
           const d = Math.hypot(playerPos.x - activeCharacter.pos.x, playerPos.z - activeCharacter.pos.z);
           if (!greeted.has(gk) && d < Math.min(4.6, activeCharacter.radius) && !speakingKey) {
@@ -850,10 +1023,15 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
         }
       }
 
-      // Update interact prompt: Story Landmark/Character > Fruit > Ride
+      // 8. Update interact prompt: Active/Completed Story > Locked Step Hint > Fruit > Ride
       let promptText = activeLandmark ? activeLandmark.prompt : (activeCharacter ? activeCharacter.prompt : null);
       let promptRide = false;
       let promptFruit = false;
+      let promptLocked = false;
+      if (!promptText && lockedNearbyStep && activeStep) {
+        promptText = `Complete Step ${completedSteps + 1} first (${activeStep.title})`;
+        promptLocked = true;
+      }
       if (!promptText && fruit && fruit.getNearbyFruit()) {
         promptText = fruit.getFruitPrompt();
         promptFruit = true;
@@ -867,36 +1045,42 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
           if (rp) { promptText = rp; promptRide = true; }
         }
       }
-      interactPromptEl.classList.toggle('ride-prompt', promptRide);
-      interactPromptEl.classList.toggle('fruit-prompt', promptFruit);
-      const keyBadge = interactPromptEl.querySelector('.key-badge');
-      if (keyBadge) keyBadge.textContent = promptRide && ride && ride.isMounted() ? 'F' : 'E';
-      if (promptText && !modalOpen) {
-        interactTextEl.textContent = promptText;
-        interactPromptEl.classList.remove('hidden');
-      } else {
-        interactPromptEl.classList.add('hidden');
+      if (interactPromptEl) {
+        interactPromptEl.classList.toggle('ride-prompt', promptRide);
+        interactPromptEl.classList.toggle('fruit-prompt', promptFruit);
+        interactPromptEl.classList.toggle('locked-prompt', promptLocked);
+        const keyBadge = interactPromptEl.querySelector('.key-badge');
+        if (keyBadge) keyBadge.textContent = promptRide && ride && ride.isMounted() ? 'F' : 'E';
+        if (promptText && !modalOpen) {
+          if (interactTextEl) interactTextEl.textContent = promptText;
+          interactPromptEl.classList.remove('hidden');
+        } else {
+          interactPromptEl.classList.add('hidden');
+        }
       }
 
-      // Update compass bar
-      if (nearestGoal) {
-        compassLabelEl.textContent = nearestGoal.title;
-        compassDistEl.textContent = Math.round(nearestGoalDist) + 'm';
-        const dx = nearestGoal.pos.x - playerPos.x;
-        const dz = nearestGoal.pos.z - playerPos.z;
-        // Camera forward direction is (-sin(camYaw), -cos(camYaw))
-        const fwdX = -Math.sin(camYaw);
-        const fwdZ = -Math.cos(camYaw);
-        const rightX = Math.cos(camYaw);
-        const rightZ = -Math.sin(camYaw);
-        const dotF = dx * fwdX + dz * fwdZ;
-        const dotR = dx * rightX + dz * rightZ;
-        const relAngle = Math.atan2(dotR, dotF); // 0 = straight ahead
-        compassArrowEl.style.transform = `rotate(${(relAngle * 180) / Math.PI - 90}deg)`;
+      // 9. Update compass bar: points directly to the current active step
+      if (activeStep) {
+        const targetPos = getStepWorldPos(activeStep);
+        if (targetPos) {
+          const dist = Math.hypot(playerPos.x - targetPos.x, playerPos.z - targetPos.z);
+          if (compassLabelEl) compassLabelEl.textContent = `Step ${completedSteps + 1}: ${activeStep.title}`;
+          if (compassDistEl) compassDistEl.textContent = Math.round(dist) + 'm';
+          const dx = targetPos.x - playerPos.x;
+          const dz = targetPos.z - playerPos.z;
+          const fwdX = -Math.sin(camYaw);
+          const fwdZ = -Math.cos(camYaw);
+          const rightX = Math.cos(camYaw);
+          const rightZ = -Math.sin(camYaw);
+          const dotF = dx * fwdX + dz * fwdZ;
+          const dotR = dx * rightX + dz * rightZ;
+          const relAngle = Math.atan2(dotR, dotF);
+          if (compassArrowEl) compassArrowEl.style.transform = `rotate(${(relAngle * 180) / Math.PI - 90}deg)`;
+        }
       } else {
-        compassLabelEl.textContent = 'Garden of Eden';
-        compassDistEl.textContent = 'Free Roam';
-        compassArrowEl.style.transform = 'rotate(-90deg)';
+        if (compassLabelEl) compassLabelEl.textContent = 'Garden of Eden';
+        if (compassDistEl) compassDistEl.textContent = 'Free Roam';
+        if (compassArrowEl) compassArrowEl.style.transform = 'rotate(-90deg)';
       }
     }
   };

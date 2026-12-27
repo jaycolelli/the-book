@@ -802,8 +802,8 @@ export function buildEdenCharacters(scene) {
           },
     });
 
-    // Serpent at the Tree of Knowledge (46, -10) — interactive even before Stage 3 as an eerie whisper!
-    if (currentStage < 3) {
+    // Serpent at the Tree of Knowledge (46, -10) — sequential availability controlled by story.js
+    {
       list.push({
         id: 'serpent_whisper',
         kind: 'serpent',

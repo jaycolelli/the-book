@@ -2288,3 +2288,124 @@ a.btn-primary, a.btn-secondary {
   line-height: 1.38;
   color: rgba(246, 232, 198, 0.88);
 }
+
+/* ---- Sequential Story Flow: Locked Prompt & Active/Locked Map States ---- */
+.interact-prompt.locked-prompt {
+  opacity: 0.78;
+  border-color: rgba(205, 182, 134, 0.32);
+  background: rgba(18, 14, 10, 0.76);
+  color: rgba(232, 218, 188, 0.85);
+  pointer-events: none;
+}
+.interact-prompt.locked-prompt .key-badge {
+  display: none;
+}
+
+.map-item.active,
+.map-check-item.active {
+  background: rgba(243, 200, 96, 0.14);
+  border-color: rgba(246, 209, 108, 0.82);
+  box-shadow: 0 0 12px rgba(246, 204, 92, 0.18);
+}
+.map-item.active .map-item-mark,
+.map-check-item.active .map-check-icon {
+  background: linear-gradient(160deg, #ffe28c, #d99728);
+  border: 2px solid #fff3cc;
+  color: #1c1104;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 0 10px rgba(255, 212, 102, 0.65);
+}
+.map-item.active .map-item-name,
+.map-check-item.active .map-check-title {
+  color: #fff3cf;
+}
+.map-item.active .map-item-state,
+.map-check-item.active .map-check-state {
+  background: linear-gradient(135deg, #f6cc68, #d89628);
+  color: #1a1004;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.map-item.locked,
+.map-check-item.locked {
+  opacity: 0.56;
+  background: rgba(0, 0, 0, 0.12);
+  border-color: rgba(200, 175, 125, 0.12);
+}
+.map-item.locked .map-item-mark,
+.map-check-item.locked .map-check-icon {
+  border: 1.5px solid rgba(190, 165, 120, 0.38);
+  background: rgba(22, 16, 10, 0.55);
+  color: rgba(205, 185, 145, 0.68);
+  font-size: 12px;
+}
+.map-item.locked .map-item-name,
+.map-check-item.locked .map-check-title {
+  color: rgba(220, 206, 176, 0.72);
+}
+.map-item.locked .map-item-ref,
+.map-check-item.locked .map-check-ref {
+  color: rgba(186, 168, 134, 0.66);
+}
+.map-item.locked .map-item-state,
+.map-check-item.locked .map-check-state {
+  color: rgba(186, 168, 134, 0.62);
+}
+
+.map-check-state {
+  margin-left: auto;
+  flex: none;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-family: 'Inter', sans-serif;
+  color: #9fd48a;
+}
+
+/* Match Level 2 Map checklist rows to Level 1's polished horizontal card layout */
+.map-check-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(230, 195, 122, 0.16);
+  background: rgba(0, 0, 0, 0.18);
+  list-style: none;
+}
+.map-check-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+}
+.map-check-item.done .map-check-icon {
+  background: linear-gradient(160deg, #6fb35a, #3a7f36);
+  border: 2px solid #f3d27a;
+  color: #fffbe8;
+  font-size: 15px;
+}
+.map-check-title {
+  font-family: 'Cinzel', serif;
+  font-size: 13.5px;
+  color: #f6ecd6;
+}
+.map-check-ref {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 14px;
+  color: #c9b68a;
+}
+.map-check-item.done .map-check-ref {
+  color: #e6c37a;
+}

@@ -1,18 +1,75 @@
 import * as THREE from 'three';
-import { getTerrainHeight, getStreamCenterX, WORLD_RADIUS } from './level2_world.js?v=19';
+import { getTerrainHeight, getStreamCenterX, WORLD_RADIUS } from './level2_world.js?v=20';
 
 // ============================================================================
-// THE BOOK — Level 2 Story, Voiced BSB Encounters, Journal (0/8) & Level 2 Map
+// THE BOOK — Level 2 Story, Strict Sequential BSB Encounters (1 -> 8) & Map
 // 100% Word-for-Word Berean Standard Bible (BSB) — Genesis 3:24, 4, & 5
 // ============================================================================
 
 const VOICE_BASE = 'audio/level2/';
+
+function makeStepBadgeSprite(num) {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 128, 128);
+
+  const glow = ctx.createRadialGradient(64, 64, 24, 64, 64, 60);
+  glow.addColorStop(0, 'rgba(255, 224, 128, 0.72)');
+  glow.addColorStop(1, 'rgba(255, 200, 80, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(64, 64, 60, 0, Math.PI * 2);
+  ctx.fill();
+
+  const grad = ctx.createRadialGradient(54, 48, 8, 64, 64, 42);
+  grad.addColorStop(0, '#fff4c8');
+  grad.addColorStop(0.45, '#f6c85f');
+  grad.addColorStop(1, '#b87618');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(64, 64, 42, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#fff9e6';
+  ctx.stroke();
+
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(72, 42, 8, 0.65)';
+  ctx.beginPath();
+  ctx.arc(64, 64, 36, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.font = '800 48px "Cinzel", Georgia, serif';
+  ctx.fillStyle = '#1c1104';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(num), 64, 67);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(1.38, 1.38, 1);
+  sp.renderOrder = 20;
+  return sp;
+}
 
 export const LEVEL2_POINTS = [
   {
     id: 'p1_gate',
     title: 'The Guarded Gate of Eden',
     shortLabel: 'Guarded Gate',
+    hint: 'Approach the flaming gate on the western ridge',
     tag: 'EAST OF EDEN · GENESIS 3:24',
     speaker: 'NARRATOR · GENESIS 3:24',
     ref: 'Genesis 3:24 (BSB)',
@@ -27,6 +84,7 @@ export const LEVEL2_POINTS = [
     id: 'p2_homestead',
     title: "Adam & Eve's Homestead",
     shortLabel: 'Homestead',
+    hint: "Walk east to Adam & Eve's stone-and-timber homestead",
     tag: 'OUTSIDE EDEN · GENESIS 4:1–2',
     speaker: 'NARRATOR & EVE · GENESIS 4:1–2',
     ref: 'Genesis 4:1–2 (BSB)',
@@ -41,6 +99,7 @@ export const LEVEL2_POINTS = [
     id: 'p3_cain_fields',
     title: "Cain's Tilled Fields",
     shortLabel: "Cain's Fields",
+    hint: "Visit Cain's golden wheat fields to the north",
     tag: 'HARVEST · GENESIS 4:2–3',
     speaker: 'NARRATOR · GENESIS 4:2–3',
     ref: 'Genesis 4:2–3 (BSB)',
@@ -55,6 +114,7 @@ export const LEVEL2_POINTS = [
     id: 'p4_abel_flock',
     title: "Abel's Flock & Pasture",
     shortLabel: "Abel's Flock",
+    hint: "Walk south to Abel's green shepherd pasture",
     tag: 'SHEPHERD MEADOW · GENESIS 4:4',
     speaker: 'NARRATOR · GENESIS 4:4',
     ref: 'Genesis 4:4 (BSB)',
@@ -69,6 +129,7 @@ export const LEVEL2_POINTS = [
     id: 'p5_altars_warning',
     title: "The Twin Altars — God's Warning",
     shortLabel: 'Twin Altars',
+    hint: 'Stand before the Twin Stone Altars in the central valley',
     tag: 'THE OFFERINGS · GENESIS 4:5–7',
     speaker: 'THE VOICE OF THE LORD · GENESIS 4:5–7',
     ref: 'Genesis 4:5–7 (BSB)',
@@ -83,6 +144,7 @@ export const LEVEL2_POINTS = [
     id: 'p6_field_mercy',
     title: "The Field of Sorrow & God's Mercy",
     shortLabel: 'Field of Sorrow',
+    hint: 'Follow the trail northeast to the solitary field',
     tag: 'MERCY & JUSTICE · GENESIS 4:8–15',
     speaker: 'THE LORD & CAIN · GENESIS 4:8–15',
     ref: 'Genesis 4:8–15 (BSB)',
@@ -97,6 +159,7 @@ export const LEVEL2_POINTS = [
     id: 'p7_seth',
     title: 'The Birth of Seth',
     shortLabel: 'Birth of Seth',
+    hint: "Walk west across the valley to Seth's warm hearth",
     tag: 'RENEWED HOPE · GENESIS 4:25–26',
     speaker: 'EVE & NARRATOR · GENESIS 4:25–26',
     ref: 'Genesis 4:25–26 (BSB)',
@@ -111,6 +174,7 @@ export const LEVEL2_POINTS = [
     id: 'p8_enoch',
     title: "Enoch's Overlook",
     shortLabel: "Enoch's Overlook",
+    hint: "Ascend the eastern bluff to Enoch's Overlook",
     tag: 'WALKING WITH GOD · GENESIS 5:22–24',
     speaker: 'NARRATOR · GENESIS 5:22–24',
     ref: 'Genesis 5:22–24 (BSB)',
@@ -126,15 +190,25 @@ export const LEVEL2_POINTS = [
 export function buildLevel2Story(scene, audio, onModalChange) {
   const discovered = new Set();
   const journalEntries = [];
+  const stepIndexById = new Map(LEVEL2_POINTS.map((p, i) => [p.id, i]));
+  const getStepIndex = (id) => (stepIndexById.has(id) ? stepIndexById.get(id) : -1);
+
+  let completedSteps = 0; // strict 0..8 chronological progress
   let modalOpen = false;
   let epilogueLaunched = false;
   let epilogueLauncher = null;
   let rideBridge = null;
   let fruitBridge = null;
   let nearestPoint = null;
+  let lockedNearbyPoint = null;
   let captionTimer = null;
   let pillTimer = null;
   let epiloguePending = false;
+  let beaconsEnabled = true;
+
+  function getActiveStep() {
+    return completedSteps < LEVEL2_POINTS.length ? LEVEL2_POINTS[completedSteps] : null;
+  }
 
   // DOM refs
   const questTitle = document.getElementById('quest-title');
@@ -154,10 +228,12 @@ export function buildLevel2Story(scene, audio, onModalChange) {
   const voiceText = document.getElementById('voice-text');
   const journalPill = document.getElementById('journal-pill');
 
-  // Beacons & ground rings for all 8 story points
+  // Beacons, floating golden diamonds & numbered badges for all 8 story points
   const beaconGroup = new THREE.Group();
+  const crystalGeo = new THREE.OctahedronGeometry(0.45, 0);
   const beacons = [];
-  for (const pt of LEVEL2_POINTS) {
+  for (let i = 0; i < LEVEL2_POINTS.length; i++) {
+    const pt = LEVEL2_POINTS[i];
     const g = new THREE.Group();
     const y = getTerrainHeight(pt.x, pt.z);
     g.position.set(pt.x, y, pt.z);
@@ -170,23 +246,40 @@ export function buildLevel2Story(scene, audio, onModalChange) {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.72, 16, 12, 1, true), beamMat);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.72, 16, 12, 1, true), beamMat);
     beam.position.y = 8;
     g.add(beam);
 
     const ringMat = new THREE.MeshBasicMaterial({
       color: 0xffe296,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.75,
       side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
     });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.75, 24), ringMat);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.72, 28), ringMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.14;
     g.add(ring);
 
+    const crystalMat = new THREE.MeshStandardMaterial({
+      color: 0xffd966,
+      emissive: 0xffc845,
+      emissiveIntensity: 1.5,
+      roughness: 0.18,
+    });
+    const crystal = new THREE.Mesh(crystalGeo, crystalMat);
+    crystal.position.y = 2.15;
+    g.add(crystal);
+
+    const badge = makeStepBadgeSprite(i + 1);
+    badge.position.y = 3.5;
+    g.add(badge);
+
+    g.visible = i === 0;
     beaconGroup.add(g);
-    beacons.push({ id: pt.id, group: g, beamMat, ringMat, ring });
+    beacons.push({ id: pt.id, idx: i, group: g, beam, beamMat, ring, ringMat, crystal, crystalMat, badge });
   }
   scene.add(beaconGroup);
 
@@ -219,16 +312,16 @@ export function buildLevel2Story(scene, audio, onModalChange) {
   }
 
   function renderJournal() {
-    if (journalCount) journalCount.textContent = `${discovered.size}/${LEVEL2_POINTS.length}`;
+    if (journalCount) journalCount.textContent = `${completedSteps}/${LEVEL2_POINTS.length}`;
     if (!journalList) return;
     if (journalEntries.length === 0) {
-      journalList.innerHTML = '<p class="journal-empty">Explore East of Eden and interact with the golden beacons to record Scripture in your Journal.</p>';
+      journalList.innerHTML = '<p class="journal-empty">Follow the numbered golden beacons in chronological order to record Genesis 4–5 in your Scripture Journal.</p>';
       return;
     }
-    journalList.innerHTML = journalEntries.map((e) => `
+    journalList.innerHTML = journalEntries.map((e, i) => `
       <div class="journal-entry">
         <div class="journal-entry-tag">${e.tag}</div>
-        <h3 class="journal-entry-title">${e.title}</h3>
+        <h3 class="journal-entry-title">${i + 1}. ${e.title}</h3>
         <blockquote class="journal-entry-verse">${e.verse}</blockquote>
         <div class="journal-entry-ref">${e.ref}</div>
       </div>
@@ -237,44 +330,55 @@ export function buildLevel2Story(scene, audio, onModalChange) {
   renderJournal();
 
   function updateQuestHud() {
-    const done = discovered.size;
     const total = LEVEL2_POINTS.length;
-    if (done === total) {
-      if (questTitle) questTitle.textContent = 'Chapter II Complete';
-      if (questSubtitle) questSubtitle.textContent = `All ${total} / ${total} East of Eden passages discovered`;
-    } else if (done >= 7 && !discovered.has('p8_enoch')) {
-      if (questTitle) questTitle.textContent = "Ascend to Enoch's Overlook";
-      if (questSubtitle) questSubtitle.textContent = `Final passage on the East Ridge (${done} / ${total})`;
+    const active = getActiveStep();
+    if (active) {
+      if (questTitle) questTitle.textContent = `Step ${completedSteps + 1} of ${total} · ${active.title}`;
+      if (questSubtitle) questSubtitle.textContent = active.hint;
     } else {
-      if (questTitle) questTitle.textContent = 'Walk East of Eden';
-      if (questSubtitle) questSubtitle.textContent = `Discover the ${total} Genesis 4–5 passages (${done} / ${total})`;
+      if (questTitle) questTitle.textContent = 'Chapter II Complete · Free Roam';
+      if (questSubtitle) questSubtitle.textContent = 'All 8 accomplishments open — explore East of Eden freely';
     }
   }
   updateQuestHud();
 
+  function markAllComplete() {
+    for (const pt of LEVEL2_POINTS) {
+      if (!discovered.has(pt.id)) {
+        discovered.add(pt.id);
+        journalEntries.push(pt);
+      }
+    }
+    completedSteps = LEVEL2_POINTS.length;
+    renderJournal();
+    updateQuestHud();
+  }
+
   function triggerPoint(pt) {
-    const isNew = !discovered.has(pt.id);
-    if (isNew) {
+    if (!pt) return false;
+    const idx = getStepIndex(pt.id);
+    // Strict sequential lock: future steps CANNOT be triggered out of order!
+    if (idx > completedSteps) return false;
+
+    const isCurrent = idx === completedSteps;
+    if (isCurrent) {
       discovered.add(pt.id);
       journalEntries.push(pt);
+      completedSteps = Math.min(LEVEL2_POINTS.length, completedSteps + 1);
       renderJournal();
       updateQuestHud();
       if (audio && audio.playDiscoveryChime) audio.playDiscoveryChime();
-      flashJournalPill(`✦ Journal Updated (${discovered.size}/${LEVEL2_POINTS.length})`);
-    }
-
-    // Dim this beacon once discovered
-    const b = beacons.find((x) => x.id === pt.id);
-    if (b) {
-      b.beamMat.opacity = 0.08;
-      b.ringMat.opacity = 0.22;
+      flashJournalPill(`✦ Step ${completedSteps}/${LEVEL2_POINTS.length} · ${pt.ref}`);
+    } else {
+      // Revisit already-completed step in order or Free-Roam
+      if (audio && audio.playDiscoveryChime) audio.playDiscoveryChime();
     }
 
     // Play BSB voiced MP3 + show non-blocking subtitle
     showCaption(pt.speaker, pt.verse);
     if (captionTimer) { clearTimeout(captionTimer); captionTimer = null; }
 
-    const shouldLaunchEpilogue = discovered.size === LEVEL2_POINTS.length && !epilogueLaunched;
+    const shouldLaunchEpilogue = isCurrent && completedSteps === LEVEL2_POINTS.length && !epilogueLaunched;
     if (shouldLaunchEpilogue) epiloguePending = true;
 
     const onVoiceEnd = () => {
@@ -287,10 +391,11 @@ export function buildLevel2Story(scene, audio, onModalChange) {
     };
 
     if (audio && audio.playVoice) {
-      audio.playVoice(`${VOICE_BASE}${pt.file}?v=19`, onVoiceEnd, pt.id);
+      audio.playVoice(`${VOICE_BASE}${pt.file}?v=20`, onVoiceEnd, pt.id);
     } else {
       captionTimer = setTimeout(onVoiceEnd, 9000);
     }
+    return true;
   }
 
   function openJournal() {
@@ -306,7 +411,7 @@ export function buildLevel2Story(scene, audio, onModalChange) {
   function showCompleteModal() {
     if (!completeModal) return;
     if (completeSummary) {
-      completeSummary.textContent = `Scripture Journal: ${discovered.size} / ${LEVEL2_POINTS.length} passages recorded (BSB)`;
+      completeSummary.textContent = `Scripture Journal: ${completedSteps} / ${LEVEL2_POINTS.length} passages recorded (BSB)`;
     }
     completeModal.classList.remove('hidden');
     setModalOpen(true);
@@ -319,10 +424,9 @@ export function buildLevel2Story(scene, audio, onModalChange) {
 
   function interact() {
     if (modalOpen) return false;
-    // Priority: Story > Fruit/Harvest > Ride/Dismount
+    // Priority: Active/Completed Story > Fruit/Harvest > Ride/Dismount
     if (nearestPoint) {
-      triggerPoint(nearestPoint);
-      return true;
+      return triggerPoint(nearestPoint);
     }
     if (fruitBridge && fruitBridge.getNearbyFruit && fruitBridge.getNearbyFruit()) {
       return fruitBridge.tryPick();
@@ -340,59 +444,104 @@ export function buildLevel2Story(scene, audio, onModalChange) {
   }
 
   function update(dt, elapsed, playerPos, cameraYaw) {
-    // Animate beacons
+    const activeStep = getActiveStep();
+
+    // Animate 3D beacons: active = bright pulsing gold + number badge; done = soft dim; future = hidden
     for (let i = 0; i < beacons.length; i++) {
       const b = beacons[i];
-      const done = discovered.has(b.id);
-      b.ring.scale.setScalar(1 + Math.sin(elapsed * 2.4 + i) * 0.08);
-      if (!done) b.beamMat.opacity = 0.24 + Math.sin(elapsed * 2.0 + i) * 0.06;
+      const isCurrent = i === completedSteps;
+      const isDone = i < completedSteps;
+      if (!beaconsEnabled || (!isCurrent && !isDone)) {
+        b.group.visible = false;
+      } else if (isCurrent) {
+        b.group.visible = true;
+        b.beam.visible = true;
+        b.badge.visible = true;
+        b.crystal.scale.setScalar(1.0);
+        b.crystalMat.emissiveIntensity = 1.65 + Math.sin(elapsed * 3.5) * 0.35;
+        b.beamMat.opacity = 0.24 + Math.sin(elapsed * 2.4) * 0.08;
+        b.ringMat.opacity = 0.8;
+        b.crystal.rotation.y = elapsed * 1.8;
+        b.crystal.position.y = 2.15 + Math.sin(elapsed * 2.6) * 0.24;
+        b.badge.position.y = 3.5 + Math.sin(elapsed * 2.6) * 0.24;
+        b.ring.scale.setScalar(1.04 + Math.sin(elapsed * 3.0) * 0.12);
+      } else {
+        b.group.visible = true;
+        b.beam.visible = false;
+        b.badge.visible = false;
+        b.crystal.scale.setScalar(0.55);
+        b.crystalMat.emissiveIntensity = 0.35;
+        b.ringMat.opacity = 0.2;
+        b.crystal.rotation.y = elapsed * 0.7;
+        b.crystal.position.y = 1.5;
+        b.ring.scale.setScalar(0.85);
+      }
     }
 
-    // Find nearest story point within range & nearest undiscovered point for compass
-    let near = null;
-    let nearD = Infinity;
-    let compTarget = null;
-    let compD = Infinity;
+    // Proximity checks with strict sequential priority
+    nearestPoint = null;
+    lockedNearbyPoint = null;
 
-    for (const pt of LEVEL2_POINTS) {
-      const d = Math.hypot(playerPos.x - pt.x, playerPos.z - pt.z);
-      if (d < pt.radius && d < nearD) {
-        near = pt;
-        nearD = d;
-      }
-      if (!discovered.has(pt.id) && d < compD) {
-        compD = d;
-        compTarget = pt;
+    // 1. Current active step
+    if (activeStep) {
+      const d = Math.hypot(playerPos.x - activeStep.x, playerPos.z - activeStep.z);
+      if (d < activeStep.radius) nearestPoint = activeStep;
+    }
+
+    // 2. Already-completed steps (revisit anytime to re-listen!)
+    if (!nearestPoint) {
+      let bestD = Infinity;
+      for (let i = 0; i < completedSteps; i++) {
+        const pt = LEVEL2_POINTS[i];
+        const d = Math.hypot(playerPos.x - pt.x, playerPos.z - pt.z);
+        if (d < pt.radius && d < bestD) { bestD = d; nearestPoint = pt; }
       }
     }
-    nearestPoint = near;
 
-    // Compass update
-    if (compTarget) {
-      if (compassLabel) compassLabel.textContent = compTarget.shortLabel;
+    // 3. Nearby future locked step (show dimmed hint, NEVER unlock)
+    if (!nearestPoint && activeStep) {
+      let bestLD = Infinity;
+      for (let i = completedSteps + 1; i < LEVEL2_POINTS.length; i++) {
+        const pt = LEVEL2_POINTS[i];
+        const d = Math.hypot(playerPos.x - pt.x, playerPos.z - pt.z);
+        if (d < pt.radius && d < bestLD) { bestLD = d; lockedNearbyPoint = pt; }
+      }
+    }
+
+    // Compass update: points directly to the current active step
+    if (activeStep) {
+      const compD = Math.hypot(playerPos.x - activeStep.x, playerPos.z - activeStep.z);
+      if (compassLabel) compassLabel.textContent = `Step ${completedSteps + 1}: ${activeStep.shortLabel}`;
       if (compassDist) compassDist.textContent = `${Math.round(compD)}m`;
       if (compassArrow) {
-        const ang = Math.atan2(compTarget.x - playerPos.x, compTarget.z - playerPos.z);
+        const ang = Math.atan2(activeStep.x - playerPos.x, activeStep.z - playerPos.z);
         const rel = ang - cameraYaw;
         compassArrow.style.transform = `rotate(${(-rel * 180 / Math.PI).toFixed(1)}deg)`;
       }
     } else {
-      if (compassLabel) compassLabel.textContent = 'All 8 Passages Complete';
-      if (compassDist) compassDist.textContent = '✓';
+      if (compassLabel) compassLabel.textContent = 'East of Eden';
+      if (compassDist) compassDist.textContent = 'Free Roam';
     }
 
-    // Interaction prompt (Story > Harvest > Ride)
+    // Interaction prompt (Active/Completed Story > Locked Step Hint > Harvest > Ride)
     if (interactPrompt && interactText) {
-      if (modalOpen) {
-        interactPrompt.classList.add('hidden');
-      } else if (nearestPoint) {
-        interactText.textContent = nearestPoint.prompt;
-        interactPrompt.classList.remove('hidden');
-      } else if (fruitBridge && fruitBridge.getNearbyFruit && fruitBridge.getNearbyFruit()) {
-        interactText.textContent = fruitBridge.getFruitPrompt();
-        interactPrompt.classList.remove('hidden');
-      } else if (rideBridge && rideBridge.getRidePrompt && rideBridge.getRidePrompt()) {
-        interactText.textContent = rideBridge.getRidePrompt();
+      let promptStr = null;
+      let isLocked = false;
+      if (!modalOpen) {
+        if (nearestPoint) {
+          promptStr = nearestPoint.prompt;
+        } else if (lockedNearbyPoint && activeStep) {
+          promptStr = `Complete Step ${completedSteps + 1} first (${activeStep.title})`;
+          isLocked = true;
+        } else if (fruitBridge && fruitBridge.getNearbyFruit && fruitBridge.getNearbyFruit()) {
+          promptStr = fruitBridge.getFruitPrompt();
+        } else if (rideBridge && rideBridge.getRidePrompt && rideBridge.getRidePrompt()) {
+          promptStr = rideBridge.getRidePrompt();
+        }
+      }
+      interactPrompt.classList.toggle('locked-prompt', isLocked);
+      if (promptStr) {
+        interactText.textContent = promptStr;
         interactPrompt.classList.remove('hidden');
       } else {
         interactPrompt.classList.add('hidden');
@@ -409,33 +558,45 @@ export function buildLevel2Story(scene, audio, onModalChange) {
     showCompleteModal,
     hideCompleteModal,
     completeChapterFromEpilogue() {
+      markAllComplete();
       epilogueLaunched = true;
       showCompleteModal();
     },
+    getCompletedSteps: () => completedSteps,
+    getActiveStep,
     isModalOpen: () => modalOpen,
     setModalOpen,
-    setBeaconsVisible: (v) => { beaconGroup.visible = v; },
+    setBeaconsVisible: (v) => {
+      beaconsEnabled = v;
+      beaconGroup.visible = v;
+    },
     setEpilogueLauncher: (fn) => { epilogueLauncher = fn; },
     setRideBridge: (b) => { rideBridge = b; },
     setFruitBridge: (b) => { fruitBridge = b; },
     getProgress: () => ({
-      done: discovered.size,
+      done: completedSteps,
       total: LEVEL2_POINTS.length,
-      items: LEVEL2_POINTS.map((p) => ({
+      items: LEVEL2_POINTS.map((p, i) => ({
         id: p.id,
+        stepNum: i + 1,
         title: p.title,
         shortLabel: p.shortLabel,
-        ref: p.ref,
-        verse: discovered.has(p.id) ? p.verse : '',
+        ref: i < completedSteps ? p.ref : (i === completedSteps ? p.ref : `Locked — Complete Step ${completedSteps + 1} first`),
+        verse: i < completedSteps ? p.verse : '',
         x: p.x,
         z: p.z,
-        done: discovered.has(p.id),
+        done: i < completedSteps,
+        active: i === completedSteps,
+        locked: i > completedSteps,
       })),
     }),
-    // For automated verification & mobile prompt label
     getActivePrompt() {
       if (modalOpen) return null;
       if (nearestPoint) return nearestPoint.prompt;
+      if (lockedNearbyPoint) {
+        const cur = getActiveStep();
+        return cur ? `Complete Step ${completedSteps + 1} first (${cur.title})` : null;
+      }
       if (fruitBridge && fruitBridge.getNearbyFruit && fruitBridge.getNearbyFruit()) return fruitBridge.getFruitPrompt();
       if (rideBridge) {
         if (rideBridge.isMounted && rideBridge.isMounted()) return 'Dismount';
@@ -451,13 +612,14 @@ export function buildLevel2Story(scene, audio, onModalChange) {
     },
     triggerById(id) {
       const pt = LEVEL2_POINTS.find((p) => p.id === id);
-      if (pt) triggerPoint(pt);
+      if (pt) return triggerPoint(pt);
+      return false;
     },
   };
 }
 
 // ============================================================================
-// Level 2 Interactive Top-Down Map (8/8 East of Eden Points + Live Arrow + Horses)
+// Level 2 Interactive Top-Down Map (8/8 Sequential East of Eden Points + Live Arrow)
 // ============================================================================
 export function createLevel2Map({ story, player, mounts, onToggle }) {
   const modal = document.getElementById('map-modal');
@@ -517,16 +679,21 @@ export function createLevel2Map({ story, player, mounts, onToggle }) {
     if (label) label.textContent = `${prog.done} / ${prog.total} Accomplished`;
     if (fill) fill.style.width = `${Math.round((prog.done / prog.total) * 100)}%`;
     if (!checklist) return;
-    checklist.innerHTML = prog.items.map((it) => `
-      <li class="map-check-item ${it.done ? 'done' : 'todo'}">
-        <span class="map-check-icon">${it.done ? '&#10003;' : '&#9675;'}</span>
-        <div>
-          <div class="map-check-title">${it.title}</div>
+    checklist.innerHTML = prog.items.map((it) => {
+      const cls = it.done ? 'done' : (it.active ? 'active' : 'locked');
+      const icon = it.done ? '&#10003;' : String(it.stepNum);
+      const stateTxt = it.done ? 'Done' : (it.active ? 'NEXT' : 'Locked');
+      return `
+      <li class="map-check-item ${cls}" data-id="${it.id}">
+        <span class="map-check-icon">${icon}</span>
+        <div style="flex:1;min-width:0;">
+          <div class="map-check-title">${it.stepNum}. ${it.title}</div>
           <div class="map-check-ref">${it.ref}</div>
           ${it.done && it.verse ? `<span class="map-item-verse">${it.verse}</span>` : ''}
         </div>
-      </li>
-    `).join('');
+        <span class="map-check-state">${stateTxt}</span>
+      </li>`;
+    }).join('');
   }
 
   function draw(elapsed) {
@@ -554,38 +721,67 @@ export function createLevel2Map({ story, player, mounts, onToggle }) {
       }
     }
 
-    // Draw 8 story points
+    // Draw 8 sequential story points
     const prog = story.getProgress();
     for (const it of prog.items) {
       const [px, py] = worldToMap(it.x, it.z, w, h);
       if (it.done) {
         ctx.fillStyle = '#38a169';
         ctx.beginPath();
-        ctx.arc(px, py, 8.5, 0, Math.PI * 2);
+        ctx.arc(px, py, 9.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = '#f3d27a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
         ctx.fillStyle = '#fff';
         ctx.font = 'bold 11px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('✓', px, py + 0.5);
-      } else {
-        const pulse = 9 + Math.sin(elapsed * 4.5) * 2.5;
-        ctx.strokeStyle = 'rgba(255, 224, 130, 0.78)';
-        ctx.lineWidth = 2;
+      } else if (it.active) {
+        const pulse = 13 + Math.sin(elapsed * 4.5) * 3.5;
+        ctx.strokeStyle = 'rgba(255, 224, 130, 0.88)';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.arc(px, py, pulse, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.fillStyle = '#f6c86c';
+
+        ctx.fillStyle = '#f6c85f';
+        ctx.shadowColor = 'rgba(255, 200, 80, 0.9)';
+        ctx.shadowBlur = 10;
         ctx.beginPath();
-        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.arc(px, py, 10.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#fff8e0';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#1c1104';
+        ctx.font = '800 11px "Cinzel", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(it.stepNum), px, py + 0.8);
+      } else {
+        ctx.fillStyle = 'rgba(24, 17, 10, 0.68)';
+        ctx.beginPath();
+        ctx.arc(px, py, 8.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(205, 180, 130, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(225, 208, 172, 0.78)';
+        ctx.font = '700 10px "Cinzel", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(it.stepNum), px, py + 0.8);
       }
       ctx.fillStyle = 'rgba(15, 12, 8, 0.85)';
       ctx.font = '600 10.5px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(it.shortLabel, px + 1, py + 17);
-      ctx.fillStyle = '#fff7e0';
-      ctx.fillText(it.shortLabel, px, py + 16);
+      ctx.fillText(it.shortLabel, px + 1, py + 19);
+      ctx.fillStyle = it.locked ? 'rgba(235, 222, 194, 0.72)' : '#fff7e0';
+      ctx.fillText(it.shortLabel, px, py + 18);
     }
 
     // Draw player live arrow
