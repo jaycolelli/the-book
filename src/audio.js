@@ -1,5 +1,5 @@
 // Pure Web Audio API procedural soundscape for Eden (zero external files, zero 404s)
-export function createAudioEngine() {
+export function createAudioEngine(opts = {}) {
   let ctx = null;
   let masterGain = null;
   let riverGain = null;
@@ -382,9 +382,10 @@ export function createAudioEngine() {
   // ===== Recorded prologue soundtrack (narration + dramatic score, one MP3) =====
   // A single <audio> element started synchronously inside the user's tap/click
   // so iPhone Safari allows playback. Day 7 uses its own element, unlocked the same way.
-  const MOVIE_SRC = 'audio/prologue_movie.mp3?v=17';
-  const EPILOGUE_SRC = 'audio/epilogue_fall.mp3?v=17';
-  const DAY7_SRC = 'audio/day7_rest.mp3?v=17';
+  const MOVIE_SRC = opts.movieSrc || 'audio/prologue_movie.mp3?v=18';
+  const EPILOGUE_SRC = opts.epilogueSrc || 'audio/epilogue_fall.mp3?v=18';
+  const DAY7_SRC = opts.day7Src || 'audio/day7_rest.mp3?v=18';
+  const PRIME_VOICE_SRC = opts.primeVoiceSrc || 'audio/voices/wonder_light.mp3?v=18';
   let movieEl = null;
   let epilogueEl = null;
   let day7El = null;
@@ -408,7 +409,7 @@ export function createAudioEngine() {
 
   function ensureTracks() {
     if (typeof Audio === 'undefined') return;
-    if (!movieEl) {
+    if (!opts.skipProloguePreload && !movieEl) {
       movieEl = makeTrack(MOVIE_SRC);
       movieEl.addEventListener('error', () => { movieTrackFailed = true; });
     }
@@ -416,7 +417,7 @@ export function createAudioEngine() {
       epilogueEl = makeTrack(EPILOGUE_SRC);
       epilogueEl.addEventListener('error', () => { epilogueTrackFailed = true; });
     }
-    if (!day7El) day7El = makeTrack(DAY7_SRC);
+    if (!opts.skipProloguePreload && !day7El) day7El = makeTrack(DAY7_SRC);
   }
 
   function startEpilogueTrack() {
@@ -549,7 +550,7 @@ export function createAudioEngine() {
     if (!voiceEl || voicePrimed) return;
     voicePrimed = true;
     try {
-      if (!voiceEl.src) voiceEl.src = 'audio/voices/wonder_light.mp3?v=17';
+      if (!voiceEl.src) voiceEl.src = PRIME_VOICE_SRC;
       voiceEl.muted = true;
       const p = voiceEl.play();
       if (p && p.then) {

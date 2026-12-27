@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=18" />
   <script type="importmap">
     {
       "imports": {
@@ -227,17 +227,34 @@
       </div>
 
       <div class="hud-actions">
+        <div class="chapters-wrap">
+          <button id="btn-chapters" class="hud-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Switch Chapter / Level">
+            <span class="btn-icon">&#128220;</span>
+            <span>Chapters</span>
+          </button>
+          <div id="chapters-menu" class="chapters-menu hidden" role="menu">
+            <div class="chapters-menu-head">The Book &middot; Chapters</div>
+            <a href="index.html" class="chapters-item active" role="menuitem">
+              <span class="chapters-item-title"><span>Level 1 &middot; Garden of Eden</span><span class="chapters-pill">Playing</span></span>
+              <span class="chapters-item-sub">Genesis 1&ndash;3 &middot; Creation &amp; The Fall</span>
+            </a>
+            <a href="level2.html" class="chapters-item" role="menuitem">
+              <span class="chapters-item-title"><span>Level 2 &middot; Outside Eden</span><span class="chapters-pill">Play</span></span>
+              <span class="chapters-item-sub">Genesis 4&ndash;5 &middot; Cain, Abel, Seth &amp; Enoch</span>
+            </a>
+            <div class="chapters-item coming-soon">
+              <span class="chapters-item-title"><span>Level 3 &middot; Noah's Ark</span><span class="chapters-pill">Next</span></span>
+              <span class="chapters-item-sub">Genesis 6&ndash;9 &middot; The Great Flood</span>
+            </div>
+          </div>
+        </div>
         <button id="btn-customize" class="hud-btn" title="Customize Character">
           <span class="btn-icon">&#10022;</span>
           <span>Customize</span>
         </button>
-        <button id="btn-journal" class="hud-btn" title="Scripture Journal (J)">
-          <span class="btn-icon">&#128214;</span>
-          <span>Journal <b id="journal-count">0/10</b></span>
-        </button>
-        <button id="btn-map" class="hud-btn" type="button" title="Level Map (M / Tab)">
+        <button id="btn-map" class="hud-btn" type="button" title="Map &amp; Scripture (M / Tab / J)">
           <span class="btn-icon">&#128506;&#65039;</span>
-          <span>Map</span>
+          <span>Map <b id="journal-count">0/10</b></span>
         </button>
         <button id="btn-controls" class="hud-btn" title="Controls (? / H)">
           <span class="btn-icon">?</span>
@@ -263,8 +280,7 @@
         <span><b>Drag / Q&middot;R</b> Orbit Camera</span>
         <span><b>Shift</b> Sprint</span>
         <span><b>Space</b> Jump</span>
-        <span><b>J</b> Journal</span>
-        <span><b>M / Tab</b> Map</span>
+        <span><b>M / Tab / J</b> Map &amp; Scripture</span>
       </div>
     </div>
   </div>
@@ -353,8 +369,7 @@
             <li><kbd>E</kbd><span>Interact with Wonders &amp; characters</span></li>
             <li><kbd>E</kbd><span>Pick &amp; eat fruit from Eden's trees for +1 Blessing &#10024; and an 8-second Vitality Boost</span></li>
             <li><kbd>E</kbd> / <kbd>F</kbd><span>Mount / Dismount: <kbd>E</kbd> near a deer or horse to ride &middot; <kbd>F</kbd> or <kbd>E</kbd> to dismount &middot; <kbd>Shift</kbd> to gallop</span></li>
-            <li><kbd>J</kbd><span>Open Scripture Journal</span></li>
-            <li><kbd>M</kbd> / <kbd>Tab</kbd><span>Open / close the Level Map &middot; <kbd>Esc</kbd> closes it</span></li>
+            <li><kbd>M</kbd> / <kbd>Tab</kbd> / <kbd>J</kbd><span>Open / close Map &amp; Scripture &middot; <kbd>Esc</kbd> closes it</span></li>
             <li><kbd>Sound On</kbd><span>Click the Sound button to mute / unmute</span></li>
           </ul>
         </div>
@@ -370,7 +385,7 @@
             <li><kbd>Dismount</kbd><span>Tap Dismount while riding to hop back down</span></li>
             <li><kbd>Jump</kbd><span>Tap to jump</span></li>
             <li><kbd>Map</kbd><span>Tap &#128506;&#65039; Map at the top to see what you have accomplished</span></li>
-            <li><kbd>Journal</kbd> / <kbd>?</kbd><span>Tap Journal for Scripture &middot; tap ? for this guide</span></li>
+            <li><kbd>?</kbd><span>Tap ? for this controls guide</span></li>
           </ul>
         </div>
       </div>
@@ -432,13 +447,14 @@
       </div>
 
       <div class="complete-actions">
-        <button id="btn-explore" class="btn-primary">Continue Exploring Eden</button>
+        <a id="btn-continue-level2" href="level2.html" class="btn-primary">Continue to Level 2: Outside Eden &rarr;</a>
+        <button id="btn-explore" class="btn-secondary">Continue Exploring Eden</button>
         <button id="btn-replay-epilogue" class="btn-secondary">Watch Fall &amp; Promise Movie Again</button>
-        <button id="btn-open-journal-end" class="btn-secondary">Open Scripture Journal</button>
+        <button id="btn-open-journal-end" class="btn-secondary">Open Map &amp; Scripture</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=17"></script>
+  <script type="module" src="src/main.js?v=18"></script>
 </body>
 </html>

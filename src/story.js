@@ -207,10 +207,28 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
         : `<div class="journal-entry-head"><span class="journal-entry-title">Undiscovered Passage</span><span class="journal-entry-ref">Explore Eden</span></div><div class="journal-entry-verse">Continue walking through the garden to unlock this chapter of Scripture.</div>`;
       journalList.appendChild(div);
     }
+    const unlockedCharIds = new Set();
+    for (const k of journaledChars) {
+      const id = journalCharacterId(k);
+      if (id) unlockedCharIds.add(id);
+    }
     for (const cj of charJournal) {
       const div = document.createElement('div');
       div.className = 'journal-entry';
       div.innerHTML = `<div class="journal-entry-head"><span class="journal-entry-title">${cj.title}</span><span class="journal-entry-ref">${cj.ref}</span></div><div class="journal-entry-verse">${cj.verse}</div>`;
+      journalList.appendChild(div);
+    }
+    const CHAR_SLOTS = [
+      { id: 'npc_adam', title: 'Undiscovered Encounter — Adam', hint: 'Speak with Adam in the Garden of Eden.' },
+      { id: 'npc_eve', title: 'Undiscovered Encounter — Eve', hint: 'Speak with Eve in the Garden of Eden.' },
+      { id: 'god_presence', title: "Undiscovered Encounter — God's Presence", hint: "Approach God's Presence at the Sanctuary Overlook in Eden." },
+      { id: 'serpent_whisper', title: 'Undiscovered Encounter — The Serpent', hint: 'Visit the eastern glade near the Tree of Knowledge in Eden.' },
+    ];
+    for (const slot of CHAR_SLOTS) {
+      if (unlockedCharIds.has(slot.id)) continue;
+      const div = document.createElement('div');
+      div.className = 'journal-entry locked';
+      div.innerHTML = `<div class="journal-entry-head"><span class="journal-entry-title">${slot.title}</span><span class="journal-entry-ref">Explore Eden</span></div><div class="journal-entry-verse">${slot.hint}</div>`;
       journalList.appendChild(div);
     }
     if (epiloguePromiseUnlocked) {
@@ -415,7 +433,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=17';
+    const url = VOICE_BASE + line.file + '?v=18';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
         // An interrupted clip was replaced by a newer line, which owns the caption now
@@ -665,14 +683,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     });
   }
 
-  const btnOpenJournalEnd = document.getElementById('btn-open-journal-end');
-  if (btnOpenJournalEnd) {
-    btnOpenJournalEnd.addEventListener('click', () => {
-      completeModal.classList.add('hidden');
-      journalModal.classList.remove('hidden');
-      setModalOpen(true);
-    });
-  }
+  // Unified Map & Scripture modal handles #btn-open-journal-end and KeyJ
 
   window.addEventListener('keydown', (e) => {
     if (document.body.dataset.phase && document.body.dataset.phase !== 'playing') return;
@@ -683,13 +694,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (e.code === 'KeyF' && !modalOpen) {
       triggerDismount();
     }
-    if (e.code === 'KeyJ') {
-      if (storyModal.classList.contains('hidden') && completeModal.classList.contains('hidden')) {
-        const isHidden = journalModal.classList.contains('hidden');
-        journalModal.classList.toggle('hidden', !isHidden);
-        setModalOpen(isHidden);
-      }
-    }
+    // KeyJ handled by unified Map & Scripture modal
     if ((e.code === 'KeyH' || e.key === '?') && completeModal.classList.contains('hidden')) {
       toggleControlsModal();
     }
@@ -742,6 +747,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
         kind: 'landmark',
         name: friendly[lm.id] || lm.title,
         ref: lm.discovered ? lm.ref : 'Explore Eden',
+        verse: lm.discovered ? lm.verse : '',
         x: lm.pos.x,
         z: lm.pos.z,
         done: !!lm.discovered,
@@ -751,13 +757,17 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
         const cj = charJournal.find((c) => journalCharacterId(c.key) === id && c.ref);
         return cj ? cj.ref : fallback;
       };
+      const savedVerse = (id) => {
+        const cj = charJournal.find((c) => journalCharacterId(c.key) === id && c.verse);
+        return cj ? cj.verse : '';
+      };
       const adamP = characters && characters.adam ? characters.adam.root.position : { x: 7.2, z: 12.2 };
       const eveP = characters && characters.eve ? characters.eve.root.position : { x: 10.6, z: 7.6 };
       const godP = characters && characters.godPresence ? characters.godPresence.pos : { x: 0, z: -11.5 };
-      pts.push({ id: 'npc_adam', kind: 'character', name: 'Adam', ref: has('npc_adam') ? savedRef('npc_adam', 'Genesis 2:20') : 'Explore Eden', x: adamP.x, z: adamP.z, done: has('npc_adam') });
-      pts.push({ id: 'npc_eve', kind: 'character', name: 'Eve', ref: has('npc_eve') ? savedRef('npc_eve', 'Genesis 2:18') : 'Explore Eden', x: eveP.x, z: eveP.z, done: has('npc_eve') });
-      pts.push({ id: 'god_presence', kind: 'character', name: "God's Presence", ref: has('god_presence') ? savedRef('god_presence', 'Genesis 2:15–17') : 'Explore Eden', x: godP.x, z: godP.z, done: has('god_presence') });
-      pts.push({ id: 'serpent_whisper', kind: 'character', name: 'The Serpent', ref: has('serpent_whisper') ? savedRef('serpent_whisper', 'Genesis 3:1') : 'Explore Eden', x: 46, z: -10, done: has('serpent_whisper') });
+      pts.push({ id: 'npc_adam', kind: 'character', name: 'Adam', ref: has('npc_adam') ? savedRef('npc_adam', 'Genesis 2:20') : 'Explore Eden', verse: has('npc_adam') ? savedVerse('npc_adam') : '', x: adamP.x, z: adamP.z, done: has('npc_adam') });
+      pts.push({ id: 'npc_eve', kind: 'character', name: 'Eve', ref: has('npc_eve') ? savedRef('npc_eve', 'Genesis 2:18') : 'Explore Eden', verse: has('npc_eve') ? savedVerse('npc_eve') : '', x: eveP.x, z: eveP.z, done: has('npc_eve') });
+      pts.push({ id: 'god_presence', kind: 'character', name: "God's Presence", ref: has('god_presence') ? savedRef('god_presence', 'Genesis 2:15–17') : 'Explore Eden', verse: has('god_presence') ? savedVerse('god_presence') : '', x: godP.x, z: godP.z, done: has('god_presence') });
+      pts.push({ id: 'serpent_whisper', kind: 'character', name: 'The Serpent', ref: has('serpent_whisper') ? savedRef('serpent_whisper', 'Genesis 3:1') : 'Explore Eden', verse: has('serpent_whisper') ? savedVerse('serpent_whisper') : '', x: 46, z: -10, done: has('serpent_whisper') });
       return pts;
     },
     getMapProgress() { return { done: getJournalUnlockedCount(), total: JOURNAL_TOTAL }; },

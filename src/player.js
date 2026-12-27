@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './terrain.js';
+import { getTerrainHeight as defaultTerrainHeight, WATER_LEVEL as DEFAULT_WATER_LEVEL, WORLD_RADIUS as DEFAULT_WORLD_RADIUS } from './terrain.js';
 
 // ---------------------------------------------------------------------------
 // Character appearance: palettes, presets, persistence
@@ -416,12 +416,15 @@ export function buildHumanRig(bodyGroup, cfg) {
   return { armLPivot, armRPivot, legLPivot, legRPivot, itemGroup, lanternGlow, headGroup };
 }
 
-export function buildPlayer(scene, camera, domElement) {
+export function buildPlayer(scene, camera, domElement, opts = {}) {
+  const getTerrainHeight = opts.getTerrainHeight || defaultTerrainHeight;
+  const WATER_LEVEL = typeof opts.waterLevel === 'number' ? opts.waterLevel : DEFAULT_WATER_LEVEL;
+  const WORLD_RADIUS = typeof opts.worldRadius === 'number' ? opts.worldRadius : DEFAULT_WORLD_RADIUS;
   const root = new THREE.Group();
-  const startX = 14;
-  const startZ = 24;
+  const startX = typeof opts.startX === 'number' ? opts.startX : 14;
+  const startZ = typeof opts.startZ === 'number' ? opts.startZ : 24;
   root.position.set(startX, getTerrainHeight(startX, startZ), startZ);
-  const DEFAULT_FACING = Math.PI;
+  const DEFAULT_FACING = typeof opts.startFacing === 'number' ? opts.startFacing : Math.PI;
   root.rotation.y = DEFAULT_FACING; // Facing northward toward the Tree of Life!
 
   const bodyGroup = new THREE.Group();

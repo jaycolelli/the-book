@@ -7,18 +7,18 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTerrain, getRiverFactor } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildSkyAndLighting } from './sky.js';
-import { buildVegetation } from './vegetation.js?v=17';
-import { buildWildlife } from './wildlife.js?v=17';
-import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=17';
-import { buildEdenCharacters } from './characters.js?v=17';
-import { createAudioEngine } from './audio.js?v=17';
-import { buildStorySystem } from './story.js?v=17';
+import { buildVegetation } from './vegetation.js?v=18';
+import { buildWildlife } from './wildlife.js?v=18';
+import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=18';
+import { buildEdenCharacters } from './characters.js?v=18';
+import { createAudioEngine } from './audio.js?v=18';
+import { buildStorySystem } from './story.js?v=18';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js?v=17';
-import { createFallEpilogue } from './epilogue.js?v=17';
-import { createMobileControls } from './mobile.js?v=17';
-import { createLevelMap } from './map.js?v=17';
-import { buildFruitSystem } from './fruits.js?v=17';
+import { createCreationPrologue } from './prologue.js?v=18';
+import { createFallEpilogue } from './epilogue.js?v=18';
+import { createMobileControls } from './mobile.js?v=18';
+import { createLevelMap } from './map.js?v=18';
+import { buildFruitSystem } from './fruits.js?v=18';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -416,3 +416,26 @@ window.__theBook = {
   fruits,
   vegetation,
 };
+
+// ---- Chapters Switcher Dropdown ----
+(() => {
+  const btn = document.getElementById('btn-chapters');
+  const menu = document.getElementById('chapters-menu');
+  if (!btn || !menu) return;
+  const close = () => {
+    menu.classList.add('hidden');
+    btn.setAttribute('aria-expanded', 'false');
+  };
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const opening = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !opening);
+    btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+  });
+  document.addEventListener('click', (e) => {
+    if (!menu.classList.contains('hidden') && !menu.contains(e.target) && e.target !== btn) close();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.classList.contains('hidden')) close();
+  });
+})();

@@ -121,6 +121,12 @@ export function createLevelMap({ story, player, wildlife, characters, canOpen, o
       rf.className = 'map-item-ref';
       rf.textContent = p.ref;
       txt.appendChild(nm); txt.appendChild(rf);
+      if (p.done && p.verse) {
+        const vs = document.createElement('span');
+        vs.className = 'map-item-verse';
+        vs.textContent = p.verse;
+        txt.appendChild(vs);
+      }
       const st = document.createElement('span');
       st.className = 'map-item-state';
       st.textContent = p.done ? 'Done' : 'To do';
@@ -130,6 +136,12 @@ export function createLevelMap({ story, player, wildlife, characters, canOpen, o
       li.addEventListener('click', () => { highlightId = highlightId === p.id ? null : p.id; syncHighlight(); });
       listEl.appendChild(li);
     });
+    if (story && story.hasEpiloguePromise && story.hasEpiloguePromise()) {
+      const ep = document.createElement('li');
+      ep.className = 'map-item done epilogue-highlight';
+      ep.innerHTML = '<span class="map-item-mark">&#10022;</span><span class="map-item-text"><span class="map-item-name">Chapter Epilogue: The Promise of the Seed</span><span class="map-item-ref">Genesis 3:15 (BSB)</span><span class="map-item-verse">“And I will put enmity between you and the woman, and between your seed and her seed. He will crush your head, and you will strike his heel.”</span></span><span class="map-item-state">Unlocked</span>';
+      listEl.appendChild(ep);
+    }
   }
 
   function syncHighlight() {
@@ -420,6 +432,15 @@ export function createLevelMap({ story, player, wildlife, characters, canOpen, o
     lastToggle = now;
     toggleMap();
   }
+  const btnOpenEnd = document.getElementById('btn-open-journal-end');
+  const completeModalEl = document.getElementById('complete-modal');
+  if (btnOpenEnd) {
+    btnOpenEnd.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (completeModalEl) completeModalEl.classList.add('hidden');
+      openMap();
+    });
+  }
   if (btnMap) {
     btnMap.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); guardedToggle(); });
   }
@@ -474,7 +495,7 @@ export function createLevelMap({ story, player, wildlife, characters, canOpen, o
     if (e.code === 'Tab') {
       e.preventDefault();
       if (!e.repeat) toggleMap();
-    } else if (e.code === 'KeyM' && !e.repeat) {
+    } else if ((e.code === 'KeyM' || e.code === 'KeyJ') && !e.repeat) {
       toggleMap();
     }
   });
