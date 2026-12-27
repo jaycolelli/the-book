@@ -8,14 +8,14 @@ import { buildTerrain, getRiverFactor } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildSkyAndLighting } from './sky.js';
 import { buildVegetation } from './vegetation.js';
-import { buildWildlife } from './wildlife.js';
-import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js';
-import { buildEdenCharacters } from './characters.js?v=13';
-import { createAudioEngine } from './audio.js?v=13';
-import { buildStorySystem } from './story.js?v=13';
+import { buildWildlife } from './wildlife.js?v=14';
+import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=14';
+import { buildEdenCharacters } from './characters.js?v=14';
+import { createAudioEngine } from './audio.js?v=14';
+import { buildStorySystem } from './story.js?v=14';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js?v=13';
-import { createMobileControls } from './mobile.js';
+import { createCreationPrologue } from './prologue.js?v=14';
+import { createMobileControls } from './mobile.js?v=14';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -62,6 +62,7 @@ const vegetation = buildVegetation(scene);
 const wildlife = buildWildlife(scene);
 const characters = buildEdenCharacters(scene);
 const player = buildPlayer(scene, camera, canvas);
+player.setWildlife(wildlife);
 const audio = createAudioEngine();
 // Unlock the shared voice element on the very first tap/click/key so encounter
 // narration can start automatically on iPhone Safari later.
@@ -81,6 +82,14 @@ document.body.dataset.phase = phase;
 
 const story = buildStorySystem(scene, audio, sky, characters, (modalOpen) => {
   if (phase === 'playing') player.setControlsEnabled(!modalOpen);
+});
+
+story.setRideBridge({
+  isMounted: () => player.isMounted(),
+  getNearbyMount: () => player.getNearbyMount(),
+  getRidePrompt: () => player.getRidePrompt(),
+  tryMount: () => player.tryMount(),
+  dismount: () => player.dismount(),
 });
 
 const mobile = createMobileControls(canvas, player, story, {
@@ -159,6 +168,8 @@ function startPrologue() {
 }
 
 function openCreator(from) {
+  // Always dismount cleanly first so the creator preview shows the pilgrim standing normally
+  if (player.isMounted()) player.dismount();
   creatorReturn = from;
   phase = 'creator';
   document.body.dataset.phase = phase;
@@ -338,4 +349,5 @@ window.__theBook = {
   characters,
   story,
   mobile,
+  wildlife,
 };

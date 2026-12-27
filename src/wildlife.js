@@ -72,7 +72,184 @@ function createDeer(isStag = false) {
   }
 
   g.add(neckPivot);
-  g.userData = { neckPivot, legs };
+
+  // Short tail
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(-0.78, 1.22, 0);
+  const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.26, 3, 6), bellyMat);
+  tail.position.set(-0.08, -0.12, 0);
+  tail.rotation.z = -0.5;
+  tailPivot.add(tail);
+  g.add(tailPivot);
+
+  g.userData = { neckPivot, legs, tailPivot, knees: null };
+  return g;
+}
+
+
+// ---------------------------------------------------------------------------
+// Gentle Wild Horses (ridable) — warm chestnut, ivory/cream, dapple bay
+// Built facing +X, like the deer, so both share the same heading math.
+// ---------------------------------------------------------------------------
+function makeLegPivot(x, z, upperLen, lowerLen, upperR, lowerR, coatMat, hoofMat, sockMat) {
+  const pivot = new THREE.Group();
+  pivot.position.set(x, upperLen + lowerLen, z);
+  const upper = new THREE.Mesh(new THREE.CylinderGeometry(upperR * 1.25, upperR, upperLen, 7), coatMat);
+  upper.position.y = -upperLen / 2;
+  upper.castShadow = true;
+  pivot.add(upper);
+  const knee = new THREE.Group();
+  knee.position.y = -upperLen;
+  const lower = new THREE.Mesh(new THREE.CylinderGeometry(lowerR, lowerR * 0.85, lowerLen, 7), sockMat || coatMat);
+  lower.position.y = -lowerLen / 2;
+  lower.castShadow = true;
+  knee.add(lower);
+  const hoof = new THREE.Mesh(new THREE.CylinderGeometry(lowerR * 1.35, lowerR * 1.45, 0.09, 8), hoofMat);
+  hoof.position.y = -lowerLen + 0.03;
+  knee.add(hoof);
+  pivot.add(knee);
+  pivot.userData.knee = knee;
+  return pivot;
+}
+
+function createHorse(variant) {
+  const g = new THREE.Group();
+  const coatMat = new THREE.MeshStandardMaterial({ color: variant.coat, roughness: 0.62 });
+  const maneMat = new THREE.MeshStandardMaterial({ color: variant.mane, roughness: 0.88 });
+  const hoofMat = new THREE.MeshStandardMaterial({ color: 0x2e241c, roughness: 0.55 });
+  const sockMat = variant.socks ? new THREE.MeshStandardMaterial({ color: variant.socks, roughness: 0.7 }) : null;
+  const muzzleMat = new THREE.MeshStandardMaterial({ color: variant.muzzle, roughness: 0.7 });
+
+  const LEG_TOP = 1.02; // hip height of the legs
+
+  // Barrel body
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 1.05, 8, 14), coatMat);
+  body.rotation.z = Math.PI / 2;
+  body.position.set(-0.02, 1.42, 0);
+  body.scale.set(1.0, 1.0, 0.9);
+  body.castShadow = true;
+  g.add(body);
+
+  // Rounded hindquarters (croup) and chest
+  const rump = new THREE.Mesh(new THREE.SphereGeometry(0.47, 14, 12), coatMat);
+  rump.scale.set(1.0, 0.98, 0.9);
+  rump.position.set(-0.58, 1.45, 0);
+  rump.castShadow = true;
+  g.add(rump);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.43, 14, 12), coatMat);
+  chest.scale.set(0.9, 1.02, 0.86);
+  chest.position.set(0.56, 1.4, 0);
+  chest.castShadow = true;
+  g.add(chest);
+
+  if (variant.dapple) {
+    const dappleMat = new THREE.MeshStandardMaterial({ color: variant.dapple, roughness: 0.6 });
+    const spots = [
+      [-0.62, 1.66, 0.2], [-0.4, 1.74, -0.24], [-0.2, 1.7, 0.3], [0.05, 1.76, -0.18],
+      [-0.5, 1.5, 0.4], [-0.1, 1.5, -0.4], [0.3, 1.58, 0.34], [-0.75, 1.52, -0.3],
+      [0.15, 1.62, 0.36], [-0.3, 1.6, -0.38],
+    ];
+    for (const [sx, sy, sz] of spots) {
+      const s = new THREE.Mesh(new THREE.SphereGeometry(0.075, 7, 6), dappleMat);
+      s.scale.set(1.2, 0.7, 0.35);
+      s.position.set(sx, sy, sz);
+      s.lookAt(sx * 1.0, sy + 0.6, sz * 2.2);
+      g.add(s);
+    }
+  }
+
+  // Legs: front-left, front-right, hind-left, hind-right
+  const legs = [];
+  const knees = [];
+  const legPos = [[0.52, 0.22], [0.52, -0.22], [-0.6, 0.22], [-0.6, -0.22]];
+  for (const [lx, lz] of legPos) {
+    const lp = makeLegPivot(lx, lz, 0.54, 0.52, 0.115, 0.075, coatMat, hoofMat, sockMat);
+    g.add(lp);
+    legs.push(lp);
+    knees.push(lp.userData.knee);
+  }
+
+  // Neck & head on a pivot at the chest top
+  const neckPivot = new THREE.Group();
+  neckPivot.position.set(0.62, 1.62, 0);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.27, 0.95, 10), coatMat);
+  neck.position.set(0.24, 0.4, 0);
+  neck.rotation.z = -0.55;
+  neck.scale.set(1, 1, 0.78);
+  neck.castShadow = true;
+  neckPivot.add(neck);
+
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0.5, 0.82, 0);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), coatMat);
+  skull.scale.set(1.25, 1.0, 0.85);
+  skull.position.set(0.08, 0.0, 0);
+  skull.castShadow = true;
+  headPivot.add(skull);
+  const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.46, 10), coatMat);
+  muzzle.position.set(0.36, -0.14, 0);
+  muzzle.rotation.z = -1.05;
+  headPivot.add(muzzle);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 8), muzzleMat);
+  nose.scale.set(1.0, 0.85, 1.05);
+  nose.position.set(0.57, -0.25, 0);
+  headPivot.add(nose);
+  if (variant.blaze) {
+    const blaze = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.02, 0.07), new THREE.MeshStandardMaterial({ color: 0xf6f0e4, roughness: 0.7 }));
+    blaze.position.set(0.3, -0.02, 0);
+    blaze.rotation.z = -0.62;
+    headPivot.add(blaze);
+  }
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x140d09, roughness: 0.25 });
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), eyeMat);
+    eye.position.set(0.16, 0.05, side * 0.155);
+    headPivot.add(eye);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.24, 6), coatMat);
+    ear.position.set(-0.06, 0.24, side * 0.1);
+    ear.rotation.x = side * 0.22;
+    ear.rotation.z = 0.18;
+    headPivot.add(ear);
+  }
+  // Forelock
+  const forelock = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.26, 6), maneMat);
+  forelock.position.set(0.02, 0.2, 0);
+  forelock.rotation.z = -1.2;
+  headPivot.add(forelock);
+  neckPivot.add(headPivot);
+
+  // Flowing mane along the crest of the neck (sways gently)
+  const manePivot = new THREE.Group();
+  manePivot.position.set(0.02, 0.12, 0);
+  for (let i = 0; i < 7; i++) {
+    const t = i / 6;
+    const strand = new THREE.Mesh(new THREE.CapsuleGeometry(0.045 - t * 0.012, 0.26, 3, 6), maneMat);
+    strand.position.set(0.02 + t * 0.46, 0.2 + t * 0.62 - 0.1, 0.1 - (i % 2) * 0.02);
+    strand.rotation.z = -0.95;
+    strand.rotation.x = -0.35;
+    manePivot.add(strand);
+    const strand2 = strand.clone();
+    strand2.position.z = -0.1 + (i % 2) * 0.02;
+    strand2.rotation.x = 0.35;
+    manePivot.add(strand2);
+  }
+  neckPivot.add(manePivot);
+  g.add(neckPivot);
+
+  // Flowing tail
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(-1.0, 1.62, 0);
+  const tailTop = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), maneMat);
+  tailPivot.add(tailTop);
+  for (let i = 0; i < 5; i++) {
+    const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.075 - i * 0.006, 0.78, 4, 7), maneMat);
+    lock.position.set(-0.1 - i * 0.012, -0.46, (i - 2) * 0.035);
+    lock.rotation.z = -0.22;
+    tailPivot.add(lock);
+  }
+  g.add(tailPivot);
+
+  g.userData = { neckPivot, headPivot, manePivot, tailPivot, legs, knees, legTop: LEG_TOP };
   return g;
 }
 
@@ -222,13 +399,143 @@ export function buildWildlife(scene) {
     deerList.push(d);
   }
 
+  // 5. Handsome, gentle Wild Horses grazing in the sunny meadows near the
+  //    player's starting valley (14, 24) and along the riverbanks.
+  const horseGroup = new THREE.Group();
+  scene.add(horseGroup);
+  const horseSpecs = [
+    { x: 13.0, z: 20.0, variant: { coat: 0x8e4f2a, mane: 0x3a2012, muzzle: 0x4a2a18, socks: 0xefe6d6, blaze: true } },   // warm chestnut
+    { x: 30.0, z: 22.0, variant: { coat: 0xe9dfc9, mane: 0xf6f0e2, muzzle: 0xc9b59a } },                               // ivory / cream
+    { x: 10.0, z: 28.5, variant: { coat: 0x6b3a26, mane: 0x1f140e, muzzle: 0x2a1a12, dapple: 0x8d5a40 } },              // dapple bay
+  ];
+  const horseList = [];
+  for (let i = 0; i < horseSpecs.length; i++) {
+    const spec = horseSpecs[i];
+    const h = createHorse(spec.variant);
+    h.position.set(spec.x, getTerrainHeight(spec.x, spec.z), spec.z);
+    h.rotation.y = i * 2.1 + 0.6;
+    h.userData.homeX = spec.x;
+    h.userData.homeZ = spec.z;
+    h.userData.phase = i * 2.3 + 0.9;
+    horseGroup.add(h);
+    horseList.push(h);
+  }
+
+  // Ridable mounts: every deer and every horse
+  const mounts = [];
+  let lastElapsed = 0;
+  function registerMount(obj, kind, seatY, label) {
+    const u = obj.userData;
+    u.kind = kind;
+    u.label = label;
+    u.seatY = seatY;          // height of the animal's back above its feet
+    u.ridden = false;
+    u.jumpY = 0;
+    u.gaitPhase = 0;
+    u.gaitAmount = 0;
+    u.speedNorm = 0;
+    u.airborne = false;
+    mounts.push(obj);
+  }
+  deerList.forEach((d, i) => registerMount(d, 'deer', 1.4, 'Deer'));
+  horseList.forEach((h) => registerMount(h, 'horse', 1.86, 'Horse'));
+
+  // Animate the four legs in a trot / gallop / leap cycle
+  function animateMountGait(m, dt, elapsed, moving, galloping, airborne) {
+    const u = m.userData;
+    const target = airborne ? 1 : (moving ? 1 : 0);
+    u.gaitAmount = THREE.MathUtils.lerp(u.gaitAmount, target, dt * 7);
+    const freq = airborne ? 3.0 : (galloping ? 11.5 : 7.6);
+    u.gaitPhase += dt * freq;
+    const amp = (galloping ? 0.78 : 0.52) * u.gaitAmount;
+    const ph = u.gaitPhase;
+    // trot: diagonal pairs together; gallop: front pair / hind pair with offset
+    let a, b, c, d;
+    if (airborne) {
+      a = b = 0.95; c = d = -0.85; // legs tucked forward / back in the leap
+    } else if (galloping) {
+      a = Math.sin(ph); b = Math.sin(ph + 0.45);
+      c = Math.sin(ph + Math.PI + 0.3); d = Math.sin(ph + Math.PI + 0.75);
+    } else {
+      a = Math.sin(ph); b = -Math.sin(ph);
+      c = -Math.sin(ph); d = Math.sin(ph);
+    }
+    const sw = [a, b, c, d];
+    for (let i = 0; i < 4; i++) {
+      u.legs[i].rotation.z = sw[i] * amp;
+      if (u.knees) {
+        // lower leg folds back on the backward swing
+        const fold = Math.max(0, -sw[i]) * (galloping ? 0.9 : 0.55) * u.gaitAmount;
+        u.knees[i].rotation.z = THREE.MathUtils.lerp(u.knees[i].rotation.z, airborne ? (i < 2 ? -1.2 : 1.0) : -fold, dt * 12);
+      }
+    }
+    // Gentle head bob & flowing mane / tail
+    const bob = Math.sin(ph * (galloping ? 1 : 2)) * (galloping ? 0.12 : 0.06) * u.gaitAmount;
+    u.neckPivot.rotation.z = THREE.MathUtils.lerp(u.neckPivot.rotation.z, (airborne ? 0.18 : 0.02) + bob, dt * 8);
+    if (u.tailPivot) {
+      u.tailPivot.rotation.z = -0.12 - u.gaitAmount * (galloping ? 0.55 : 0.25) + Math.sin(elapsed * 5.5 + u.phase) * 0.08;
+      u.tailPivot.rotation.x = Math.sin(elapsed * 3.1 + u.phase) * 0.12 + Math.sin(ph) * 0.06 * u.gaitAmount;
+    }
+    if (u.manePivot) {
+      u.manePivot.rotation.x = Math.sin(elapsed * 6.2 + u.phase) * (0.05 + u.gaitAmount * (galloping ? 0.16 : 0.08));
+    }
+    // Body bounce with the gait
+    const bounce = airborne ? 0 : Math.abs(Math.sin(ph)) * (galloping ? 0.09 : 0.045) * u.gaitAmount;
+    m.position.y = getTerrainHeight(m.position.x, m.position.z) + u.jumpY + bounce;
+  }
+
+  function idleGraze(m, dt, elapsed, grazeDown, walkRate, loopR) {
+    const u = m.userData;
+    if (grazeDown) {
+      u.neckPivot.rotation.z = THREE.MathUtils.lerp(u.neckPivot.rotation.z, -0.78, dt * 2.2);
+      for (const l of u.legs) l.rotation.z = THREE.MathUtils.lerp(l.rotation.z, 0, dt * 4);
+      if (u.knees) for (const k of u.knees) k.rotation.z = THREE.MathUtils.lerp(k.rotation.z, 0, dt * 4);
+      if (u.tailPivot) u.tailPivot.rotation.x = Math.sin(elapsed * 1.7 + u.phase) * 0.18;
+    } else {
+      u.neckPivot.rotation.z = THREE.MathUtils.lerp(u.neckPivot.rotation.z, 0.05, dt * 2.2);
+      const walkA = elapsed * walkRate + u.phase;
+      const nx = u.homeX + Math.cos(walkA) * loopR;
+      const nz = u.homeZ + Math.sin(walkA) * loopR;
+      const dx = nx - m.position.x;
+      const dz = nz - m.position.z;
+      const candX = m.position.x + dx * dt * 0.6;
+      const candZ = m.position.z + dz * dt * 0.6;
+      if (getTerrainHeight(candX, candZ) > 0.35) {
+        m.position.x = candX;
+        m.position.z = candZ;
+      } else {
+        // Stay out of the river: restart the little meadow loop from here
+        u.homeX = m.position.x;
+        u.homeZ = m.position.z;
+      }
+      if (Math.hypot(dx, dz) > 0.02) {
+        const target = Math.atan2(-dz, dx);
+        let diff = target - m.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        m.rotation.y += diff * Math.min(1, dt * 3);
+      }
+      const swing = Math.sin(elapsed * 3.2 + u.phase) * 0.25;
+      u.legs[0].rotation.z = swing;
+      u.legs[1].rotation.z = -swing;
+      u.legs[2].rotation.z = -swing;
+      u.legs[3].rotation.z = swing;
+    }
+    m.position.y = getTerrainHeight(m.position.x, m.position.z);
+    m.rotation.z = THREE.MathUtils.lerp(m.rotation.z, 0, dt * 4);
+    m.rotation.x = THREE.MathUtils.lerp(m.rotation.x, 0, dt * 4);
+  }
+
   return {
+    mounts,
+    horseGroup,
     pollenGroup,
     butterflyGroup,
     birdsGroup,
     fishGroup,
     deerGroup,
     update(dt, elapsed) {
+      lastElapsed = elapsed;
       // Shimmering river fish
       for (const f of fishList) {
         const u = f.userData;
@@ -277,35 +584,34 @@ export function buildWildlife(scene) {
         u.wR.rotation.z = -flap;
       }
 
-      // Deer gentle grazing & slow wandering
+      // Deer gentle grazing & slow wandering (skipped while ridden)
       for (const d of deerList) {
-        const u = d.userData;
-        const grazeCycle = Math.sin(elapsed * 0.45 + u.phase);
-        if (grazeCycle > 0.2) {
-          // Grazing head down
-          u.neckPivot.rotation.z = THREE.MathUtils.lerp(u.neckPivot.rotation.z, -0.78, dt * 2.2);
-          for (const l of u.legs) l.rotation.z = THREE.MathUtils.lerp(l.rotation.z, 0, dt * 4);
-        } else {
-          // Gentle head up + slow walk in a small meadow loop
-          u.neckPivot.rotation.z = THREE.MathUtils.lerp(u.neckPivot.rotation.z, 0.05, dt * 2.2);
-          const walkA = elapsed * 0.14 + u.phase;
-          const nx = u.homeX + Math.cos(walkA) * 3.2;
-          const nz = u.homeZ + Math.sin(walkA) * 3.2;
-          const dx = nx - d.position.x;
-          const dz = nz - d.position.z;
-          d.position.x += dx * dt * 0.6;
-          d.position.z += dz * dt * 0.6;
-          d.position.y = getTerrainHeight(d.position.x, d.position.z);
-          if (Math.hypot(dx, dz) > 0.02) {
-            d.rotation.y = Math.atan2(-dz, dx);
-          }
-          const swing = Math.sin(elapsed * 3.2 + u.phase) * 0.25;
-          u.legs[0].rotation.z = swing;
-          u.legs[1].rotation.z = -swing;
-          u.legs[2].rotation.z = -swing;
-          u.legs[3].rotation.z = swing;
-        }
+        if (d.userData.ridden) continue;
+        const grazeCycle = Math.sin(elapsed * 0.45 + d.userData.phase);
+        idleGraze(d, dt, elapsed, grazeCycle > 0.2, 0.14, 3.2);
       }
-    }
+
+      // Wild horses: peaceful grazing, then a gentle trot around their meadow
+      for (const h of horseList) {
+        if (h.userData.ridden) continue;
+        const grazeCycle = Math.sin(elapsed * 0.32 + h.userData.phase);
+        idleGraze(h, dt, elapsed, grazeCycle > -0.1, 0.11, 3.8);
+      }
+    },
+    // Called by the player while riding: animate gait for the ridden mount
+    animateRidden(m, dt, elapsed, moving, galloping, airborne) {
+      animateMountGait(m, dt, elapsed, moving, galloping, airborne);
+    },
+    // After dismounting, the animal grazes peacefully right where it was left
+    releaseMount(m) {
+      m.userData.ridden = false;
+      m.userData.jumpY = 0;
+      m.userData.homeX = m.position.x;
+      m.userData.homeZ = m.position.z;
+      m.userData.phase = -lastElapsed * 0.45 - 1.2; // start the cycle head-up, then graze
+      m.rotation.z = 0;
+      m.rotation.x = 0;
+    },
   };
 }
+

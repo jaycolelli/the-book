@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
   <script type="importmap">
     {
       "imports": {
@@ -191,7 +191,7 @@
         </button>
         <button id="btn-journal" class="hud-btn" title="Scripture Journal (J)">
           <span class="btn-icon">&#128214;</span>
-          <span>Journal <b id="journal-count">0/6</b></span>
+          <span>Journal <b id="journal-count">0/10</b></span>
         </button>
         <button id="btn-controls" class="hud-btn" title="Controls (? / H)">
           <span class="btn-icon">?</span>
@@ -238,6 +238,10 @@
       <button id="btn-mobile-interact" class="mobile-btn mobile-btn-interact" type="button" aria-label="Interact">
         <span class="mobile-btn-key">E</span>
         <span id="mobile-interact-label" class="mobile-btn-label">Interact</span>
+      </button>
+      <button id="btn-mobile-dismount" class="mobile-btn mobile-btn-dismount hidden" type="button" aria-label="Dismount">
+        <span class="mobile-btn-key">&#8595;</span>
+        <span class="mobile-btn-label">Dismount</span>
       </button>
       <button id="btn-mobile-jump" class="mobile-btn mobile-btn-jump" type="button" aria-label="Jump">
         <span class="mobile-btn-key">&#8593;</span>
@@ -300,6 +304,7 @@
             <li><kbd>Mouse Drag</kbd> / <kbd>Q &middot; R</kbd><span>Look &amp; turn camera</span></li>
             <li><kbd>Space</kbd><span>Jump (or Pause in movie)</span></li>
             <li><kbd>E</kbd><span>Interact with Wonders &amp; characters</span></li>
+            <li><kbd>E</kbd> / <kbd>F</kbd><span>Mount / Dismount: <kbd>E</kbd> near a deer or horse to ride &middot; <kbd>F</kbd> or <kbd>E</kbd> to dismount &middot; <kbd>Shift</kbd> to gallop</span></li>
             <li><kbd>J</kbd><span>Open Scripture Journal</span></li>
             <li><kbd>M</kbd><span>Mute / Unmute sound</span></li>
           </ul>
@@ -311,6 +316,8 @@
             <li><kbd>Outer Gold Rim</kbd><span>Push stick all the way out to sprint</span></li>
             <li><kbd>Right Side</kbd><span>Swipe to look around</span></li>
             <li><kbd>Interact</kbd><span>Tap when glowing near a character or Wonder</span></li>
+            <li><kbd>Ride</kbd><span>Tap Ride near a deer or horse &middot; push the stick to the outer gold rim to gallop</span></li>
+            <li><kbd>Dismount</kbd><span>Tap Dismount while riding to hop back down</span></li>
             <li><kbd>Jump</kbd><span>Tap to jump</span></li>
           </ul>
         </div>
@@ -347,6 +354,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=13"></script>
+  <script type="module" src="src/main.js?v=14"></script>
 </body>
 </html>

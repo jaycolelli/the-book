@@ -162,15 +162,39 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   let beaconsEnabled = true;
   let modalOpen = false;
   const charJournal = [];
+  let ride = null; // riding bridge (set by main): mounts, prompts, mount/dismount
 
   function setModalOpen(open) {
     modalOpen = open;
     onModalToggle(open);
   }
 
+  // Level 1 has 10 Journal points: the 6 landmarks (4 Creation Wonders +
+  // Tree of Life + Tree of Knowledge) plus the 4 living characters
+  // (Adam, Eve, God's Presence, the Serpent). Post-Fall repeat lines from the
+  // same character never add a second point, so the count tops out at 10/10.
+  const JOURNAL_TOTAL = 10;
+  const JOURNAL_CHARACTERS = ['npc_adam', 'npc_eve', 'god_presence', 'serpent_whisper'];
+  function journalCharacterId(key) {
+    if (!key) return null;
+    if (key.startsWith('npc_adam')) return 'npc_adam';
+    if (key.startsWith('npc_eve')) return 'npc_eve';
+    if (key.startsWith('god_presence')) return 'god_presence';
+    if (key.startsWith('serpent') || key.startsWith('climax_serpent')) return 'serpent_whisper';
+    return null;
+  }
+  function getJournalUnlockedCount() {
+    const found = new Set();
+    for (const lm of landmarks) if (lm.discovered) found.add('lm:' + lm.id);
+    for (const k of journaledChars) {
+      const id = journalCharacterId(k);
+      if (id) found.add('ch:' + id);
+    }
+    return Math.min(JOURNAL_TOTAL, found.size);
+  }
+
   function updateJournalUI() {
-    const unlocked = landmarks.filter((l) => l.discovered).length;
-    journalCountEl.textContent = unlocked + '/' + landmarks.length;
+    journalCountEl.textContent = getJournalUnlockedCount() + '/' + JOURNAL_TOTAL;
     journalList.innerHTML = '';
     for (const lm of landmarks) {
       const div = document.createElement('div');
@@ -382,7 +406,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=13';
+    const url = VOICE_BASE + line.file + '?v=14';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
         // An interrupted clip was replaced by a newer line, which owns the caption now
@@ -416,6 +440,19 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     const alive = () => token === climaxToken;
     // The Serpent speaks Genesis 3:4–5 while storm clouds begin to gather
     sky.setMood('storm');
+    // The Genesis 3 climax is the Serpent's story moment: record the Serpent's
+    // Journal passage if the early whisper (Genesis 3:1) was never heard.
+    if (![...journaledChars].some((k) => journalCharacterId(k) === 'serpent_whisper')) {
+      journaledChars.add('serpent_whisper');
+      charJournal.push({
+        key: 'serpent_whisper',
+        title: 'A Whisper in the Mist',
+        tag: 'THE SERPENT · GENESIS 3:1',
+        verse: LINES.serpent_whisper.text,
+        ref: 'Genesis 3:1',
+      });
+      updateJournalUI();
+    }
     speak('climax_serpent', (interrupted) => {
       if (!alive() || interrupted) return;
       // Genesis 3:6 — the narrator tells of the fruit being taken as thunder rolls
@@ -441,7 +478,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
           climaxRunning = false;
           setTimeout(() => {
             if (!alive()) return;
-            completeSummary.textContent = 'Scripture Journal Unlocked: ' + landmarks.filter((l) => l.discovered).length + ' / ' + landmarks.length + ' Passages';
+            completeSummary.textContent = 'Scripture Journal Unlocked: ' + getJournalUnlockedCount() + ' / ' + JOURNAL_TOTAL + ' Passages';
             completeModal.classList.remove('hidden');
             setModalOpen(true);
           }, 1400);
@@ -502,6 +539,18 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       interactWithCharacter(activeCharacter);
       return true;
     }
+    // Not in front of a story landmark / character: E rides a nearby deer or
+    // horse, or (while riding) hops back down.
+    if (ride) {
+      if (ride.isMounted()) return ride.dismount();
+      if (ride.getNearbyMount()) return ride.tryMount();
+    }
+    return false;
+  }
+
+  function triggerDismount() {
+    if (modalOpen) return false;
+    if (ride && ride.isMounted()) return ride.dismount();
     return false;
   }
 
@@ -577,6 +626,9 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (e.code === 'KeyE' && !modalOpen) {
       triggerInteract();
     }
+    if (e.code === 'KeyF' && !modalOpen) {
+      triggerDismount();
+    }
     if (e.code === 'KeyJ') {
       if (storyModal.classList.contains('hidden') && completeModal.classList.contains('hidden')) {
         const isHidden = journalModal.classList.contains('hidden');
@@ -609,13 +661,23 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       }
     },
     triggerInteract,
+    triggerDismount,
+    setRideBridge(bridge) { ride = bridge; },
+    getJournalCount() { return getJournalUnlockedCount(); },
+    getJournalTotal() { return JOURNAL_TOTAL; },
     getSpeakingKey() { return speakingKey; },
     isClimaxRunning() { return climaxRunning; },
     getLandmarks() { return landmarks.map((l) => ({ id: l.id, x: l.pos.x, z: l.pos.z, discovered: l.discovered, stage: l.stage })); },
+    hasStoryTarget() { return !!(activeLandmark || activeCharacter); },
     getActivePrompt() {
       if (modalOpen) return null;
       if (activeLandmark) return activeLandmark.prompt;
       if (activeCharacter) return activeCharacter.prompt;
+      if (ride) {
+        if (ride.isMounted()) return 'Dismount';
+        const rp = ride.getRidePrompt();
+        if (rp) return rp;
+      }
       return null;
     },
     update(dt, elapsed, playerPos, camYaw) {
@@ -684,8 +746,21 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
         }
       }
 
-      // Update interact prompt
-      const promptText = activeLandmark ? activeLandmark.prompt : (activeCharacter ? activeCharacter.prompt : null);
+      // Update interact prompt (story landmarks & characters always win over riding)
+      let promptText = activeLandmark ? activeLandmark.prompt : (activeCharacter ? activeCharacter.prompt : null);
+      let promptRide = false;
+      if (!promptText && ride) {
+        if (ride.isMounted()) {
+          promptText = 'Dismount';
+          promptRide = true;
+        } else {
+          const rp = ride.getRidePrompt();
+          if (rp) { promptText = rp; promptRide = true; }
+        }
+      }
+      interactPromptEl.classList.toggle('ride-prompt', promptRide);
+      const keyBadge = interactPromptEl.querySelector('.key-badge');
+      if (keyBadge) keyBadge.textContent = promptRide && ride && ride.isMounted() ? 'F' : 'E';
       if (promptText && !modalOpen) {
         interactTextEl.textContent = promptText;
         interactPromptEl.classList.remove('hidden');

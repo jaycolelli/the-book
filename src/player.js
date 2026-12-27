@@ -461,6 +461,19 @@ export function buildPlayer(scene, camera, domElement) {
   let previewIdleTime = 0;
   let previewFacing = DEFAULT_FACING;
   let settleTime = 0; // seconds of gentle camera easing right after leaving the creator
+
+  // ---- Riding (deer & wild horses) ----
+  let wildlifeRef = null;       // provides mounts + ridden gait animation
+  let mount = null;             // the animal currently being ridden
+  let mountVelY = 0;
+  let mountOnGround = true;
+  let rideCycle = 0;
+  let rideLean = 0;
+  let prevMountHeading = 0;
+  let camDistCurrent = camDist;
+  let lastSpeed = 0;
+  const RIDE_RANGE = 3.8;
+  const WALK_SPEED = 6.4;
   const camLook = new THREE.Vector3();
   let camLookInit = false;
 
@@ -556,11 +569,12 @@ export function buildPlayer(scene, camera, domElement) {
   }
 
   function thirdPersonPose(outPos, outLook) {
-    const targetY = root.position.y + 1.95;
+    const targetY = root.position.y + 1.95 + (mount ? 0.35 : 0);
+    const cd = camDistCurrent;
     outPos.set(
-      root.position.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
-      targetY + Math.sin(camPitch) * camDist,
-      root.position.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist
+      root.position.x + Math.sin(camYaw) * Math.cos(camPitch) * cd,
+      targetY + Math.sin(camPitch) * cd,
+      root.position.z + Math.cos(camYaw) * Math.cos(camPitch) * cd
     );
     const camFloor = getTerrainHeight(outPos.x, outPos.z) + 1.1;
     if (outPos.y < camFloor) outPos.y = camFloor;
@@ -586,6 +600,204 @@ export function buildPlayer(scene, camera, domElement) {
     if (r.lanternGlow) r.lanternGlow.intensity = 1.3 + Math.sin(elapsed * 5.3) * 0.18 + Math.sin(elapsed * 11.7) * 0.08;
   }
 
+
+  // ---------------- Riding helpers ----------------
+  function mountHeadingToPlayerYaw(h) {
+    // Animals are modelled facing local +X; the pilgrim faces local +Z.
+    return h + Math.PI / 2;
+  }
+
+  function seatRider(dt, elapsed, moving, galloping) {
+    const u = mount.userData;
+    const bounce = mountOnGround ? Math.abs(Math.sin(u.gaitPhase || 0)) * (galloping ? 0.07 : 0.035) * (moving ? 1 : 0) : 0;
+    root.position.set(
+      mount.position.x,
+      mount.position.y + u.seatY - 0.5 + bounce,
+      mount.position.z
+    );
+    root.rotation.y = mountHeadingToPlayerYaw(mount.rotation.y);
+    root.rotation.z = 0;
+
+    // Seated astride: thighs forward & out, knees bent down along the sides
+    const r = rig;
+    rideCycle += dt * (moving ? (galloping ? 11.5 : 7.6) : 0);
+    const bob = moving && mountOnGround ? Math.sin(rideCycle) * (galloping ? 0.12 : 0.06) : 0;
+    r.legLPivot.rotation.x = THREE.MathUtils.lerp(r.legLPivot.rotation.x, -0.32 + bob * 0.3, dt * 9);
+    r.legRPivot.rotation.x = THREE.MathUtils.lerp(r.legRPivot.rotation.x, -0.32 - bob * 0.3, dt * 9);
+    r.legLPivot.rotation.z = THREE.MathUtils.lerp(r.legLPivot.rotation.z, -(mount.userData.kind === 'horse' ? 0.98 : 0.86), dt * 9);
+    r.legRPivot.rotation.z = THREE.MathUtils.lerp(r.legRPivot.rotation.z, (mount.userData.kind === 'horse' ? 0.98 : 0.86), dt * 9);
+    if (!mountOnGround) {
+      // Leap: lean forward over the neck, arms reaching ahead
+      r.armLPivot.rotation.x = THREE.MathUtils.lerp(r.armLPivot.rotation.x, -1.05, dt * 8);
+      r.armRPivot.rotation.x = THREE.MathUtils.lerp(r.armRPivot.rotation.x, -1.05, dt * 8);
+      bodyGroup.rotation.x = THREE.MathUtils.lerp(bodyGroup.rotation.x, 0.28, dt * 6);
+    } else {
+      const rein = moving ? 0.08 : 0;
+      r.armLPivot.rotation.x = THREE.MathUtils.lerp(r.armLPivot.rotation.x, -0.62 - rein + bob, dt * 8);
+      r.armRPivot.rotation.x = THREE.MathUtils.lerp(r.armRPivot.rotation.x, -0.62 - rein - bob, dt * 8);
+      bodyGroup.rotation.x = THREE.MathUtils.lerp(bodyGroup.rotation.x, moving ? (galloping ? 0.2 : 0.08) : 0, dt * 6);
+    }
+    r.armLPivot.rotation.z = THREE.MathUtils.lerp(r.armLPivot.rotation.z, 0.18, dt * 8);
+    r.armRPivot.rotation.z = THREE.MathUtils.lerp(r.armRPivot.rotation.z, -0.18, dt * 8);
+    bodyGroup.position.y = moving && mountOnGround ? Math.abs(Math.sin(rideCycle)) * 0.035 : Math.sin(elapsed * 1.8) * 0.012;
+    // Natural lean into turns
+    bodyGroup.rotation.z = THREE.MathUtils.lerp(bodyGroup.rotation.z, rideLean, dt * 6);
+    rig.headGroup.rotation.y = THREE.MathUtils.lerp(rig.headGroup.rotation.y, 0, dt * 4);
+    animateItem(elapsed, moving);
+  }
+
+  function resetRiderPose() {
+    const r = rig;
+    r.legLPivot.rotation.z = 0;
+    r.legRPivot.rotation.z = 0;
+    r.armLPivot.rotation.z = 0;
+    r.armRPivot.rotation.z = 0;
+    bodyGroup.rotation.x = 0;
+    bodyGroup.rotation.z = 0;
+    bodyGroup.position.y = 0;
+    rideLean = 0;
+  }
+
+  function findNearbyMount() {
+    if (!wildlifeRef || !wildlifeRef.mounts || mount) return null;
+    let best = null;
+    let bestD = RIDE_RANGE;
+    for (const m of wildlifeRef.mounts) {
+      if (m.userData.ridden) continue;
+      const d = Math.hypot(root.position.x - m.position.x, root.position.z - m.position.z);
+      if (d < bestD) { bestD = d; best = m; }
+    }
+    return best;
+  }
+
+  function dismountNow() {
+    if (!mount) return false;
+    const m = mount;
+    mount = null;
+    const h = m.rotation.y;
+    // Animal's right side (local -Z) in world space
+    const rx = -Math.sin(h);
+    const rz = -Math.cos(h);
+    const side = m.userData.kind === 'horse' ? 1.55 : 1.3;
+    let px = m.position.x + rx * side;
+    let pz = m.position.z + rz * side;
+    const dist = Math.hypot(px, pz);
+    if (dist > WORLD_RADIUS - 38) {
+      px = m.position.x - rx * side;
+      pz = m.position.z - rz * side;
+    }
+    root.position.set(px, Math.max(getTerrainHeight(px, pz), WATER_LEVEL - 0.55), pz);
+    root.rotation.y = mountHeadingToPlayerYaw(h);
+    velY = 0;
+    onGround = true;
+    mountVelY = 0;
+    mountOnGround = true;
+    m.userData.jumpY = 0;
+    resetRiderPose();
+    if (wildlifeRef && wildlifeRef.releaseMount) wildlifeRef.releaseMount(m);
+    else m.userData.ridden = false;
+    return true;
+  }
+
+
+  function updateRiding(dt, elapsed) {
+    const m = mount;
+    const u = m.userData;
+
+    if (keys['KeyQ']) camYaw += dt * 1.8;
+    if (keys['KeyR']) camYaw -= dt * 1.8;
+
+    let forward = 0;
+    let right = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) forward += 1;
+    if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) right += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) right -= 1;
+    const stickMag = Math.hypot(vStick.forward, vStick.right);
+    if (stickMag > 0.05) {
+      forward += vStick.forward;
+      right += vStick.right;
+    }
+    const galloping = !!(keys['ShiftLeft'] || keys['ShiftRight'] || vStick.sprinting);
+    const inWater = m.position.y < WATER_LEVEL + 0.25;
+    const inputMag = Math.min(1, Math.hypot(forward, right));
+    const moving = inputMag > 0.04;
+    // Trot ~1.8x walk, gallop ~2.5x walk
+    const speed = WALK_SPEED * (galloping ? 2.5 : 1.8) * (inWater ? 0.72 : 1.0) * (moving ? Math.max(0.35, inputMag) : 1.0);
+    lastSpeed = moving ? speed * inputMag : 0;
+
+    let turnRate = 0;
+    if (moving) {
+      const sinY = Math.sin(camYaw);
+      const cosY = Math.cos(camYaw);
+      moveVec.x = (-sinY * forward + cosY * right);
+      moveVec.z = (-cosY * forward - sinY * right);
+      moveVec.normalize();
+
+      m.position.x += moveVec.x * speed * dt;
+      m.position.z += moveVec.z * speed * dt;
+
+      const dist = Math.hypot(m.position.x, m.position.z);
+      if (dist > WORLD_RADIUS - 38) {
+        const clampR = WORLD_RADIUS - 38;
+        m.position.x = (m.position.x / dist) * clampR;
+        m.position.z = (m.position.z / dist) * clampR;
+      }
+
+      // Animal faces local +X: heading = atan2(-dz, dx)
+      const targetH = Math.atan2(-moveVec.z, moveVec.x);
+      let diff = targetH - m.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const step = diff * Math.min(1, dt * (galloping ? 5.5 : 7.5));
+      m.rotation.y += step;
+      turnRate = dt > 0 ? step / dt : 0;
+    }
+
+    // Lean into turns (bank the body and the rider)
+    const leanTarget = THREE.MathUtils.clamp(turnRate * (galloping ? 0.16 : 0.11), -0.3, 0.3);
+    rideLean = THREE.MathUtils.lerp(rideLean, leanTarget, dt * 5);
+    m.rotation.x = THREE.MathUtils.lerp(m.rotation.x, -rideLean, dt * 6);
+
+    // Mounted jump: graceful high leap
+    if (keys['Space'] && mountOnGround) {
+      mountVelY = 8.4;
+      mountOnGround = false;
+    }
+    if (!mountOnGround) {
+      mountVelY -= 17.5 * dt;
+      u.jumpY += mountVelY * dt;
+      if (u.jumpY <= 0) {
+        u.jumpY = 0;
+        mountVelY = 0;
+        mountOnGround = true;
+      }
+    }
+    // Slight nose-up while rising, nose-down while falling
+    const pitchTarget = mountOnGround ? 0 : THREE.MathUtils.clamp(-mountVelY * 0.035, -0.25, 0.25);
+    m.rotation.z = THREE.MathUtils.lerp(m.rotation.z, pitchTarget, dt * 6);
+
+    if (wildlifeRef && wildlifeRef.animateRidden) {
+      wildlifeRef.animateRidden(m, dt, elapsed, moving, galloping && moving, !mountOnGround);
+    } else {
+      m.position.y = getTerrainHeight(m.position.x, m.position.z) + u.jumpY;
+    }
+
+    seatRider(dt, elapsed, moving, galloping && moving);
+    onGround = mountOnGround;
+
+    thirdPersonPose(desiredCamPos, lookTarget);
+    let follow = 6.5;
+    if (settleTime > 0) {
+      settleTime -= dt;
+      follow = 2.2;
+    }
+    camera.position.lerp(desiredCamPos, 1 - Math.exp(-dt * follow));
+    if (!camLookInit) { camLook.copy(lookTarget); camLookInit = true; }
+    camLook.lerp(lookTarget, 1 - Math.exp(-dt * (settleTime > 0 ? 2.6 : 12)));
+    camera.lookAt(camLook);
+  }
+
   return {
     root,
     setControlsEnabled(v) {
@@ -599,6 +811,13 @@ export function buildPlayer(scene, camera, domElement) {
       vStick.sprinting = sprinting;
     },
     triggerJump() {
+      if (mount) {
+        if (controlsEnabled && mountOnGround) {
+          mountVelY = 8.4;
+          mountOnGround = false;
+        }
+        return;
+      }
       if (controlsEnabled && onGround) {
         velY = 7.4;
         onGround = false;
@@ -609,6 +828,34 @@ export function buildPlayer(scene, camera, domElement) {
       camYaw -= dx * 0.0062;
       camPitch = THREE.MathUtils.clamp(camPitch + dy * 0.0048, 0.06, 0.85);
     },
+    // ---- Riding API ----
+    setWildlife(w) { wildlifeRef = w; },
+    isMounted() { return !!mount; },
+    getMount() { return mount; },
+    getNearbyMount() { return findNearbyMount(); },
+    getRidePrompt() {
+      if (mount) return null;
+      const m = findNearbyMount();
+      return m ? 'Ride ' + m.userData.label : null;
+    },
+    tryMount() {
+      if (mount || mode !== 'play') return false;
+      const m = findNearbyMount();
+      if (!m) return false;
+      mount = m;
+      m.userData.ridden = true;
+      m.userData.jumpY = 0;
+      m.userData.gaitPhase = 0;
+      mountVelY = 0;
+      mountOnGround = true;
+      velY = 0;
+      onGround = true;
+      prevMountHeading = m.rotation.y;
+      rideCycle = 0;
+      return true;
+    },
+    dismount() { return dismountNow(); },
+    getSpeed() { return lastSpeed; },
     getCamYaw() { return camYaw; },
     getAppearance() { return { ...appearance }; },
     applyAppearance(cfg) {
@@ -620,6 +867,8 @@ export function buildPlayer(scene, camera, domElement) {
     setMode(next) {
       mode = next;
       if (next === 'creator') {
+        dismountNow();
+        resetRiderPose();
         previewFacing = DEFAULT_FACING;
         previewSpin = 0;
         previewIdleTime = 0;
@@ -663,9 +912,23 @@ export function buildPlayer(scene, camera, domElement) {
       }
 
       if (!controlsEnabled) {
+        if (mount) {
+          // Paused (journal / controls guide open): stay seated calmly on the mount
+          mount.position.y = getTerrainHeight(mount.position.x, mount.position.z) + mount.userData.jumpY;
+          seatRider(dt, elapsed, false, false);
+          return;
+        }
         // Gentle idle breathing even before journey starts
         bodyGroup.position.y = Math.sin(elapsed * 2.2) * 0.025;
         animateItem(elapsed, false);
+        return;
+      }
+
+      // Smoothly pull the camera farther back while mounted (sweeping scenic view)
+      camDistCurrent = THREE.MathUtils.lerp(camDistCurrent, mount ? camDist + 3.4 : camDist, 1 - Math.exp(-dt * 2.4));
+
+      if (mount) {
+        updateRiding(dt, elapsed);
         return;
       }
 
@@ -702,6 +965,7 @@ export function buildPlayer(scene, camera, domElement) {
 
         root.position.x += moveVec.x * speed * dt;
         root.position.z += moveVec.z * speed * dt;
+        lastSpeed = speed;
 
         // Keep explorer inside the Eden valley ring
         const dist = Math.hypot(root.position.x, root.position.z);

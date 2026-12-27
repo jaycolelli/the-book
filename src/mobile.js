@@ -18,6 +18,7 @@ export function createMobileControls(canvas, player, story, { getPhase }) {
   const interactBtn = document.getElementById('btn-mobile-interact');
   const interactLabel = document.getElementById('mobile-interact-label');
   const interactPromptEl = document.getElementById('interact-prompt');
+  const dismountBtn = document.getElementById('btn-mobile-dismount');
 
   let stickTouchId = null;
   let stickCenter = { x: 0, y: 0 };
@@ -133,6 +134,19 @@ export function createMobileControls(canvas, player, story, { getPhase }) {
   jumpBtn.addEventListener('touchstart', handleJump, { passive: false });
   jumpBtn.addEventListener('click', handleJump);
 
+  // Dismount button (shown only while riding)
+  if (dismountBtn) {
+    const handleDismount = (e) => {
+      if (getPhase() !== 'playing' || story.isModalOpen()) return;
+      e.preventDefault();
+      if (story.triggerDismount) story.triggerDismount();
+      dismountBtn.classList.add('pressed');
+      setTimeout(() => dismountBtn.classList.remove('pressed'), 140);
+    };
+    dismountBtn.addEventListener('touchstart', handleDismount, { passive: false });
+    dismountBtn.addEventListener('click', handleDismount);
+  }
+
   // Interact (E) button
   const handleInteract = (e) => {
     if (getPhase() !== 'playing' || story.isModalOpen()) return;
@@ -165,10 +179,15 @@ export function createMobileControls(canvas, player, story, { getPhase }) {
       }
       const prompt = story.getActivePrompt();
       const near = !!prompt;
+      const mounted = !!(player.isMounted && player.isMounted());
+      const storyTarget = story.hasStoryTarget ? story.hasStoryTarget() : true;
       interactBtn.classList.toggle('ready', near);
       if (interactLabel) {
-        interactLabel.textContent = near ? prompt : 'Interact';
+        if (prompt && prompt.startsWith('Ride ')) interactLabel.textContent = 'Ride';
+        else if (mounted && !storyTarget) interactLabel.textContent = 'Interact';
+        else interactLabel.textContent = near && prompt !== 'Dismount' ? prompt : 'Interact';
       }
+      if (dismountBtn) dismountBtn.classList.toggle('hidden', !mounted);
     },
   };
 }
