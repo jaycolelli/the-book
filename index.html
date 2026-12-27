@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
   <script type="importmap">
     {
       "imports": {
@@ -193,6 +193,10 @@
           <span class="btn-icon">&#128214;</span>
           <span>Journal <b id="journal-count">0/6</b></span>
         </button>
+        <button id="btn-controls" class="hud-btn" title="Controls (? / H)">
+          <span class="btn-icon">?</span>
+          <span>Controls</span>
+        </button>
         <button id="btn-audio" class="hud-btn" title="Toggle Audio (M)">
           <span id="audio-icon" class="btn-icon">&#128266;</span>
           <span id="audio-label">Sound On</span>
@@ -277,6 +281,43 @@
     </div>
   </div>
 
+  <!-- Controls Guide Modal -->
+  <div id="controls-modal" class="overlay hidden" aria-label="Controls Guide">
+    <div class="journal-card controls-card">
+      <div class="journal-head">
+        <div>
+          <div class="story-tag">THE BOOK &middot; CONTROLS</div>
+          <h2 class="journal-title">How to Play</h2>
+        </div>
+        <button id="btn-close-controls" class="btn-ghost">&times; Close</button>
+      </div>
+      <div class="controls-grid">
+        <div class="controls-section">
+          <h3 class="controls-heading">PC / Keyboard &amp; Mouse</h3>
+          <ul class="controls-list">
+            <li><kbd>W A S D</kbd> / <kbd>Arrows</kbd><span>Walk around</span></li>
+            <li><kbd>Shift</kbd><span>Hold to sprint fast</span></li>
+            <li><kbd>Mouse Drag</kbd> / <kbd>Q &middot; R</kbd><span>Look &amp; turn camera</span></li>
+            <li><kbd>Space</kbd><span>Jump (or Pause in movie)</span></li>
+            <li><kbd>E</kbd><span>Interact with Wonders &amp; characters</span></li>
+            <li><kbd>J</kbd><span>Open Scripture Journal</span></li>
+            <li><kbd>M</kbd><span>Mute / Unmute sound</span></li>
+          </ul>
+        </div>
+        <div class="controls-section">
+          <h3 class="controls-heading">iPhone / Touch</h3>
+          <ul class="controls-list">
+            <li><kbd>Left Stick</kbd><span>Drag to walk</span></li>
+            <li><kbd>Outer Gold Rim</kbd><span>Push stick all the way out to sprint</span></li>
+            <li><kbd>Right Side</kbd><span>Swipe to look around</span></li>
+            <li><kbd>Interact</kbd><span>Tap when glowing near a character or Wonder</span></li>
+            <li><kbd>Jump</kbd><span>Tap to jump</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Chapter Complete Screen -->
   <div id="complete-modal" class="overlay hidden">
     <div class="complete-card">
@@ -306,6 +347,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=12"></script>
+  <script type="module" src="src/main.js?v=13"></script>
 </body>
 </html>

@@ -382,7 +382,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=12';
+    const url = VOICE_BASE + line.file + '?v=13';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
         // An interrupted clip was replaced by a newer line, which owns the caption now
@@ -519,6 +519,34 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     });
   }
 
+  const controlsModal = document.getElementById('controls-modal');
+  const btnControls = document.getElementById('btn-controls');
+  const btnCloseControls = document.getElementById('btn-close-controls');
+
+  function toggleControlsModal(forceOpen) {
+    if (!controlsModal) return;
+    const isHidden = controlsModal.classList.contains('hidden');
+    const open = typeof forceOpen === 'boolean' ? forceOpen : isHidden;
+    if (open) {
+      journalModal.classList.add('hidden');
+      controlsModal.classList.remove('hidden');
+      setModalOpen(true);
+    } else {
+      controlsModal.classList.add('hidden');
+      setModalOpen(!journalModal.classList.contains('hidden') || !completeModal.classList.contains('hidden'));
+    }
+  }
+
+  if (btnControls) {
+    btnControls.addEventListener('click', () => {
+      if (!completeModal.classList.contains('hidden')) return;
+      toggleControlsModal();
+    });
+  }
+  if (btnCloseControls) {
+    btnCloseControls.addEventListener('click', () => toggleControlsModal(false));
+  }
+
   const btnCloseJournal = document.getElementById('btn-close-journal');
   if (btnCloseJournal) {
     btnCloseJournal.addEventListener('click', () => {
@@ -556,9 +584,16 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
         setModalOpen(isHidden);
       }
     }
-    if (e.code === 'Escape' && !journalModal.classList.contains('hidden')) {
-      journalModal.classList.add('hidden');
-      setModalOpen(false);
+    if ((e.code === 'KeyH' || e.key === '?') && completeModal.classList.contains('hidden')) {
+      toggleControlsModal();
+    }
+    if (e.code === 'Escape') {
+      if (controlsModal && !controlsModal.classList.contains('hidden')) {
+        toggleControlsModal(false);
+      } else if (!journalModal.classList.contains('hidden')) {
+        journalModal.classList.add('hidden');
+        setModalOpen(false);
+      }
     }
   });
 
