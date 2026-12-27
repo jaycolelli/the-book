@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=17" />
   <script type="importmap">
     {
       "imports": {
@@ -72,6 +72,40 @@
       <div id="prologue-tag" class="cinema-day">PROLOGUE &middot; GENESIS 1:1&ndash;2</div>
       <p id="prologue-verse" class="cinema-verse"></p>
       <div id="prologue-ref" class="cinema-ref"></div>
+    </div>
+  </div>
+
+
+  <!-- Cinematic 3D Epilogue Movie: The Fall & The Promise (Genesis 3) -->
+  <div id="epilogue-overlay" class="prologue-overlay epilogue-overlay hidden" aria-label="Genesis 3 Epilogue: The Fall and The Promise">
+    <div class="cinema-bar cinema-bar-top" aria-hidden="true"></div>
+    <div class="cinema-bar cinema-bar-bottom" aria-hidden="true">
+      <div class="cinema-timeline" aria-hidden="true"><div id="epilogue-progress" class="cinema-progress"></div></div>
+    </div>
+
+    <div class="cinema-controls">
+      <button id="btn-epilogue-pause" class="btn-cinema-icon" type="button" aria-label="Pause" title="Pause">
+        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+      </button>
+      <button id="btn-epilogue-sound" class="btn-cinema-icon btn-cinema-sound" type="button" aria-label="Sound on (tap to mute)" title="Mute">
+        <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2L11 18V6L7.2 9.5H4z"/><path class="wave" d="M14 9.2a4 4 0 0 1 0 5.6M16.3 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2L11 18V6L7.2 9.5H4z"/><path d="M14.5 9.5l5 5M19.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btn-epilogue-skip" class="btn-prologue-skip" type="button">Skip &#8594;</button>
+    </div>
+
+    <div id="epilogue-subs" class="cinema-subs" aria-live="polite">
+      <div id="epilogue-tag" class="cinema-day">EPILOGUE &middot; GENESIS 3</div>
+      <p id="epilogue-verse" class="cinema-verse"></p>
+      <div id="epilogue-ref" class="cinema-ref"></div>
+    </div>
+
+    <div id="epilogue-endcard" class="epilogue-endcard" aria-live="polite">
+      <div class="epilogue-endcard-eyebrow">END OF LEVEL 1 &middot; CHAPTER I COMPLETE</div>
+      <h2 class="epilogue-endcard-title">The Fall &amp; The Promise</h2>
+      <div class="title-divider"><span></span><i>&#10022;</i><span></span></div>
+      <div class="epilogue-endcard-next">NEXT CHAPTER: OUTSIDE EDEN &mdash; CAIN &amp; ABEL (GENESIS 4&ndash;5)</div>
     </div>
   </div>
 
@@ -392,18 +426,19 @@
       <div id="complete-summary" class="complete-summary"></div>
 
       <div class="next-chapter-teaser">
-        <div class="teaser-label">COMING SOON</div>
-        <div class="teaser-title">Chapter II: The Flood &amp; The Ark &middot; Genesis 6&ndash;9</div>
-        <p class="teaser-desc">Walk with Noah as the skies darken over an ancient world and a vessel of mercy rises upon the waters.</p>
+        <div class="teaser-label">NEXT CHAPTER</div>
+        <div class="teaser-title">Level 2: Outside Eden &mdash; Cain &amp; Abel &middot; Genesis 4&ndash;5</div>
+        <p class="teaser-desc">Step beyond the eastern gate into the world east of Eden, where two brothers bring their offerings before the LORD.</p>
       </div>
 
       <div class="complete-actions">
         <button id="btn-explore" class="btn-primary">Continue Exploring Eden</button>
-        <button id="btn-open-journal-end" class="btn-secondary">Read Scripture Journal</button>
+        <button id="btn-replay-epilogue" class="btn-secondary">Watch Fall &amp; Promise Movie Again</button>
+        <button id="btn-open-journal-end" class="btn-secondary">Open Scripture Journal</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="src/main.js?v=16"></script>
+  <script type="module" src="src/main.js?v=17"></script>
 </body>
 </html>

@@ -164,6 +164,8 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   const charJournal = [];
   let ride = null; // riding bridge (set by main): mounts, prompts, mount/dismount
   let fruit = null; // fruit bridge (set by main): nearby ripe fruit, prompt, pick & eat
+  let epilogueLauncher = null; // wired by main.js to launch Genesis 3 Cinematic Epilogue
+  let epiloguePromiseUnlocked = false; // auto-logs Genesis 3:15 in Scripture Journal
 
   function setModalOpen(open) {
     modalOpen = open;
@@ -209,6 +211,12 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       const div = document.createElement('div');
       div.className = 'journal-entry';
       div.innerHTML = `<div class="journal-entry-head"><span class="journal-entry-title">${cj.title}</span><span class="journal-entry-ref">${cj.ref}</span></div><div class="journal-entry-verse">${cj.verse}</div>`;
+      journalList.appendChild(div);
+    }
+    if (epiloguePromiseUnlocked) {
+      const div = document.createElement('div');
+      div.className = 'journal-entry epilogue-highlight';
+      div.innerHTML = `<div class="journal-entry-head"><span class="journal-entry-title">Chapter Epilogue: The Promise of the Seed</span><span class="journal-entry-ref">Genesis 3:15</span></div><div class="journal-entry-verse">“And I will put enmity between you and the woman, and between your seed and her seed. He will crush your head, and you will strike his heel.”</div>`;
       journalList.appendChild(div);
     }
   }
@@ -407,7 +415,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=16';
+    const url = VOICE_BASE + line.file + '?v=17';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
         // An interrupted clip was replaced by a newer line, which owns the caption now
@@ -488,11 +496,44 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     });
   }
 
+  function completeChapterFromEpilogue() {
+    if (![...journaledChars].some((k) => journalCharacterId(k) === 'serpent_whisper')) {
+      journaledChars.add('serpent_whisper');
+      charJournal.push({
+        key: 'serpent_whisper',
+        title: 'A Whisper in the Mist',
+        tag: 'THE SERPENT · GENESIS 3:1',
+        verse: LINES.serpent_whisper.text,
+        ref: 'Genesis 3:1',
+      });
+    }
+    const lm = landmarks.find((l) => l.id === 'tree_of_knowledge');
+    if (lm && !lm.discovered) lm.discovered = true;
+    epiloguePromiseUnlocked = true;
+    currentStage = 4;
+    climaxRunning = false;
+    updateQuestHUD();
+    updateJournalUI();
+    showJournalPill('Journal Updated · Genesis 3:15');
+    completeSummary.textContent = 'Scripture Journal Unlocked: ' + getJournalUnlockedCount() + ' / ' + JOURNAL_TOTAL + ' Passages (+ Genesis 3:15 Epilogue)';
+    completeModal.classList.remove('hidden');
+    setModalOpen(true);
+  }
+
+  function restoreBrightEden() {
+    if (sky && sky.setMood) sky.setMood('paradise');
+    if (audio && audio.setMood) audio.setMood('paradise');
+    if (characters && characters.setFallen) characters.setFallen(false, true);
+  }
+
   function interactWith(lm) {
     if (!lm || climaxRunning) return;
     greeted.add(lm.id);
     if (lm.id === 'tree_of_knowledge') {
-      if (currentStage === 3) startClimax();
+      if (currentStage === 3) {
+        if (epilogueLauncher) epilogueLauncher();
+        else startClimax();
+      }
       return;
     }
     audio.playDiscoveryChime();
@@ -610,7 +651,17 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   if (btnExplore) {
     btnExplore.addEventListener('click', () => {
       completeModal.classList.add('hidden');
+      restoreBrightEden();
       setModalOpen(false);
+    });
+  }
+
+  const btnReplayEpilogue = document.getElementById('btn-replay-epilogue');
+  if (btnReplayEpilogue) {
+    btnReplayEpilogue.addEventListener('click', () => {
+      completeModal.classList.add('hidden');
+      setModalOpen(false);
+      if (epilogueLauncher) epilogueLauncher();
     });
   }
 
@@ -667,6 +718,10 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     triggerDismount,
     setRideBridge(bridge) { ride = bridge; },
     setFruitBridge(bridge) { fruit = bridge; },
+    setEpilogueLauncher(fn) { epilogueLauncher = fn; },
+    completeChapterFromEpilogue,
+    restoreBrightEden,
+    hasEpiloguePromise() { return epiloguePromiseUnlocked; },
     getJournalCount() { return getJournalUnlockedCount(); },
     getJournalTotal() { return JOURNAL_TOTAL; },
     getSpeakingKey() { return speakingKey; },

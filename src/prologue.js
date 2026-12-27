@@ -67,7 +67,7 @@ const DAYS = [
 ];
 
 export function createCreationPrologue(scene, camera, world, audio, { onComplete }) {
-  const { terrainMesh, water, sky, vegetation, wildlife, characters, player } = world;
+  const { terrainMesh, water, sky, vegetation, wildlife, characters, player, fruits } = world;
 
   // Dedicated 3D celestial & primordial elements for the Prologue
   const prologueGroup = new THREE.Group();
@@ -351,9 +351,11 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
     terrainMesh.visible = t >= 14.5;
     water.waterfallGroup.visible = t >= 14.5;
     vegetation.rootGroup.visible = t >= 14.5;
+    if (fruits && fruits.group) fruits.group.visible = t >= 16.4;
     wildlife.birdsGroup.visible = t >= 26.0;
     wildlife.fishGroup.visible = t >= 26.0;
     wildlife.deerGroup.visible = t >= 31.5;
+    if (wildlife.horseGroup) wildlife.horseGroup.visible = t >= 31.5;
     wildlife.butterflyGroup.visible = t >= 31.5;
     wildlife.pollenGroup.visible = t >= 31.5;
     characters.setVisible(false);
@@ -370,9 +372,11 @@ export function createCreationPrologue(scene, camera, world, audio, { onComplete
     water.waterfallGroup.position.y = 0;
     vegetation.rootGroup.visible = true;
     vegetation.rootGroup.scale.set(1, 1, 1);
+    if (fruits && fruits.group) fruits.group.visible = true;
     wildlife.birdsGroup.visible = true;
     wildlife.fishGroup.visible = true;
     wildlife.deerGroup.visible = true;
+    if (wildlife.horseGroup) wildlife.horseGroup.visible = true;
     wildlife.butterflyGroup.visible = true;
     wildlife.pollenGroup.visible = true;
     characters.setVisible(true);

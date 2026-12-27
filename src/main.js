@@ -7,17 +7,18 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTerrain, getRiverFactor } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildSkyAndLighting } from './sky.js';
-import { buildVegetation } from './vegetation.js?v=16';
-import { buildWildlife } from './wildlife.js?v=16';
-import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=16';
-import { buildEdenCharacters } from './characters.js?v=16';
-import { createAudioEngine } from './audio.js?v=16';
-import { buildStorySystem } from './story.js?v=16';
+import { buildVegetation } from './vegetation.js?v=17';
+import { buildWildlife } from './wildlife.js?v=17';
+import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=17';
+import { buildEdenCharacters } from './characters.js?v=17';
+import { createAudioEngine } from './audio.js?v=17';
+import { buildStorySystem } from './story.js?v=17';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js?v=16';
-import { createMobileControls } from './mobile.js?v=16';
-import { createLevelMap } from './map.js?v=16';
-import { buildFruitSystem } from './fruits.js?v=16';
+import { createCreationPrologue } from './prologue.js?v=17';
+import { createFallEpilogue } from './epilogue.js?v=17';
+import { createMobileControls } from './mobile.js?v=17';
+import { createLevelMap } from './map.js?v=17';
+import { buildFruitSystem } from './fruits.js?v=17';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -123,10 +124,45 @@ function showCharacterName(cfg) {
 }
 showCharacterName(character);
 
+const epilogue = createFallEpilogue(
+  scene,
+  camera,
+  { sky, characters, player },
+  audio,
+  {
+    onComplete: () => {
+      phase = 'playing';
+      document.body.dataset.phase = phase;
+      hud.classList.remove('hidden');
+      story.setBeaconsVisible(true);
+      story.completeChapterFromEpilogue();
+    },
+  }
+);
+
+function startEpilogue() {
+  if (player.isMounted()) player.dismount();
+  if (audio.stopVoice) audio.stopVoice();
+  phase = 'epilogue';
+  document.body.dataset.phase = phase;
+  titleOverlay.classList.add('hidden');
+  hud.classList.add('hidden');
+  creator.hide();
+  rotateBar.classList.add('hidden');
+  player.setControlsEnabled(false);
+  story.setBeaconsVisible(false);
+  audio.start();
+  if (audio.startEpilogueTrack) audio.startEpilogueTrack();
+  epilogue.start();
+  syncCinemaSoundBtn();
+}
+
+story.setEpilogueLauncher(() => startEpilogue());
+
 const prologue = createCreationPrologue(
   scene,
   camera,
-  { terrainMesh, water, sky, vegetation, wildlife, characters, player },
+  { terrainMesh, water, sky, vegetation, wildlife, characters, player, fruits },
   audio,
   {
     onComplete: () => {
@@ -274,23 +310,27 @@ audioBtn.addEventListener('click', () => {
 
 // Prologue movie sound toggle (beside Pause & Skip)
 const cinemaSoundBtn = document.getElementById('btn-prologue-sound');
+const epilogueSoundBtn = document.getElementById('btn-epilogue-sound');
 function syncCinemaSoundBtn() {
-  if (!cinemaSoundBtn) return;
   const m = audio.isMuted();
-  cinemaSoundBtn.classList.toggle('is-muted', m);
-  cinemaSoundBtn.setAttribute('aria-label', m ? 'Sound off (tap to unmute)' : 'Sound on (tap to mute)');
-  cinemaSoundBtn.setAttribute('aria-pressed', m ? 'true' : 'false');
-  cinemaSoundBtn.title = m ? 'Unmute' : 'Mute';
+  for (const btn of [cinemaSoundBtn, epilogueSoundBtn]) {
+    if (!btn) continue;
+    btn.classList.toggle('is-muted', m);
+    btn.setAttribute('aria-label', m ? 'Sound off (tap to unmute)' : 'Sound on (tap to mute)');
+    btn.setAttribute('aria-pressed', m ? 'true' : 'false');
+    btn.title = m ? 'Unmute' : 'Mute';
+  }
 }
-if (cinemaSoundBtn) {
-  cinemaSoundBtn.addEventListener('click', () => {
+for (const btn of [cinemaSoundBtn, epilogueSoundBtn]) {
+  if (!btn) continue;
+  btn.addEventListener('click', () => {
     audio.start();
     const m = audio.toggleMute();
     updateAudioBtn(m);
     syncCinemaSoundBtn();
   });
-  syncCinemaSoundBtn();
 }
+syncCinemaSoundBtn();
 // Note: M (and Tab) now open the Level Map (see src/map.js); sound is toggled with the Sound button.
 
 // Resize handling
@@ -321,6 +361,8 @@ function animate() {
     camera.lookAt(0, 7.5, -2);
   } else if (phase === 'prologue') {
     prologue.update(dt, elapsed);
+  } else if (phase === 'epilogue') {
+    epilogue.update(dt, elapsed);
   }
 
   sky.update(dt, elapsed);
@@ -329,7 +371,7 @@ function animate() {
   fruits.update(dt, elapsed, player.root.position, started && phase === 'playing' && !story.isModalOpen());
   wildlife.update(dt, elapsed);
   characters.update(dt, elapsed, player.root.position);
-  if (phase !== 'prologue') {
+  if (phase !== 'prologue' && phase !== 'epilogue') {
     player.update(dt, elapsed);
   }
 
@@ -363,6 +405,8 @@ window.__theBook = {
   getCharacter: () => player.getAppearance(),
   player,
   prologue,
+  epilogue,
+  startEpilogue,
   audio,
   characters,
   story,

@@ -382,14 +382,19 @@ export function createAudioEngine() {
   // ===== Recorded prologue soundtrack (narration + dramatic score, one MP3) =====
   // A single <audio> element started synchronously inside the user's tap/click
   // so iPhone Safari allows playback. Day 7 uses its own element, unlocked the same way.
-  const MOVIE_SRC = 'audio/prologue_movie.mp3?v=16';
-  const DAY7_SRC = 'audio/day7_rest.mp3?v=16';
+  const MOVIE_SRC = 'audio/prologue_movie.mp3?v=17';
+  const EPILOGUE_SRC = 'audio/epilogue_fall.mp3?v=17';
+  const DAY7_SRC = 'audio/day7_rest.mp3?v=17';
   let movieEl = null;
+  let epilogueEl = null;
   let day7El = null;
   let movieTrackActive = false;
   let movieTrackFailed = false;
   let movieTrackStarted = false;
   let movieFadeTimer = null;
+  let epilogueTrackActive = false;
+  let epilogueTrackFailed = false;
+  let epilogueTrackStarted = false;
 
   function makeTrack(src) {
     const el = new Audio();
@@ -407,7 +412,48 @@ export function createAudioEngine() {
       movieEl = makeTrack(MOVIE_SRC);
       movieEl.addEventListener('error', () => { movieTrackFailed = true; });
     }
+    if (!epilogueEl) {
+      epilogueEl = makeTrack(EPILOGUE_SRC);
+      epilogueEl.addEventListener('error', () => { epilogueTrackFailed = true; });
+    }
     if (!day7El) day7El = makeTrack(DAY7_SRC);
+  }
+
+  function startEpilogueTrack() {
+    ensureTracks();
+    if (!epilogueEl || epilogueTrackFailed) return false;
+    try {
+      epilogueEl.pause();
+      epilogueEl.currentTime = 0;
+    } catch (e) { /* noop */ }
+    epilogueEl.muted = muted;
+    epilogueEl.volume = 1;
+    epilogueTrackActive = true;
+    epilogueTrackStarted = false;
+    const p = epilogueEl.play();
+    if (p && p.then) {
+      p.then(() => { epilogueTrackStarted = true; }).catch(() => {
+        epilogueTrackActive = false;
+      });
+    } else {
+      epilogueTrackStarted = true;
+    }
+    return true;
+  }
+
+  function setEpilogueTrackPaused(p) {
+    if (!epilogueEl || !epilogueTrackActive) return;
+    try {
+      if (p) epilogueEl.pause();
+      else epilogueEl.play().catch(() => {});
+    } catch (e) { /* noop */ }
+  }
+
+  function stopEpilogueTrack() {
+    epilogueTrackActive = false;
+    epilogueTrackStarted = false;
+    if (!epilogueEl) return;
+    try { epilogueEl.pause(); epilogueEl.currentTime = 0; } catch (e) { /* noop */ }
   }
 
   // Must be called directly from a click/tap handler (iOS gesture unlock).
@@ -503,7 +549,7 @@ export function createAudioEngine() {
     if (!voiceEl || voicePrimed) return;
     voicePrimed = true;
     try {
-      if (!voiceEl.src) voiceEl.src = 'audio/voices/wonder_light.mp3?v=16';
+      if (!voiceEl.src) voiceEl.src = 'audio/voices/wonder_light.mp3?v=17';
       voiceEl.muted = true;
       const p = voiceEl.play();
       if (p && p.then) {
@@ -587,6 +633,7 @@ export function createAudioEngine() {
     toggleMute() {
       muted = !muted;
       if (movieEl) movieEl.muted = muted;
+      if (epilogueEl) epilogueEl.muted = muted;
       if (day7El) day7El.muted = muted;
       if (voiceEl && (voicePrimed || voicePlaying)) voiceEl.muted = muted;
       if (voicePlaying && masterGain && ctx) {
@@ -649,6 +696,17 @@ export function createAudioEngine() {
     playDivineChord() { playDivineChord(1.0); },
     playCreationDay(dayNum) { playCreationDay(dayNum); },
     startMovieTrack,
+    startEpilogueTrack,
+    setEpilogueTrackPaused,
+    stopEpilogueTrack,
+    isEpilogueTrackActive() { return epilogueTrackActive && !epilogueTrackFailed; },
+    getEpilogueTrackTime() {
+      if (!epilogueEl || !epilogueTrackActive || epilogueTrackFailed) return null;
+      if (epilogueEl.error) return null;
+      if (!epilogueTrackStarted && epilogueEl.currentTime === 0) return null;
+      if (epilogueEl.ended) return epilogueEl.duration || null;
+      return epilogueEl.currentTime;
+    },
     primeVoice,
     playVoice,
     stopVoice,

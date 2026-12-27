@@ -349,6 +349,8 @@ export function buildFruitSystem(scene, vegetation, player, audio) {
   }
 
   return {
+    group,
+    setVisible(v) { group.visible = !!v; },
     getBlessings() { return blessings; },
     getNearbyFruit() { return nearby; },
     getFruitPrompt() {
