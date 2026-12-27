@@ -1,0 +1,323 @@
+import * as THREE from 'three';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=22';
+import { createAudioEngine } from './audio.js?v=22';
+import { createMobileControls } from './mobile.js?v=22';
+import { buildLevel3World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level3_world.js?v=22';
+import { buildLevel3Story, createLevel3Map } from './level3_story.js?v=22';
+import { createFloodRainbowEpilogue } from './level3_epilogue.js?v=22';
+import { createUnlocksSystem } from './unlocks.js?v=22';
+
+// ============================================================================
+// THE BOOK — Chapter III: Noah's Ark & the Great Flood (Genesis 6–9)
+// ============================================================================
+
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 460);
+
+const audio = createAudioEngine({
+  epilogueSrc: 'audio/level3/epilogue_flood_rainbow.mp3?v=22',
+  primeVoiceSrc: 'audio/level3/p1_call.mp3?v=22',
+  skipProloguePreload: true,
+});
+
+// Spawn on the southwest path looking northeast toward Noah and the towering Cypress Ark
+const player = buildPlayer(scene, camera, canvas, {
+  getTerrainHeight,
+  waterLevel: WATER_LEVEL,
+  worldRadius: WORLD_RADIUS,
+  startX: -24,
+  startZ: 24,
+  startFacing: Math.PI * 0.85,
+});
+
+const character = normalizeConfig(loadSavedCharacter() || PRESETS.pilgrim.config);
+player.applyAppearance(character);
+
+const hudPilgrim = document.getElementById('hud-pilgrim');
+const journalPilgrim = document.getElementById('journal-pilgrim');
+if (hudPilgrim) hudPilgrim.textContent = 'Pilgrim: ' + character.name;
+if (journalPilgrim) journalPilgrim.textContent = 'Pilgrim: ' + character.name;
+
+const world = buildLevel3World(scene, player, audio);
+player.setWildlife(world);
+
+let phase = 'title'; // 'title' | 'playing' | 'epilogue'
+document.body.dataset.phase = phase;
+
+const story = buildLevel3Story(scene, audio, (modalOpen) => {
+  if (phase === 'playing') player.setControlsEnabled(!modalOpen);
+});
+
+story.setRideBridge({
+  isMounted: () => player.isMounted(),
+  getNearbyMount: () => player.getNearbyMount(),
+  getRidePrompt: () => player.getRidePrompt(),
+  tryMount: () => player.tryMount(),
+  dismount: () => player.dismount(),
+});
+
+story.setFruitBridge({
+  getNearbyFruit: () => world.getNearbyFruit(),
+  getFruitPrompt: () => world.getFruitPrompt(),
+  tryPick: () => world.tryPick(),
+});
+
+let unlocks = null;
+const mobile = createMobileControls(canvas, player, story, {
+  getPhase: () => phase,
+  canCallStallion: () => !!(unlocks && unlocks.canCallStallion()),
+  onCallStallion: () => { if (unlocks) unlocks.summonStallion(); },
+});
+
+const titleOverlay = document.getElementById('title-overlay');
+const hud = document.getElementById('hud');
+
+const epilogue = createFloodRainbowEpilogue(scene, camera, audio, world, {
+  onComplete: () => {
+    phase = 'playing';
+    document.body.dataset.phase = phase;
+    if (hud) hud.classList.remove('hidden');
+    story.setBeaconsVisible(true);
+    story.completeChapterFromEpilogue();
+  },
+});
+
+function syncAudioBtns() {
+  const muted = audio.isMuted();
+  const icon = document.getElementById('audio-icon');
+  const label = document.getElementById('audio-label');
+  if (icon) icon.textContent = muted ? '🔇' : '🔊';
+  if (label) label.textContent = muted ? 'Muted' : 'Sound On';
+  const epSound = document.getElementById('btn-epilogue-sound');
+  if (epSound) epSound.classList.toggle('muted', muted);
+}
+
+function startEpilogue() {
+  if (player.isMounted()) player.dismount();
+  if (audio.stopVoice) audio.stopVoice();
+  phase = 'epilogue';
+  document.body.dataset.phase = phase;
+  if (titleOverlay) titleOverlay.classList.add('hidden');
+  if (hud) hud.classList.add('hidden');
+  player.setControlsEnabled(false);
+  story.setBeaconsVisible(false);
+  audio.start();
+  if (audio.startEpilogueTrack) audio.startEpilogueTrack();
+  epilogue.start();
+  syncAudioBtns();
+}
+story.setEpilogueLauncher(() => startEpilogue());
+
+function enterValley() {
+  phase = 'playing';
+  document.body.dataset.phase = phase;
+  if (titleOverlay) titleOverlay.classList.add('hidden');
+  if (hud) hud.classList.remove('hidden');
+  player.setVisible(true);
+  player.setMode('play');
+  player.setControlsEnabled(true);
+  story.setBeaconsVisible(true);
+  audio.start();
+  if (audio.primeVoice) audio.primeVoice();
+  syncAudioBtns();
+}
+
+const btnBegin = document.getElementById('btn-begin');
+if (btnBegin) btnBegin.addEventListener('click', () => enterValley());
+
+// ---- Map, Journal, Controls, Audio & Chapters Switcher ----
+const controlsModal = document.getElementById('controls-modal');
+function openControls() {
+  if (!controlsModal) return;
+  if (levelMap.isOpen()) levelMap.close();
+  controlsModal.classList.remove('hidden');
+  story.setModalOpen(true);
+}
+function closeControls() {
+  if (!controlsModal) return;
+  controlsModal.classList.add('hidden');
+  story.setModalOpen(false);
+}
+
+const levelMap = createLevel3Map({
+  story,
+  player,
+  mounts: world.mounts,
+  onToggle: (open) => {
+    if (open && unlocks && unlocks.isOpen()) unlocks.close();
+    story.setModalOpen(open);
+    if (open && player.clearKeys) player.clearKeys();
+  },
+});
+
+unlocks = createUnlocksSystem({
+  scene,
+  player,
+  audio,
+  getTerrainHeight,
+  getMounts: () => world.mounts,
+  getActiveStepPos: () => (story.getActiveStepPos ? story.getActiveStepPos() : null),
+  getPhase: () => phase,
+  canOpen: () => phase === 'playing',
+  isOtherModalOpen: () => story.isModalOpen() || levelMap.isOpen(),
+  onOpenChange: (open) => {
+    if (open && levelMap.isOpen()) levelMap.close();
+    if (open && controlsModal && !controlsModal.classList.contains('hidden')) closeControls();
+    story.setModalOpen(open);
+  },
+});
+
+const btnJournal = document.getElementById('btn-journal');
+const btnCloseJournal = document.getElementById('btn-close-journal');
+const btnMap = document.getElementById('btn-map');
+const btnControls = document.getElementById('btn-controls');
+const btnCloseControls = document.getElementById('btn-close-controls');
+const btnAudio = document.getElementById('btn-audio');
+const btnEpSound = document.getElementById('btn-epilogue-sound');
+const btnExplore = document.getElementById('btn-explore');
+const btnReplayEp = document.getElementById('btn-replay-epilogue');
+const btnOpenJournalEnd = document.getElementById('btn-open-journal-end');
+
+if (btnJournal) btnJournal.addEventListener('click', () => {
+  if (levelMap.isOpen()) levelMap.close();
+  story.openJournal();
+});
+if (btnCloseJournal) btnCloseJournal.addEventListener('click', () => story.closeJournal());
+if (btnMap) btnMap.addEventListener('click', () => {
+  if (phase !== 'playing') return;
+  if (controlsModal && !controlsModal.classList.contains('hidden')) closeControls();
+  story.closeJournal();
+  levelMap.toggle();
+});
+if (btnControls) btnControls.addEventListener('click', () => openControls());
+if (btnCloseControls) btnCloseControls.addEventListener('click', () => closeControls());
+if (btnAudio) btnAudio.addEventListener('click', () => { audio.start(); audio.toggleMute(); syncAudioBtns(); });
+if (btnEpSound) btnEpSound.addEventListener('click', () => { audio.start(); audio.toggleMute(); syncAudioBtns(); });
+if (btnExplore) btnExplore.addEventListener('click', () => story.hideCompleteModal());
+if (btnReplayEp) btnReplayEp.addEventListener('click', () => { story.hideCompleteModal(); startEpilogue(); });
+if (btnOpenJournalEnd) btnOpenJournalEnd.addEventListener('click', () => { story.hideCompleteModal(); levelMap.open(); });
+
+// Chapters switcher dropdown
+(() => {
+  const btn = document.getElementById('btn-chapters');
+  const menu = document.getElementById('chapters-menu');
+  if (!btn || !menu) return;
+  const close = () => {
+    menu.classList.add('hidden');
+    btn.setAttribute('aria-expanded', 'false');
+  };
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const opening = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !opening);
+    btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+  });
+  document.addEventListener('click', (e) => {
+    if (!menu.classList.contains('hidden') && !menu.contains(e.target) && e.target !== btn) close();
+  });
+  window.addEventListener('keydown', (e) => { if (e.code === 'Escape') close(); });
+})();
+
+// Global keyboard shortcuts
+window.addEventListener('keydown', (e) => {
+  if (phase === 'epilogue') {
+    if (e.code === 'Space') { e.preventDefault(); epilogue.setPaused(!epilogue.isPaused()); }
+    else if (e.code === 'Escape') { e.preventDefault(); epilogue.skip(); }
+    return;
+  }
+  if (phase !== 'playing') return;
+
+  if (e.code === 'Escape') {
+    if (unlocks && unlocks.isOpen()) { unlocks.close(); return; }
+    if (levelMap.isOpen()) { levelMap.close(); return; }
+    if (controlsModal && !controlsModal.classList.contains('hidden')) { closeControls(); return; }
+    story.closeJournal();
+    story.hideCompleteModal();
+    return;
+  }
+  if (e.code === 'KeyM' || e.code === 'Tab' || e.code === 'KeyJ') {
+    e.preventDefault();
+    if (controlsModal && !controlsModal.classList.contains('hidden')) closeControls();
+    story.closeJournal();
+    levelMap.toggle();
+    return;
+  }
+  if (e.key === '?' || e.code === 'KeyH') {
+    e.preventDefault();
+    if (controlsModal && !controlsModal.classList.contains('hidden')) closeControls();
+    else openControls();
+    return;
+  }
+  if (e.code === 'KeyE' && !story.isModalOpen()) {
+    story.interact();
+    return;
+  }
+  if (e.code === 'KeyF' && !story.isModalOpen() && player.isMounted()) {
+    player.dismount();
+  }
+});
+
+// Stuck-key protection
+const clearKeys = () => {
+  if (player.resetInput) player.resetInput();
+  if (mobile && mobile.reset) mobile.reset();
+};
+window.addEventListener('blur', clearKeys);
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearKeys(); });
+
+// Resize handler
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+let elapsed = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  world.update(dt, elapsed);
+
+  if (phase === 'title') {
+    const a = elapsed * 0.08;
+    camera.position.set(Math.cos(a) * 34, 15.5 + Math.sin(a * 0.7) * 2.0, 6 + Math.sin(a) * 30);
+    camera.lookAt(0, 6.2, -4);
+  } else if (phase === 'epilogue') {
+    epilogue.update(dt);
+  } else {
+    player.update(dt, elapsed);
+    if (unlocks) unlocks.update(dt, elapsed);
+    story.update(dt, elapsed, player.root.position, player.getCamYaw ? player.getCamYaw() : 0);
+    if (mobile && mobile.update) mobile.update();
+    if (levelMap.isOpen()) levelMap.update(elapsed);
+  }
+
+  renderer.render(scene, camera);
+}
+animate();
+
+window.__LEVEL3__ = {
+  enterValley,
+  startEpilogue,
+  player,
+  story,
+  world,
+  levelMap,
+  unlocks,
+  epilogue,
+  camera,
+  getPhase: () => phase,
+};
