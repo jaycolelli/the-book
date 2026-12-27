@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
   <script type="importmap">
     {
       "imports": {
@@ -106,8 +106,9 @@
             <span>Chapters &#9662;</span>
           </button>
           <div id="chapters-menu" class="chapters-menu hidden" role="menu">
+            <div class="chapters-menu-head">The Book &middot; Chapters</div>
             <a href="index.html" class="chapters-item" role="menuitem">
-              <span class="chapters-item-title"><span>Level 1 &middot; The Garden of Eden</span><span class="chapters-pill">Play</span></span>
+              <span class="chapters-item-title"><span>Level 1 &middot; Garden of Eden</span><span class="chapters-pill">Play</span></span>
               <span class="chapters-item-sub">Genesis 1&ndash;3 &middot; Creation &amp; The Fall</span>
             </a>
             <a href="level2.html" class="chapters-item" role="menuitem">
@@ -118,9 +119,13 @@
               <span class="chapters-item-title"><span>Level 3 &middot; Noah&rsquo;s Ark</span><span class="chapters-pill">Playing</span></span>
               <span class="chapters-item-sub">Genesis 6&ndash;9 &middot; The Great Flood &amp; Rainbow</span>
             </a>
-            <div class="chapters-item coming-soon">
-              <span class="chapters-item-title"><span>Level 4 &middot; The Tower of Babel</span><span class="chapters-pill">Next</span></span>
+            <a href="level4.html" class="chapters-item" role="menuitem">
+              <span class="chapters-item-title"><span>Level 4 &middot; The Tower of Babel</span><span class="chapters-pill">Play</span></span>
               <span class="chapters-item-sub">Genesis 10&ndash;11 &middot; Nations &amp; Languages</span>
+            </a>
+            <div class="chapters-item coming-soon">
+              <span class="chapters-item-title"><span>Level 5 &middot; The Land of Uz (Job)</span><span class="chapters-pill">Next</span></span>
+              <span class="chapters-item-sub">Book of Job &middot; The Trial of Job</span>
             </div>
           </div>
         </div>
@@ -325,7 +330,8 @@
       </div>
 
       <div class="complete-actions">
-        <button id="btn-explore" class="btn-primary">Continue Exploring the Cypress Valley</button>
+        <a href="level4.html" class="btn-primary">Continue to Level 4: Tower of Babel &rarr;</a>
+        <button id="btn-explore" class="btn-secondary">Continue Exploring the Cypress Valley</button>
         <button id="btn-replay-epilogue" class="btn-secondary">Watch Flood &amp; Rainbow Movie Again</button>
         <button id="btn-open-journal-end" class="btn-secondary">Open Map &amp; Scripture</button>
         <a href="level2.html" class="btn-secondary">&larr; Return to Level 2: Outside Eden</a>
@@ -333,6 +339,6 @@
     </div>
   </div>
 
-  <script type="module" src="src/level3_main.js?v=23"></script>
+  <script type="module" src="src/level3_main.js?v=24"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=23';
-import { createAudioEngine } from './audio.js?v=23';
-import { createMobileControls } from './mobile.js?v=23';
-import { buildLevel2World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level2_world.js?v=23';
-import { buildLevel2Story, createLevel2Map } from './level2_story.js?v=23';
-import { createNoahBridgeEpilogue } from './level2_epilogue.js?v=23';
-import { createUnlocksSystem } from './unlocks.js?v=23';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=24';
+import { createAudioEngine } from './audio.js?v=24';
+import { createMobileControls } from './mobile.js?v=24';
+import { buildLevel2World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level2_world.js?v=24';
+import { buildLevel2Story, createLevel2Map } from './level2_story.js?v=24';
+import { createNoahBridgeEpilogue } from './level2_epilogue.js?v=24';
+import { createUnlocksSystem } from './unlocks.js?v=24';
 
 // ============================================================================
 // THE BOOK — Chapter II: Outside Eden — Cain & Abel (Genesis 4–5)
@@ -24,8 +24,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 420);
 
 const audio = createAudioEngine({
-  epilogueSrc: 'audio/level2/epilogue_noah_bridge.mp3?v=23',
-  primeVoiceSrc: 'audio/level2/p1_gate.mp3?v=23',
+  epilogueSrc: 'audio/level2/epilogue_noah_bridge.mp3?v=24',
+  primeVoiceSrc: 'audio/level2/p1_gate.mp3?v=24',
   skipProloguePreload: true,
 });
 

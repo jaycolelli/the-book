@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>The Book — Level 4: The Tower of Babel (Genesis 10–11)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="styles.css?v=24" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body data-phase="title">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Chapter IV Title Overlay -->
+  <div id="title-overlay" class="overlay title-overlay">
+    <div class="title-card">
+      <div class="chapter-tag">CHAPTER IV &middot; GENESIS 10&ndash;11</div>
+      <h1 class="game-title">The Tower of Babel</h1>
+      <p class="game-subtitle">The Plain of Shinar &amp; The Scattering of the Nations</p>
+      <div class="title-divider"><span></span><i>&#10022;</i><span></span></div>
+      <p class="title-quote">
+        &ldquo;Now the whole world had one language and a common form of speech. And as people journeyed eastward, they found a plain in the land of Shinar and settled there.&rdquo;
+        <span class="quote-ref">&mdash; Genesis 11:1&ndash;2 (BSB)</span>
+      </p>
+      <div class="title-actions">
+        <button id="btn-begin" class="btn-primary">Enter the Plain of Shinar</button>
+        <a href="level3.html" class="btn-secondary">&larr; Level 3: Noah&rsquo;s Ark</a>
+        <a href="index.html" class="btn-secondary">Level 1: Eden</a>
+      </div>
+      <div class="title-hint">
+        Follow steps 1&ndash;8 in story order &middot; Auto-collect Blessings &amp; ride horses or desert donkeys &middot; Press <b>M</b> for Map &amp; Scripture
+      </div>
+    </div>
+  </div>
+
+  <!-- Great Flood & Rainbow Covenant Cinematic Epilogue Movie Overlay -->
+  <div id="epilogue-overlay" class="prologue-overlay epilogue-overlay hidden" aria-label="Level 4 Epilogue: The Scattering of the Nations">
+    <div class="cinema-bar cinema-bar-top" aria-hidden="true"></div>
+    <div class="cinema-bar cinema-bar-bottom" aria-hidden="true">
+      <div class="cinema-timeline" aria-hidden="true"><div id="epilogue-progress" class="cinema-progress"></div></div>
+    </div>
+    <div class="cinema-controls">
+      <button id="btn-epilogue-pause" class="btn-cinema-icon" type="button" aria-label="Pause" title="Pause">
+        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+      </button>
+      <button id="btn-epilogue-sound" class="btn-cinema-icon btn-cinema-sound" type="button" aria-label="Toggle Sound" title="Mute / Unmute">
+        <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2L11 18V6L7.2 9.5H4z"/><path class="wave" d="M14 9.2a4 4 0 0 1 0 5.6M16.3 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2L11 18V6L7.2 9.5H4z"/><path d="M14.5 9.5l5 5M19.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btn-epilogue-skip" class="btn-prologue-skip" type="button">Skip &rarr;</button>
+    </div>
+
+    <div id="epilogue-subtitle" class="cinema-subs" aria-live="polite">
+      <div id="epilogue-sub-tag" class="cinema-day"></div>
+      <p id="epilogue-sub-verse" class="cinema-verse"></p>
+      <div id="epilogue-sub-ref" class="cinema-ref"></div>
+    </div>
+
+    <div id="epilogue-endcard" class="epilogue-endcard" aria-live="polite">
+      <div class="epilogue-endcard-eyebrow">END OF LEVEL 4 &middot; CHAPTER IV COMPLETE</div>
+      <h2 class="epilogue-endcard-title">The Scattering of the Nations</h2>
+      <div class="title-divider"><span></span><i>&#10022;</i><span></span></div>
+      <div class="epilogue-endcard-next">NEXT CHAPTER: THE LAND OF UZ &mdash; THE TRIAL OF JOB (BOOK OF JOB)</div>
+    </div>
+  </div>
+  <div id="epilogue-fade" class="cinema-fade" aria-hidden="true"></div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="quest-panel">
+        <div class="quest-label">CHAPTER IV &middot; TOWER OF BABEL <span id="hud-pilgrim" class="hud-pilgrim"></span></div>
+        <div id="quest-title" class="quest-title">Step 1 of 8 &middot; The Table of Nations</div>
+        <div id="quest-subtitle" class="quest-subtitle">Visit the Euphrates Oasis Overlook to hear how Noah&rsquo;s sons spread across the earth</div>
+        <div class="blessings-row">
+          <button id="blessings-badge" class="blessings-badge blessings-btn" type="button" title="Open Blessings Unlocks">&#10024; <b id="blessings-count">0</b> Blessings <span class="blessings-shop-hint">&rsaquo;</span></button>
+          <span id="vitality-pill" class="vitality-pill hidden">&#9889; Vitality Boost</span>
+        </div>
+      </div>
+
+      <div class="compass-panel" id="compass-panel">
+        <div class="compass-arrow-wrap">
+          <div id="compass-arrow" class="compass-arrow">&#10148;</div>
+        </div>
+        <div class="compass-meta">
+          <div id="compass-label" class="compass-label">Step 1: Table of Nations</div>
+          <div id="compass-dist" class="compass-dist">-- m</div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <div class="chapters-wrap">
+          <button id="btn-chapters" class="hud-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Switch Chapters">
+            <span class="btn-icon">&#128218;</span>
+            <span>Chapters &#9662;</span>
+          </button>
+          <div id="chapters-menu" class="chapters-menu hidden" role="menu">
+            <div class="chapters-menu-head">The Book &middot; Chapters</div>
+            <a href="index.html" class="chapters-item" role="menuitem">
+              <span class="chapters-item-title"><span>Level 1 &middot; Garden of Eden</span><span class="chapters-pill">Play</span></span>
+              <span class="chapters-item-sub">Genesis 1&ndash;3 &middot; Creation &amp; The Fall</span>
+            </a>
+            <a href="level2.html" class="chapters-item" role="menuitem">
+              <span class="chapters-item-title"><span>Level 2 &middot; Outside Eden</span><span class="chapters-pill">Play</span></span>
+              <span class="chapters-item-sub">Genesis 4&ndash;5 &middot; Cain, Abel, Seth &amp; Enoch</span>
+            </a>
+            <a href="level3.html" class="chapters-item" role="menuitem">
+              <span class="chapters-item-title"><span>Level 3 &middot; Noah&rsquo;s Ark</span><span class="chapters-pill">Play</span></span>
+              <span class="chapters-item-sub">Genesis 6&ndash;9 &middot; The Great Flood &amp; Rainbow</span>
+            </a>
+            <a href="level4.html" class="chapters-item active" role="menuitem">
+              <span class="chapters-item-title"><span>Level 4 &middot; The Tower of Babel</span><span class="chapters-pill">Playing</span></span>
+              <span class="chapters-item-sub">Genesis 10&ndash;11 &middot; Nations &amp; Languages</span>
+            </a>
+            <div class="chapters-item coming-soon">
+              <span class="chapters-item-title"><span>Level 5 &middot; The Land of Uz (Job)</span><span class="chapters-pill">Next</span></span>
+              <span class="chapters-item-sub">Book of Job &middot; The Trial of Job</span>
+            </div>
+          </div>
+        </div>
+        <button id="btn-unlocks" class="hud-btn" type="button" title="Open Blessings Unlocks">
+          <span class="btn-icon">&#10024;</span>
+          <span>Unlocks</span>
+        </button>
+        <button id="btn-map" class="hud-btn" type="button" title="Level 3 Map &amp; Scripture (M / Tab / J)">
+          <span class="btn-icon">&#128506;&#65039;</span>
+          <span>Map <b id="journal-count">0/8</b></span>
+        </button>
+        <button id="btn-controls" class="hud-btn" title="Controls (? / H)">
+          <span class="btn-icon">?</span>
+          <span>Controls</span>
+        </button>
+        <button id="btn-audio" class="hud-btn" title="Toggle Audio">
+          <span id="audio-icon" class="btn-icon">&#128266;</span>
+          <span id="audio-label">Sound On</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Interaction Prompt -->
+    <div id="interact-prompt" class="interact-prompt hidden">
+      <span class="key-badge">E</span>
+      <span id="interact-text">Listen</span>
+    </div>
+
+    <!-- Bottom Controls Hint -->
+    <div class="hud-bottom">
+      <div class="controls-strip">
+        <span><b>WASD</b> Move</span>
+        <span><b>Drag / Q&middot;R</b> Orbit Camera</span>
+        <span><b>Shift</b> Sprint</span>
+        <span><b>Space</b> Jump</span>
+        <span><b>M / Tab / J</b> Map &amp; Scripture</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- iPhone & Mobile Touch Controls -->
+  <div id="mobile-controls" class="mobile-controls hidden" aria-label="Touch Controls">
+    <div id="mobile-look-zone" class="mobile-look-zone" aria-hidden="true"></div>
+    <div id="mobile-stick-zone" class="mobile-stick-zone" role="application" aria-label="Move Thumbstick">
+      <div class="mobile-stick-ring"></div>
+      <div id="mobile-stick-knob" class="mobile-stick-knob"></div>
+      <span class="mobile-stick-hint">Move</span>
+    </div>
+    <div class="mobile-action-pad">
+      <button id="btn-mobile-interact" class="mobile-btn mobile-btn-interact" type="button" aria-label="Interact">
+        <span class="mobile-btn-key">E</span>
+        <span id="mobile-interact-label" class="mobile-btn-label">Interact</span>
+      </button>
+      <button id="btn-mobile-call" class="mobile-btn mobile-btn-call hidden" type="button" aria-label="Call White Stallion">
+        <span class="mobile-btn-key">&#128014;</span>
+        <span class="mobile-btn-label">Call</span>
+      </button>
+      <button id="btn-mobile-dismount" class="mobile-btn mobile-btn-dismount hidden" type="button" aria-label="Dismount">
+        <span class="mobile-btn-key">&#8595;</span>
+        <span class="mobile-btn-label">Dismount</span>
+      </button>
+      <button id="btn-mobile-jump" class="mobile-btn mobile-btn-jump" type="button" aria-label="Jump">
+        <span class="mobile-btn-key">&#8593;</span>
+        <span class="mobile-btn-label">Jump</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Non-blocking Voice Caption Strip -->
+  <div id="voice-caption" class="voice-caption hidden" aria-live="polite">
+    <div id="voice-speaker" class="voice-speaker"></div>
+    <p id="voice-text" class="voice-text"></p>
+  </div>
+  <div id="journal-pill" class="journal-pill hidden" aria-live="polite">&#10022; Scripture Recorded</div>
+  <div id="blessing-toast" class="journal-pill blessing-toast hidden" aria-live="polite"></div>
+
+  <!-- Level 3 Scripture Journal -->
+  <div id="journal-modal" class="overlay hidden">
+    <div class="journal-card">
+      <div class="journal-header">
+        <div>
+          <div class="story-tag">THE BOOK &middot; CHAPTER IV</div>
+          <h2 class="journal-title">Scripture Journal</h2>
+          <div class="journal-translation">Scripture: Berean Standard Bible (BSB)</div>
+          <div id="journal-pilgrim" class="journal-pilgrim"></div>
+        </div>
+        <button id="btn-close-journal" class="btn-ghost">&times; Close</button>
+      </div>
+      <div id="journal-list" class="journal-list"></div>
+    </div>
+  </div>
+
+  <!-- Controls Guide Modal -->
+  <div id="controls-modal" class="overlay hidden" aria-label="Controls Guide">
+    <div class="journal-card controls-card">
+      <div class="journal-head">
+        <div>
+          <div class="story-tag">THE BOOK &middot; CONTROLS</div>
+          <h2 class="journal-title">How to Play</h2>
+        </div>
+        <button id="btn-close-controls" class="btn-ghost">&times; Close</button>
+      </div>
+      <div class="controls-grid">
+        <div class="controls-section">
+          <h3 class="controls-heading">PC / Keyboard &amp; Mouse</h3>
+          <ul class="controls-list">
+            <li><kbd>W A S D</kbd> / <kbd>Arrows</kbd><span>Walk around</span></li>
+            <li><kbd>Shift</kbd><span>Hold to sprint / gallop fast</span></li>
+            <li><kbd>Mouse Drag</kbd> / <kbd>Q &middot; R</kbd><span>Look &amp; turn camera</span></li>
+            <li><kbd>Space</kbd><span>Jump (or Pause in movie)</span></li>
+            <li><kbd>E</kbd><span>Listen to Scripture or ride a nearby animal</span></li>
+            <li><kbd>F</kbd><span>Dismount while riding</span></li>
+            <li><kbd>&#10024; Blessings</kbd><span>Click your Blessings pill (or Unlocks) for rewards &middot; press <kbd>G</kbd> to summon your White Stallion once unlocked</span></li>
+            <li><kbd>M</kbd> / <kbd>Tab</kbd> / <kbd>J</kbd><span>Open / close Level 3 Map &amp; Scripture (0/8) &middot; <kbd>Esc</kbd> closes</span></li>
+          </ul>
+        </div>
+        <div class="controls-section">
+          <h3 class="controls-heading">iPhone / Touch</h3>
+          <ul class="controls-list">
+            <li><kbd>Left Stick</kbd><span>Drag to walk &middot; outer gold rim to sprint / gallop</span></li>
+            <li><kbd>Right Side</kbd><span>Swipe to look around</span></li>
+            <li><kbd>Interact / Ride</kbd><span>Tap when glowing near a landmark or animal</span></li>
+            <li><kbd>Auto</kbd><span>Walk or ride near glowing fruit &amp; harvests to auto-collect Blessings + Vitality Boost</span></li>
+            <li><kbd>Dismount</kbd><span>Tap Dismount while riding</span></li>
+            <li><kbd>&#10024; Blessings</kbd><span>Tap your Blessings pill for Unlocks &middot; tap <b>&#128014; Call</b> once the White Stallion Whistle is unlocked</span></li>
+            <li><kbd>Map / Chapters</kbd><span>Use the top bar buttons anytime</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Blessings Unlocks Shop Modal -->
+  <div id="unlocks-modal" class="overlay unlocks-overlay hidden" role="dialog" aria-modal="true" aria-label="Blessings Unlocks">
+    <div class="unlocks-card">
+      <div class="unlocks-header">
+        <div class="unlocks-header-text">
+          <div class="story-tag">THE BOOK &middot; REWARDS</div>
+          <h2 class="unlocks-title">&#10024; Blessings Unlocks</h2>
+        </div>
+        <div id="unlocks-balance" class="unlocks-balance">&#10024; 0 Blessings Available</div>
+        <button id="btn-close-unlocks" class="btn-ghost unlocks-close" type="button" aria-label="Close Unlocks">&times;</button>
+      </div>
+      <p class="unlocks-sub">Spend Blessings earned across Eden, Outside Eden &amp; the Plain of Shinar on lasting rewards that carry into every chapter. Toggle any unlocked reward on or off anytime.</p>
+      <div id="unlocks-grid" class="unlocks-grid"></div>
+      <div class="unlocks-footer-tip">Tip: Harvest Cypress Figs, Valley Olives &amp; Honey Dates in the valley to earn more Blessings &#10024;</div>
+    </div>
+  </div>
+
+  <!-- Level 3 Interactive Map -->
+  <div id="map-modal" class="overlay map-overlay hidden" role="dialog" aria-modal="true" aria-label="Chapter IV Noah's Ark Map">
+    <div class="map-card">
+      <div class="map-header">
+        <div class="map-header-text">
+          <div class="story-tag">THE BOOK &middot; LEVEL 3 MAP</div>
+          <h2 class="map-title">Chapter IV &middot; Plain of Shinar &amp; The Ark</h2>
+        </div>
+        <div id="map-progress-badge" class="map-badge">0 / 8 Accomplished</div>
+        <button id="btn-close-map" class="btn-ghost map-close" type="button" aria-label="Close Map">&times;</button>
+      </div>
+      <div class="map-body">
+        <div class="map-canvas-wrap">
+          <canvas id="map-canvas" class="map-canvas" aria-label="Top-down map of the Plain of Shinar and Ark"></canvas>
+          <div class="map-legend">
+            <span><i class="lg lg-done">&#10003;</i> Accomplished</span>
+            <span><i class="lg lg-todo"></i> Not yet</span>
+            <span><i class="lg lg-you"></i> You</span>
+            <span><i class="lg lg-mount"></i> Wild horses</span>
+          </div>
+        </div>
+        <div class="map-side">
+          <div class="map-progress-row">
+            <span id="map-progress-label" class="map-progress-label">0 / 8 Accomplished</span>
+          </div>
+          <div class="map-progress-track"><div id="map-progress-fill" class="map-progress-fill"></div></div>
+          <ol id="map-checklist" class="map-checklist"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chapter IV Complete Screen -->
+  <div id="complete-modal" class="overlay hidden">
+    <div class="complete-card">
+      <div class="story-tag">CHAPTER IV COMPLETE</div>
+      <h1 class="complete-title">The Nations Scattered</h1>
+      <div class="title-divider"><span></span><i>&#10022;</i><span></span></div>
+      <p class="complete-body">
+        Upon the sunlit Plain of Shinar, the LORD came down to see the city and the tower the sons of men were building&mdash;confusing their language and scattering the nations across the face of all the earth.
+      </p>
+      <blockquote class="story-verse">
+        &ldquo;That is why it is called Babel, for there the LORD confused the language of the whole world, and from that place the LORD scattered them over the face of all the earth.&rdquo;
+      </blockquote>
+      <div class="story-ref">Genesis 11:9 (BSB)</div>
+
+      <div id="complete-summary" class="complete-summary"></div>
+
+      <div class="next-chapter-teaser">
+        <div class="teaser-label">NEXT CHAPTER</div>
+        <div class="teaser-title">Level 5: The Land of Uz &mdash; The Trial of Job &middot; Book of Job</div>
+        <p class="teaser-desc">Journey east to the Land of Uz to meet Job—a blameless and upright man—and walk through the timeless story of faith and endurance.</p>
+      </div>
+
+      <div class="complete-actions">
+        <button id="btn-explore" class="btn-primary">Free-Roam the Plain of Shinar (All 8/8 Open)</button>
+        <button id="btn-replay-epilogue" class="btn-secondary">Watch Scattering of the Nations Movie Again</button>
+        <button id="btn-open-journal-end" class="btn-secondary">Open Map &amp; Scripture</button>
+        <a href="level3.html" class="btn-secondary">&larr; Return to Level 3: Noah&rsquo;s Ark</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/level4_main.js?v=24"></script>
+</body>
+</html>
