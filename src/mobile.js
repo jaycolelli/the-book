@@ -86,6 +86,14 @@ export function createMobileControls(canvas, player, story, { getPhase }) {
   };
   stickZone.addEventListener('touchend', endStick, { passive: true });
   stickZone.addEventListener('touchcancel', endStick, { passive: true });
+  // Stuck-stick guard: a cancelled touch anywhere, or the page losing focus,
+  // always recenters the thumbstick and releases sprint.
+  window.addEventListener('touchcancel', () => { if (stickTouchId !== null) resetStick(); }, { passive: true });
+  window.addEventListener('blur', () => { resetStick(); lookTouchId = null; });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { resetStick(); lookTouchId = null; }
+  });
+  window.addEventListener('pagehide', () => { resetStick(); lookTouchId = null; });
 
   // Right-half touch-drag camera orbit
   lookZone.addEventListener('touchstart', (e) => {

@@ -484,6 +484,18 @@ export function buildPlayer(scene, camera, domElement) {
     keys[e.code] = false;
   });
 
+  // Stuck-key guard: if a key is held while a menu opens or the window loses
+  // focus, the browser can miss the key-up, leaving the pilgrim walking alone.
+  function clearKeys() {
+    for (const k in keys) keys[k] = false;
+    vStick.forward = 0;
+    vStick.right = 0;
+    vStick.sprinting = false;
+  }
+  window.addEventListener('blur', clearKeys);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearKeys(); });
+  window.addEventListener('pagehide', clearKeys);
+
   function inPreviewZone(clientX) {
     // Left part of the screen (the creator panel sits on the right on wide screens)
     if (window.innerWidth <= 860) return true;
@@ -800,9 +812,11 @@ export function buildPlayer(scene, camera, domElement) {
 
   return {
     root,
+    clearKeys,
     setControlsEnabled(v) {
       controlsEnabled = v;
-      if (!v) { vStick.forward = 0; vStick.right = 0; vStick.sprinting = false; }
+      if (!v) clearKeys();
+
     },
     setVisible(v) { root.visible = v; },
     setVirtualMove(forward, right, sprinting = false) {

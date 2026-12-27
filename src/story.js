@@ -406,7 +406,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=14';
+    const url = VOICE_BASE + line.file + '?v=15';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
         // An interrupted clip was replaced by a newer line, which owns the caption now
@@ -623,6 +623,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
 
   window.addEventListener('keydown', (e) => {
     if (document.body.dataset.phase && document.body.dataset.phase !== 'playing') return;
+    if (document.body.classList.contains('map-open')) return; // Level Map handles its own keys
     if (e.code === 'KeyE' && !modalOpen) {
       triggerInteract();
     }
@@ -668,6 +669,40 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     getSpeakingKey() { return speakingKey; },
     isClimaxRunning() { return climaxRunning; },
     getLandmarks() { return landmarks.map((l) => ({ id: l.id, x: l.pos.x, z: l.pos.z, discovered: l.discovered, stage: l.stage })); },
+    // Level Map: the 10 Level 1 points at their world (x, z), with accomplished state
+    getMapPoints() {
+      const friendly = {
+        light: 'Let There Be Light',
+        waters: 'The Living Waters',
+        earth: 'The Lush Earth',
+        creatures: 'The Living Creatures',
+        tree_of_life: 'Tree of Life',
+        tree_of_knowledge: 'Tree of Knowledge',
+      };
+      const pts = landmarks.map((lm) => ({
+        id: lm.id,
+        kind: 'landmark',
+        name: friendly[lm.id] || lm.title,
+        ref: lm.discovered ? lm.ref : 'Explore Eden',
+        x: lm.pos.x,
+        z: lm.pos.z,
+        done: !!lm.discovered,
+      }));
+      const has = (id) => [...journaledChars].some((k) => journalCharacterId(k) === id);
+      const savedRef = (id, fallback) => {
+        const cj = charJournal.find((c) => journalCharacterId(c.key) === id && c.ref);
+        return cj ? cj.ref : fallback;
+      };
+      const adamP = characters && characters.adam ? characters.adam.root.position : { x: 7.2, z: 12.2 };
+      const eveP = characters && characters.eve ? characters.eve.root.position : { x: 10.6, z: 7.6 };
+      const godP = characters && characters.godPresence ? characters.godPresence.pos : { x: 0, z: -11.5 };
+      pts.push({ id: 'npc_adam', kind: 'character', name: 'Adam', ref: has('npc_adam') ? savedRef('npc_adam', 'Genesis 2:20') : 'Explore Eden', x: adamP.x, z: adamP.z, done: has('npc_adam') });
+      pts.push({ id: 'npc_eve', kind: 'character', name: 'Eve', ref: has('npc_eve') ? savedRef('npc_eve', 'Genesis 2:18') : 'Explore Eden', x: eveP.x, z: eveP.z, done: has('npc_eve') });
+      pts.push({ id: 'god_presence', kind: 'character', name: "God's Presence", ref: has('god_presence') ? savedRef('god_presence', 'Genesis 2:15–17') : 'Explore Eden', x: godP.x, z: godP.z, done: has('god_presence') });
+      pts.push({ id: 'serpent_whisper', kind: 'character', name: 'The Serpent', ref: has('serpent_whisper') ? savedRef('serpent_whisper', 'Genesis 3:1') : 'Explore Eden', x: 46, z: -10, done: has('serpent_whisper') });
+      return pts;
+    },
+    getMapProgress() { return { done: getJournalUnlockedCount(), total: JOURNAL_TOTAL }; },
     hasStoryTarget() { return !!(activeLandmark || activeCharacter); },
     getActivePrompt() {
       if (modalOpen) return null;

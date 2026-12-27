@@ -8,14 +8,15 @@ import { buildTerrain, getRiverFactor } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildSkyAndLighting } from './sky.js';
 import { buildVegetation } from './vegetation.js';
-import { buildWildlife } from './wildlife.js?v=14';
-import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=14';
-import { buildEdenCharacters } from './characters.js?v=14';
-import { createAudioEngine } from './audio.js?v=14';
-import { buildStorySystem } from './story.js?v=14';
+import { buildWildlife } from './wildlife.js?v=15';
+import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=15';
+import { buildEdenCharacters } from './characters.js?v=15';
+import { createAudioEngine } from './audio.js?v=15';
+import { buildStorySystem } from './story.js?v=15';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js?v=14';
-import { createMobileControls } from './mobile.js?v=14';
+import { createCreationPrologue } from './prologue.js?v=15';
+import { createMobileControls } from './mobile.js?v=15';
+import { createLevelMap } from './map.js?v=15';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -281,12 +282,7 @@ if (cinemaSoundBtn) {
   });
   syncCinemaSoundBtn();
 }
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyM' && phase === 'playing') {
-    updateAudioBtn(audio.toggleMute());
-    syncCinemaSoundBtn();
-  }
-});
+// Note: M (and Tab) now open the Level Map (see src/map.js); sound is toggled with the Sound button.
 
 // Resize handling
 window.addEventListener('resize', () => {
@@ -337,6 +333,18 @@ function animate() {
   if (composer) { composer.render(); } else { renderer.render(scene, camera); }
 }
 
+// Interactive Level Map & Accomplished Checklist
+const levelMap = createLevelMap({
+  story,
+  player,
+  wildlife,
+  characters,
+  canOpen: () => phase === 'playing',
+  onOpenChange: (isOpen) => {
+    if (phase === 'playing') player.setControlsEnabled(!isOpen && !story.isModalOpen());
+  },
+});
+
 animate();
 
 // Expose read-only debug handle for automated checks
@@ -350,4 +358,5 @@ window.__theBook = {
   story,
   mobile,
   wildlife,
+  levelMap,
 };
