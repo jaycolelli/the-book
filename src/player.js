@@ -486,6 +486,8 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
   const WORLD_RADIUS = typeof opts.worldRadius === 'number' ? opts.worldRadius : DEFAULT_WORLD_RADIUS;
   // v25: walkable boundary radius (defaults to the old WORLD_RADIUS - 38 circle when not given)
   const WALK_RADIUS = typeof opts.walkRadius === 'number' ? opts.walkRadius : WORLD_RADIUS - 38;
+  // v28: optional gentle southern stop (Level 1: stand at the four-river split and watch the rivers run on, never reach their end)
+  const SOUTH_MAX_Z = typeof opts.southMaxZ === 'number' ? opts.southMaxZ : Infinity;
   const root = new THREE.Group();
   const startX = typeof opts.startX === 'number' ? opts.startX : 14;
   const startZ = typeof opts.startZ === 'number' ? opts.startZ : 24;
@@ -771,6 +773,7 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
       px = m.position.x - rx * side;
       pz = m.position.z - rz * side;
     }
+    if (pz > SOUTH_MAX_Z) pz = SOUTH_MAX_Z;
     root.position.set(px, Math.max(getTerrainHeight(px, pz), WATER_LEVEL - 0.55), pz);
     root.rotation.y = mountHeadingToPlayerYaw(h);
     velY = 0;
@@ -828,6 +831,7 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
         m.position.x = (m.position.x / dist) * clampR;
         m.position.z = (m.position.z / dist) * clampR;
       }
+      if (m.position.z > SOUTH_MAX_Z) m.position.z = SOUTH_MAX_Z;
 
       // Animal faces local +X: heading = atan2(-dz, dx)
       const targetH = Math.atan2(-moveVec.z, moveVec.x);
@@ -866,6 +870,15 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
       wildlifeRef.animateRidden(m, dt, elapsed, moving, galloping && moving, !mountOnGround);
     } else {
       m.position.y = getTerrainHeight(m.position.x, m.position.z) + u.jumpY;
+      // v28 fallback: swing the mount's legs even if a world forgot to expose animateRidden
+      if (u.legs && u.legs.length) {
+        u.gaitPhase = (u.gaitPhase || 0) + dt * (moving ? (galloping ? 12 : 7.6) : 1.5);
+        const amp = moving ? (galloping ? 0.7 : 0.45) : 0;
+        const sw = [1, -1, -1, 1];
+        for (let i = 0; i < u.legs.length; i++) {
+          u.legs[i].rotation.z = Math.sin(u.gaitPhase + (i >= 2 ? 0.4 : 0)) * amp * sw[i % 4];
+        }
+      }
     }
 
     seatRider(dt, elapsed, moving, galloping && moving);
@@ -1072,6 +1085,7 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
           root.position.x = (root.position.x / dist) * clampR;
           root.position.z = (root.position.z / dist) * clampR;
         }
+        if (root.position.z > SOUTH_MAX_Z) root.position.z = SOUTH_MAX_Z;
 
         // Smoothly face movement direction
         const targetRot = Math.atan2(moveVec.x, moveVec.z);

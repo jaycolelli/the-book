@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight, getStreamCenterZ, WORLD_RADIUS } from './level3_world.js?v=27';
+import { getTerrainHeight, getStreamCenterZ, WORLD_RADIUS } from './level3_world.js?v=28';
 
 // ============================================================================
 // THE BOOK — Level 3 Story, Strict Sequential BSB Encounters (1 -> 8) & Map
@@ -413,7 +413,7 @@ export function buildLevel3Story(scene, audio, onModalChange) {
     };
 
     if (audio && audio.playVoice) {
-      audio.playVoice(`${VOICE_BASE}${pt.file}?v=27`, onVoiceEnd, pt.id);
+      audio.playVoice(`${VOICE_BASE}${pt.file}?v=28`, onVoiceEnd, pt.id);
     } else {
       captionTimer = setTimeout(onVoiceEnd, 9000);
     }

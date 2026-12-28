@@ -197,11 +197,14 @@ function createSheep(seed) {
   const legGeo = new THREE.CylinderGeometry(0.045, 0.036, 0.44, 6);
   const legs = [];
   for (const [lx, lz] of [[0.3, 0.16], [0.3, -0.16], [-0.3, 0.16], [-0.3, -0.16]]) {
+    const hip = new THREE.Group(); // v28: top-pivoted so the leg swings from the hip
+    hip.position.set(lx, 0.44, lz);
     const leg = new THREE.Mesh(legGeo, faceMat);
-    leg.position.set(lx, 0.22, lz);
+    leg.position.y = -0.22;
     leg.castShadow = true;
-    g.add(leg);
-    legs.push(leg);
+    hip.add(leg);
+    g.add(hip);
+    legs.push(hip);
   }
 
   g.userData = { headPivot, legs, phase: seed * 1.9 };

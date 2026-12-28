@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadBlessings, saveBlessings } from './unlocks.js?v=27';
+import { loadBlessings, saveBlessings } from './unlocks.js?v=28';
 
 // ============================================================================
 // THE BOOK — Reusable 3D Biblical Biome & Set-Piece World Generator
@@ -151,12 +151,16 @@ function buildAnimalMesh(kind, idx) {
     [-0.48 * scale, legH * 0.5, 0.2 * scale],
     [-0.48 * scale, legH * 0.5, -0.2 * scale],
   ];
+  // v28: top-pivoted hip groups so each leg swings from the shoulder/hip (not spinning around its middle)
   const legs = legOffsets.map(([lx, ly, lz]) => {
+    const hip = new THREE.Group();
+    hip.position.set(lx, legH, lz);
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075 * scale, 0.055 * scale, legH, 6), kind === 'sheep' ? darkMat : bodyMat);
-    leg.position.set(lx, ly, lz);
+    leg.position.y = -legH * 0.5;
     leg.castShadow = true;
-    g.add(leg);
-    return leg;
+    hip.add(leg);
+    g.add(hip);
+    return hip;
   });
 
   // Tail
@@ -1427,6 +1431,11 @@ export function buildChapterWorld(scene, player, audio, cfg) {
     getRiverCenterX,
     hasRiver,
     animateMountGait,
+    // v28: player.js drives the ridden mount through animateRidden — without this the ridden horse froze its legs
+    animateRidden(m, dt, el, moving, galloping, airborne) {
+      m.position.y = getTerrainHeight(m.position.x, m.position.z) + (m.userData.jumpY || 0);
+      animateMountGait(m, dt, el, moving, galloping, airborne);
+    },
     releaseMount,
     getNearbyFruit: () => null,
     getFruitPrompt: () => null,

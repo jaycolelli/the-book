@@ -236,7 +236,7 @@ export function buildChapterStory(scene, audio, cfg, getTerrainHeight, onModalCh
     };
 
     if (audio && audio.playVoice && !storyReadingFallback) {
-      audio.playVoice(`${VOICE_BASE}${pt.file}?v=27`, onVoiceEnd, pt.id);
+      audio.playVoice(`${VOICE_BASE}${pt.file}?v=28`, onVoiceEnd, pt.id);
     } else {
       captionTimer = setTimeout(() => onVoiceEnd(pt.id, false), 6500);
     }

@@ -26,13 +26,15 @@ export function getHeadwaterBranches() {
   const dl = Math.hypot(slope, 1);
   const p1 = [p0[0] + (slope / dl) * 9, p0[1] + (1 / dl) * 9];
   // Fan gently southward so all four channels stay in view from the end of the canyon
+  // v28: all four headwaters run on far south toward the terrain edge (~z = 170), well past the
+  // gentle southern stop at z = 112, so from the split they stretch away between the mountains.
   const specs = [
-    { name: 'Pishon', end: [-36, 125], ctrl: [-26, 99] },
-    { name: 'Gihon', end: [-13, 127], ctrl: [-10, 101] },
-    { name: 'Tigris', end: [7, 127], ctrl: [5, 101] },
-    { name: 'Euphrates', end: [27, 125], ctrl: [19, 99] },
+    { name: 'Pishon', end: [-50, 168], ctrl: [-26, 99] },
+    { name: 'Gihon', end: [-19, 171], ctrl: [-10, 101] },
+    { name: 'Tigris', end: [11, 171], ctrl: [5, 101] },
+    { name: 'Euphrates', end: [40, 168], ctrl: [19, 99] },
   ];
-  const N = 72;
+  const N = 110;
   cache = specs.map((s) => {
     const pts = [];
     for (let i = 0; i <= N; i++) {
@@ -86,7 +88,7 @@ export function getDeltaCarve(x, z) {
   // Open basin at the junction: wide, reaching well south so the split into four channels is seen from the canyon end
   const jx = getRiverCenterX(DELTA_CENTER_Z);
   const dzs = z - DELTA_CENTER_Z;
-  const rz = dzs < 0 ? 12 : 15;
+  const rz = dzs < 0 ? 12 : 9; // v28: shorter basin so the four channels separate clearly just south of the split
   const ex = (x - jx) / 17, ez = dzs / rz;
   const e = Math.hypot(ex, ez);
   let basin = 1 - smooth((e - 0.66) / 0.34);

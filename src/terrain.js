@@ -57,7 +57,7 @@ export function getRiverFactor(x, z) {
   const hw = getRiverHalfWidth(z);
   const dist = Math.abs(x - rx);
   let mainF = 0;
-  if (z > -66 && z < 118) {
+  if (z > -66 && z < FORK_START_Z + 4) {
     mainF = Math.max(0, 1 - dist / (hw + 4.5));
     mainF = mainF * mainF * (3 - 2 * mainF);
   }
@@ -103,11 +103,16 @@ export function getTerrainHeight(x, z) {
   const rx = getRiverCenterX(z);
   const hw = getRiverHalfWidth(z);
   const rDist = Math.abs(x - rx);
-  if (z > -66 && z < 125) {
+  // v28: the single River of Eden stops at the split (FORK_START_Z) so only the FOUR headwaters run south
+  if (z > -66 && z < FORK_START_Z + 5) {
     const bankOuter = hw + 7.5;
     if (rDist < bankOuter) {
       const t = 1 - rDist / bankOuter;
-      const smooth = t * t * (3 - 2 * t);
+      let smooth = t * t * (3 - 2 * t);
+      if (z > FORK_START_Z - 1) {
+        const f = THREE.MathUtils.clamp((z - (FORK_START_Z - 1)) / 6, 0, 1);
+        smooth *= 1 - f * f * (3 - 2 * f);
+      }
       const bedDepth = rDist < hw ? -2.2 : THREE.MathUtils.lerp(h, -1.6, smooth);
       h = THREE.MathUtils.lerp(h, bedDepth, smooth);
     }
@@ -171,8 +176,12 @@ function createGroundDetailTexture() {
 export function buildTerrain(scene) {
   const size = 290;
   const segs = 220;
-  const geom = new THREE.PlaneGeometry(size, size, segs, segs);
+  // v28: keep the original 290m terrain exactly as before, and extend it 40m further south (+z)
+  // so the four headwaters can run on toward z ~ 170 between the southern mountains.
+  const SOUTH_EXT = 40;
+  const geom = new THREE.PlaneGeometry(size, size + SOUTH_EXT, segs, Math.round(segs * (size + SOUTH_EXT) / size));
   geom.rotateX(-Math.PI / 2);
+  geom.translate(0, 0, SOUTH_EXT / 2); // shift south (+z): covers z -145 .. +185
 
   const pos = geom.attributes.position;
   const colors = new Float32Array(pos.count * 3);

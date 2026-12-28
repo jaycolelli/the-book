@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { WATER_LEVEL, getRiverCenterX, getTerrainHeight } from './terrain.js';
-import { getHeadwaterBranches } from './headwaters.js?v=27';
+import { getHeadwaterBranches } from './headwaters.js?v=28';
 
 export function buildWater(scene) {
   const wfX = getRiverCenterX(-60);
@@ -17,8 +17,10 @@ export function buildWater(scene) {
   };
 
   // Sparkling animated River of Eden water plane
-  const waterGeom = new THREE.PlaneGeometry(250, 250, 140, 140);
+  // v28: extend the water plane 45m south so the lengthened four headwaters stay covered with sparkling water
+  const waterGeom = new THREE.PlaneGeometry(250, 295, 140, 165);
   waterGeom.rotateX(-Math.PI / 2);
+  waterGeom.translate(0, 0, 22.5); // shift south (+z): covers z -125 .. +170
 
   const waterMat = new THREE.ShaderMaterial({
     uniforms,

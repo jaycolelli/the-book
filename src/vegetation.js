@@ -1,6 +1,17 @@
 import * as THREE from 'three';
 import { getTerrainHeight, getRiverFactor, noise2D } from './terrain.js';
 
+// v28: keep trees off steep canyon walls and out of the southern four-headwaters canyon
+function terrainSlopeTooSteep(x, z) {
+  const d = 2;
+  const hx = getTerrainHeight(x + d, z) - getTerrainHeight(x - d, z);
+  const hz = getTerrainHeight(x, z + d) - getTerrainHeight(x, z - d);
+  return Math.abs(hx) > 1.3 || Math.abs(hz) > 1.3 || Math.hypot(hx, hz) > 1.3;
+}
+function inSouthernHeadwatersZone(x, z) {
+  return z > 68 && Math.abs(x) < 55;
+}
+
 // Seeded PRNG so Eden layout is deterministic and art-directed
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -671,6 +682,7 @@ export function buildVegetation(scene) {
     const y = getTerrainHeight(x, z);
     if (y < 1.3 || y > 16) continue;
     if (getRiverFactor(x, z) > 0.25) continue;
+    if (terrainSlopeTooSteep(x, z) || inSouthernHeadwatersZone(x, z)) continue;
 
     let blocked = false;
     for (const [cx, cz, cr] of clearZones) {
@@ -726,6 +738,7 @@ export function buildVegetation(scene) {
     const z = Math.sin(a) * r;
     const y = getTerrainHeight(x, z);
     if (y < 4.5) continue;
+    if (terrainSlopeTooSteep(x, z) || inSouthernHeadwatersZone(x, z)) continue;
     // Keep waterfall face clear
     if (z < -52 && Math.abs(x + 28) < 16) continue;
 

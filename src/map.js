@@ -3,7 +3,7 @@ import {
   getTerrainHeight, getRiverCenterX, getRiverHalfWidth, getStreamCenterZ,
   noise2D, WATER_LEVEL, WORLD_RADIUS,
 } from './terrain.js';
-import { getHeadwaterBranches, branchDistance, MAIN_RIVER_END_Z } from './headwaters.js?v=27';
+import { getHeadwaterBranches, branchDistance, MAIN_RIVER_END_Z } from './headwaters.js?v=28';
 
 const MAP_EXTENT = 140; // v25: show the wider walkable area incl. the southern four-river delta (was 112) // world units from center to each map edge
 

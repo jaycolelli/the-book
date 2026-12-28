@@ -253,11 +253,14 @@ function createDeer(antlers = true) {
 
   const legs = [];
   for (const [lx, lz] of [[0.34, 0.14], [0.34, -0.14], [-0.36, 0.14], [-0.36, -0.14]]) {
+    const hip = new THREE.Group(); // v28: top-pivoted
+    hip.position.set(lx, 0.92, lz);
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.036, 0.92, 6), coatMat);
-    leg.position.set(lx, 0.46, lz);
+    leg.position.y = -0.46;
     leg.castShadow = true;
-    g.add(leg);
-    legs.push(leg);
+    hip.add(leg);
+    g.add(hip);
+    legs.push(hip);
   }
   g.userData = { legs };
   return g;
@@ -284,10 +287,13 @@ function createSheep(darkWool = false) {
 
   const legs = [];
   for (const [lx, lz] of [[0.24, 0.16], [0.24, -0.16], [-0.26, 0.16], [-0.26, -0.16]]) {
+    const hip = new THREE.Group(); // v28: top-pivoted
+    hip.position.set(lx, 0.44, lz);
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.44, 6), faceMat);
-    leg.position.set(lx, 0.22, lz);
-    g.add(leg);
-    legs.push(leg);
+    leg.position.y = -0.22;
+    hip.add(leg);
+    g.add(hip);
+    legs.push(hip);
   }
   g.userData = { headPivot, legs };
   return g;
