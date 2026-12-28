@@ -16,6 +16,8 @@ export default {
     "facing": -2.4
   },
   "biome": {
+    "biomeStyle": "galilee_mediterranean",
+    "architecture": "galilee_roman",
     "skyColor": 3901124,
     "fogColor": 9159400,
     "fogDensity": 0.0035,

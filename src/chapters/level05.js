@@ -12,6 +12,8 @@ export default {
   audioBase: 'audio/ch05/',
   spawn: { x: -24, z: 28, facing: Math.PI * 0.78 },
   biome: {
+    biomeStyle: 'uz_steppe',
+    architecture: 'patriarchal',
     skyColor: 0xdab88c,
     fogColor: 0xdab88c,
     fogDensity: 0.0048,

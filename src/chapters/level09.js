@@ -12,6 +12,8 @@ export default {
   audioBase: 'audio/ch09/',
   spawn: { x: -24, z: 26, facing: Math.PI * 0.78 },
   biome: {
+    biomeStyle: 'egypt_nile',
+    architecture: 'egypt',
     skyColor: 0xdfb982,
     fogColor: 0xdfb982,
     fogDensity: 0.0046,

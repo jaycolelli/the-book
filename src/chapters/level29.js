@@ -16,6 +16,8 @@ export default {
     "facing": -2.4
   },
   "biome": {
+    "biomeStyle": "mesopotamia_babylon",
+    "architecture": "babylon_mesopotamia",
     "skyColor": 8149574,
     "fogColor": 10186836,
     "fogDensity": 0.004,

@@ -17,6 +17,8 @@ export default {
     "facing": -2.4
   },
   "biome": {
+    "biomeStyle": "new_jerusalem",
+    "architecture": "new_jerusalem",
     "skyColor": 2374507,
     "fogColor": 6455480,
     "fogDensity": 0.0028,

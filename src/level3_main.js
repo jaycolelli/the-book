@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=32';
-import { createAudioEngine } from './audio.js?v=32';
-import { createMobileControls } from './mobile.js?v=32';
-import { buildLevel3World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level3_world.js?v=32';
-import { buildLevel3Story, createLevel3Map } from './level3_story.js?v=32';
-import { createFloodRainbowEpilogue } from './level3_epilogue.js?v=32';
-import { createUnlocksSystem } from './unlocks.js?v=32';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=33';
+import { createAudioEngine } from './audio.js?v=33';
+import { createMobileControls } from './mobile.js?v=33';
+import { buildLevel3World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level3_world.js?v=33';
+import { buildLevel3Story, createLevel3Map } from './level3_story.js?v=33';
+import { createFloodRainbowEpilogue } from './level3_epilogue.js?v=33';
+import { createUnlocksSystem } from './unlocks.js?v=33';
 
 // ============================================================================
 // THE BOOK — Chapter III: Noah's Ark & the Great Flood (Genesis 6–9)
@@ -24,8 +24,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 460);
 
 const audio = createAudioEngine({
-  epilogueSrc: 'audio/level3/epilogue_flood_rainbow.mp3?v=32',
-  primeVoiceSrc: 'audio/level3/p1_call.mp3?v=32',
+  epilogueSrc: 'audio/level3/epilogue_flood_rainbow.mp3?v=33',
+  primeVoiceSrc: 'audio/level3/p1_call.mp3?v=33',
   skipProloguePreload: true,
 });
 

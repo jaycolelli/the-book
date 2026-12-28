@@ -16,6 +16,8 @@ export default {
     "facing": -2.4
   },
   "biome": {
+    "biomeStyle": "royal_jerusalem",
+    "architecture": "royal_jerusalem",
     "skyColor": 7031618,
     "fogColor": 8872019,
     "fogDensity": 0.0044,

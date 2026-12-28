@@ -16,6 +16,8 @@ export default {
     "facing": 3.141592653589793
   },
   "biome": {
+    "biomeStyle": "sinai_canyon",
+    "architecture": "wilderness",
     "skyColor": 9025494,
     "fogColor": 10405598,
     "fogDensity": 0.0036,

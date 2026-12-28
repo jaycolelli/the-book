@@ -16,6 +16,8 @@ export default {
     "facing": -2.4
   },
   "biome": {
+    "biomeStyle": "canaan_hills",
+    "architecture": "canaan_israel",
     "skyColor": 15913356,
     "fogColor": 15454356,
     "fogDensity": 0.0034,

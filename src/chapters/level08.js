@@ -12,6 +12,8 @@ export default {
   audioBase: 'audio/ch08/',
   spawn: { x: -24, z: 26, facing: Math.PI * 0.78 },
   biome: {
+    biomeStyle: 'canaan_hills',
+    architecture: 'patriarchal',
     skyColor: 0x3b4d78,
     fogColor: 0x45567e,
     fogDensity: 0.0046,

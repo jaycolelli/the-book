@@ -16,6 +16,8 @@ export default {
     "facing": -2.4
   },
   "biome": {
+    "biomeStyle": "mesopotamia_babylon",
+    "architecture": "babylon_mesopotamia",
     "skyColor": 3886456,
     "fogColor": 5663126,
     "fogDensity": 0.0038,
@@ -41,7 +43,7 @@ export default {
       "z": 12
     },
     {
-      "type": "pharaoh_palace",
+      "type": "susa_courtyard",
       "x": 18,
       "z": -12
     },

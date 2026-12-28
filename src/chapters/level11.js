@@ -16,6 +16,8 @@ export default {
     "facing": 2.4504422698000385
   },
   "biome": {
+    "biomeStyle": "egypt_nile",
+    "architecture": "egypt",
     "skyColor": 14923906,
     "fogColor": 14463098,
     "fogDensity": 0.0044,

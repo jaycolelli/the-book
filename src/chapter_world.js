@@ -1,10 +1,20 @@
 import * as THREE from 'three';
-import { loadBlessings, saveBlessings } from './unlocks.js?v=32';
+import { loadBlessings, saveBlessings } from './unlocks.js?v=33';
+import {
+  BIOME_PROFILES,
+  resolveBiomeStyle,
+  resolveArchitectureStyle,
+  sampleBiomeTerrain,
+  colorBiomeVertex,
+  buildBedouinRidgeTent,
+  addBiomeHorizonAndClouds,
+  addEraBuildings,
+} from './chapter_biomes.js?v=33';
 
 // ============================================================================
 // THE BOOK — Reusable 3D Biblical Biome & Set-Piece World Generator
-// Wide 132m walkable radius, terrain out to 170m, every ground animal ridable,
-// 12 auto-collecting Blessings, rich iconic 3D set pieces.
+// Wide 132m walkable radius, terrain out to 170m, 8 distinct biome profiles,
+// era-authentic grounded buildings, every ground animal ridable, 12 Blessings.
 // ============================================================================
 
 export const WORLD_RADIUS = 170;
@@ -13,6 +23,7 @@ export const WATER_LEVEL = -0.35;
 
 export function createTerrainSampler(cfg) {
   const b = cfg.biome || {};
+  const profileName = resolveBiomeStyle(cfg);
   const seed = (cfg.id || 5) * 1.73;
   const hillAmp = b.hillAmp ?? 2.2;
   const hasRiver = !!b.river;
@@ -24,34 +35,7 @@ export function createTerrainSampler(cfg) {
   }
 
   function getTerrainHeight(x, z) {
-    const r = Math.hypot(x, z);
-    // Gentle rolling hills across the valley
-    let h = (
-      Math.sin(x * 0.032 + seed) * Math.cos(z * 0.028 - seed * 0.5) * hillAmp +
-      Math.sin((x + z) * 0.018 + seed * 1.3) * (hillAmp * 0.65) +
-      Math.cos(x * 0.065 - z * 0.05) * (hillAmp * 0.25)
-    );
-    // Keep central story area gently graded
-    const centerFlat = Math.max(0, 1 - r / 52);
-    h = h * (1 - centerFlat * 0.45) + 0.55;
-
-    // Optional elevated ridge / mountain for Moriah / Bethel / Sinai
-    if (b.ridge) {
-      const dx = x - b.ridge.x;
-      const dz = z - b.ridge.z;
-      const rd = Math.hypot(dx, dz);
-      if (rd < b.ridge.radius) {
-        const t = Math.cos((rd / b.ridge.radius) * Math.PI * 0.5);
-        h += t * t * b.ridge.height;
-      }
-    }
-
-    // Outer mountain rim beyond walkable radius (134m -> 170m)
-    if (r > 134) {
-      const t = Math.min(1, (r - 134) / 36);
-      const peak = 1 + 0.35 * Math.sin(Math.atan2(z, x) * 7 + seed);
-      h += t * t * 24 * peak;
-    }
+    let h = sampleBiomeTerrain(profileName, x, z, seed, hillAmp, b, cfg);
 
     // Optional river channel
     if (hasRiver) {
@@ -65,7 +49,7 @@ export function createTerrainSampler(cfg) {
     return h;
   }
 
-  return { getTerrainHeight, getRiverCenterX, hasRiver, riverWidth };
+  return { getTerrainHeight, getRiverCenterX, hasRiver, riverWidth, profileName };
 }
 
 function makeMat(color, roughness = 0.88, metalness = 0.05, emissive = 0x000000, emissiveIntensity = 0) {
@@ -185,7 +169,7 @@ function buildAnimalMesh(kind, idx) {
 }
 
 // ---- Iconic 3D Set-Piece Builders ----
-function addSetPiece(scene, sp, getTerrainHeight, animatedList) {
+function addSetPiece(scene, sp, getTerrainHeight, animatedList, cfg) {
   const gx = sp.x || 0;
   const gz = sp.z || 0;
   const gy = getTerrainHeight(gx, gz);
@@ -266,14 +250,15 @@ function addSetPiece(scene, sp, getTerrainHeight, animatedList) {
   } else if (type === 'nomad_tents' || type === 'shepherd_camp' || type === 'caravan_camp' || type === 'colorful_tent') {
     const tentColors = type === 'colorful_tent'
       ? [0xc93b3b, 0x2d66b8, 0xdba028]
-      : (type === 'caravan_camp' ? [0xb55a30, 0xd6b072, 0x7d4c2c] : [0x8c6848, 0xa8825d, 0x6f5138]);
-    const offsets = [[0, 0, 1.25], [-7.2, 4.4, 0.9], [6.8, -3.8, 0.95]];
+      : (type === 'caravan_camp' ? [0xb55a30, 0x8f5534, 0x7d4c2c] : [0x8c603e, 0x9e724e, 0x6f4b32]);
+    const stripeColors = type === 'colorful_tent'
+      ? [0xf2d16b, 0xf5ecd6, 0x2d66b8]
+      : [0xe0c896, 0xd4b67c, 0xc9a86c];
+    const offsets = [[0, 0, 1.15], [-7.4, 4.6, 0.88], [7.0, -3.8, 0.92]];
     offsets.forEach(([ox, oz, sc], i) => {
-      const tMat = makeMat(tentColors[i % tentColors.length], 0.92);
-      const tent = new THREE.Mesh(new THREE.ConeGeometry(3.6 * sc, 3.4 * sc, 4), tMat);
-      tent.position.set(ox, 1.6 * sc, oz);
-      tent.rotation.y = Math.PI * 0.25 + i * 0.4;
-      tent.castShadow = true; tent.receiveShadow = true;
+      const tent = buildBedouinRidgeTent(tentColors[i % tentColors.length], sc, stripeColors[i % stripeColors.length]);
+      tent.position.set(ox, 0, oz);
+      tent.rotation.y = 0.35 + i * 0.85;
       g.add(tent);
     });
     // Warm campfire
@@ -417,6 +402,8 @@ function addSetPiece(scene, sp, getTerrainHeight, animatedList) {
       g.add(rock);
     }
   } else if (type === 'pyramid') {
+    // STRICT RULE: Pyramids ONLY render in Egypt levels (Levels 9, 10, 11, 12)
+    if (cfg && (cfg.id < 9 || cfg.id > 12)) return null;
     const pyr = new THREE.Mesh(new THREE.ConeGeometry(sp.size || 22, sp.height || 26, 4), sandBrickMat);
     pyr.position.y = (sp.height || 26) * 0.5 - 0.5;
     pyr.rotation.y = Math.PI * 0.25;
@@ -2716,18 +2703,21 @@ function addSetPiece(scene, sp, getTerrainHeight, animatedList) {
 export function buildChapterWorld(scene, player, audio, cfg) {
   const b = cfg.biome || {};
   const sampler = createTerrainSampler(cfg);
-  const { getTerrainHeight, getRiverCenterX, hasRiver, riverWidth } = sampler;
+  const { getTerrainHeight, getRiverCenterX, hasRiver, riverWidth, profileName } = sampler;
+  const profile = BIOME_PROFILES[profileName] || BIOME_PROFILES.canaan_hills;
+  const archStyle = resolveArchitectureStyle(cfg);
+  const seed = (cfg.id || 5) * 1.73;
 
-  // ---- 1. Sky, Fog & Lighting ----
-  const skyColor = b.skyColor ?? 0xd8b98a;
-  const fogColor = b.fogColor ?? skyColor;
+  // ---- 1. Distinct Biome Sky, Fog & Lighting ----
+  const skyColor = profile.skyColor;
+  const fogColor = profile.fogColor;
   scene.background = new THREE.Color(skyColor);
-  scene.fog = new THREE.FogExp2(fogColor, b.fogDensity ?? 0.0052);
+  scene.fog = new THREE.FogExp2(fogColor, profile.fogDensity ?? 0.0038);
 
-  const hemi = new THREE.HemisphereLight(b.hemiSky ?? 0xfff0d4, b.hemiGround ?? 0x8b6e4e, b.hemiIntensity ?? 0.92);
+  const hemi = new THREE.HemisphereLight(profile.hemiSky, profile.hemiGround, profile.hemiIntensity);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(b.sunColor ?? 0xfff1cc, b.sunIntensity ?? 1.65);
+  const sun = new THREE.DirectionalLight(profile.sunColor, profile.sunIntensity);
   sun.position.set(62, 74, -48);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -2744,12 +2734,12 @@ export function buildChapterWorld(scene, player, audio, cfg) {
   // Sun disc in sky
   const sunDisc = new THREE.Mesh(
     new THREE.SphereGeometry(7.5, 16, 12),
-    new THREE.MeshBasicMaterial({ color: b.sunDiscColor ?? 0xfff5d1, fog: false })
+    new THREE.MeshBasicMaterial({ color: profile.sunDiscColor, fog: false })
   );
   sunDisc.position.set(145, 118, -110);
   scene.add(sunDisc);
 
-  // Optional starfield (visible in twilight/night biomes or during starry epilogue)
+  // Optional starfield (visible in heavenly/twilight biomes or during starry epilogue)
   const starGeo = new THREE.BufferGeometry();
   const starPos = new Float32Array(360 * 3);
   for (let i = 0; i < 360; i++) {
@@ -2765,22 +2755,17 @@ export function buildChapterWorld(scene, player, audio, cfg) {
     color: 0xfff5d4,
     size: 2.0,
     transparent: true,
-    opacity: b.starOpacity ?? 0.0,
+    opacity: profile.starOpacity ?? 0.0,
     fog: false,
   });
   const starField = new THREE.Points(starGeo, starMat);
   scene.add(starField);
 
-  // ---- 2. Sculpted Terrain Mesh (170m radius, vertex-colored by height & biome) ----
+  // ---- 2. Sculpted Biome Terrain Mesh (170m radius, multi-tone vertex-colored) ----
   const segs = 128;
   const size = WORLD_RADIUS * 2;
   const terrainGeo = new THREE.PlaneGeometry(size, size, segs, segs);
   terrainGeo.rotateX(-Math.PI * 0.5);
-
-  const cLow = new THREE.Color(b.groundLow ?? 0xc9a875);
-  const cMid = new THREE.Color(b.groundMid ?? 0xb8945e);
-  const cHigh = new THREE.Color(b.groundHigh ?? 0x8f7a5b);
-  const cBank = new THREE.Color(b.bankColor ?? 0x6f8c4a);
 
   const pos = terrainGeo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
@@ -2792,16 +2777,8 @@ export function buildChapterWorld(scene, player, audio, cfg) {
     const y = getTerrainHeight(x, z);
     pos.setY(i, y);
 
-    const t = Math.max(0, Math.min(1, (y + 1) / 14));
-    tmpCol.copy(cLow).lerp(cMid, Math.min(1, t * 2));
-    if (t > 0.5) tmpCol.lerp(cHigh, (t - 0.5) * 2);
-    if (hasRiver) {
-      const dist = Math.abs(x - getRiverCenterX(z));
-      if (dist < riverWidth + 7) {
-        const bt = 1 - Math.min(1, Math.abs(dist - riverWidth * 0.7) / 9);
-        tmpCol.lerp(cBank, bt * 0.55);
-      }
-    }
+    const riverDist = hasRiver ? Math.abs(x - getRiverCenterX(z)) : 999;
+    colorBiomeVertex(profileName, x, z, y, seed, profile, hasRiver, riverDist, riverWidth, tmpCol);
     colors[i * 3] = tmpCol.r;
     colors[i * 3 + 1] = tmpCol.g;
     colors[i * 3 + 2] = tmpCol.b;
@@ -2811,7 +2788,11 @@ export function buildChapterWorld(scene, player, audio, cfg) {
 
   const terrainMesh = new THREE.Mesh(
     terrainGeo,
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0.02 })
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: profileName === 'new_jerusalem' ? 0.55 : 0.94,
+      metalness: profileName === 'new_jerusalem' ? 0.18 : 0.02,
+    })
   );
   terrainMesh.receiveShadow = true;
   scene.add(terrainMesh);
@@ -2824,87 +2805,141 @@ export function buildChapterWorld(scene, player, audio, cfg) {
     waterMesh = new THREE.Mesh(
       wGeo,
       new THREE.MeshStandardMaterial({
-        color: b.waterColor ?? 0x2f88a8,
-        roughness: 0.18,
-        metalness: 0.25,
+        color: profile.waterColor ?? 0x2f88a8,
+        roughness: 0.16,
+        metalness: 0.28,
         transparent: true,
-        opacity: 0.86,
+        opacity: 0.88,
       })
     );
     waterMesh.position.y = WATER_LEVEL;
     scene.add(waterMesh);
   }
 
-  // ---- 4. Iconic 3D Set Pieces ----
+  // ---- 4. Iconic 3D Set Pieces + Authentic Horizon & Clouds + Era Buildings ----
   const animatedList = [];
   for (const sp of (cfg.setPieces || [])) {
-    addSetPiece(scene, sp, getTerrainHeight, animatedList);
+    addSetPiece(scene, sp, getTerrainHeight, animatedList, cfg);
   }
 
-  // ---- 5. Biome Foliage & Boulders (deterministic scatter avoiding story points) ----
-  const treeStyle = b.treeStyle || 'palm';
-  const trunkMat = makeMat(0x735133, 0.92);
-  const foliageMat = makeMat(b.foliageColor ?? 0x4b7738, 0.88);
-  const rockMat = makeMat(b.rockColor ?? 0x998770, 0.94);
+  addBiomeHorizonAndClouds(scene, profileName, cfg, getTerrainHeight, animatedList);
+  const placedBuildings = addEraBuildings(
+    scene, archStyle, cfg, getTerrainHeight, getRiverCenterX, hasRiver, riverWidth, WATER_LEVEL
+  );
+
+  // ---- 5. Biome-Matched Foliage, Wildflowers & Boulders ----
+  const treeStyle = profile.treeStyle || 'olive_cypress';
+  const trunkMat = makeMat(profileName === 'new_jerusalem' ? 0xc7a354 : 0x735133, 0.90);
+  const foliageMat = makeMat(profile.foliageColor ?? 0x4b7738, 0.86, profileName === 'new_jerusalem' ? 0.35 : 0.04, profileName === 'new_jerusalem' ? 0xd9a838 : 0x000000, profileName === 'new_jerusalem' ? 0.25 : 0);
+  const foliageMat2 = makeMat(profile.foliageColor2 ?? 0x5c8c42, 0.86);
+  const rockMat = makeMat(profile.rockColor ?? 0x998770, 0.94);
 
   function seededRand(n) {
     const x = Math.sin(n * 127.1 + (cfg.id || 5) * 311.7) * 43758.5453;
     return x - Math.floor(x);
   }
 
-  const avoidPts = (cfg.points || []).map((p) => [p.x, p.z, 9.5]).concat(
-    (cfg.setPieces || []).map((s) => [s.x, s.z, 11.5])
-  );
+  const avoidPts = (cfg.points || []).map((p) => [p.x, p.z, 9.5])
+    .concat((cfg.setPieces || []).map((s) => [s.x, s.z, 11.5]))
+    .concat(placedBuildings.map(([bx, bz]) => [bx, bz, 9.5]));
 
   let treesPlaced = 0;
-  for (let i = 0; i < 160 && treesPlaced < 58; i++) {
+  const maxTrees = profileName === 'sinai_canyon' ? 28 : 64;
+  for (let i = 0; i < 190 && treesPlaced < maxTrees; i++) {
     const ang = seededRand(i * 3 + 1) * Math.PI * 2;
     const rad = 16 + seededRand(i * 3 + 2) * 114;
     const tx = Math.cos(ang) * rad;
     const tz = Math.sin(ang) * rad;
     const ty = getTerrainHeight(tx, tz);
-    if (ty < WATER_LEVEL + 0.4) continue;
+    if (ty < WATER_LEVEL + 0.45) continue;
     if (avoidPts.some(([ax, az, ar]) => Math.hypot(tx - ax, tz - az) < ar)) continue;
 
     const tg = new THREE.Group();
     tg.position.set(tx, ty, tz);
-    const sc = 0.8 + seededRand(i * 3 + 3) * 0.55;
-    if (treeStyle === 'palm') {
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * sc, 0.28 * sc, 5.8 * sc, 6), trunkMat);
-      trunk.position.y = 2.9 * sc;
-      trunk.rotation.z = (seededRand(i + 99) - 0.5) * 0.16;
+    const sc = 0.82 + seededRand(i * 3 + 3) * 0.58;
+    const useAlt = (i % 3 === 0);
+    const fMat = useAlt ? foliageMat2 : foliageMat;
+
+    let kind = treeStyle;
+    if (treeStyle === 'olive_cypress') kind = (i % 3 === 0) ? 'cypress' : 'olive';
+    else if (treeStyle === 'cedar_olive') kind = (i % 2 === 0) ? 'cedar' : 'olive';
+    else if (treeStyle === 'palm_cypress') kind = (i % 3 === 0) ? 'cypress' : 'palm';
+
+    if (kind === 'palm') {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * sc, 0.28 * sc, 6.0 * sc, 6), trunkMat);
+      trunk.position.y = 3.0 * sc;
+      trunk.rotation.z = (seededRand(i + 99) - 0.5) * 0.18;
       trunk.castShadow = true;
       tg.add(trunk);
       for (let f = 0; f < 6; f++) {
-        const frond = new THREE.Mesh(new THREE.BoxGeometry(2.3 * sc, 0.08, 0.55 * sc), foliageMat);
+        const frond = new THREE.Mesh(new THREE.BoxGeometry(2.4 * sc, 0.08, 0.55 * sc), fMat);
         const fa = (f / 6) * Math.PI * 2;
-        frond.position.set(Math.cos(fa) * 1.0 * sc, 5.7 * sc, Math.sin(fa) * 1.0 * sc);
+        frond.position.set(Math.cos(fa) * 1.05 * sc, 5.9 * sc, Math.sin(fa) * 1.05 * sc);
         frond.rotation.y = -fa;
         frond.rotation.z = -0.35;
         tg.add(frond);
       }
-    } else if (treeStyle === 'cypress') {
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * sc, 0.3 * sc, 2.2 * sc, 6), trunkMat);
+    } else if (kind === 'cypress') {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * sc, 0.28 * sc, 2.2 * sc, 6), trunkMat);
       trunk.position.y = 1.1 * sc;
       tg.add(trunk);
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.15 * sc, 6.4 * sc, 7), foliageMat);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.05 * sc, 6.6 * sc, 7), fMat);
       cone.position.y = 4.6 * sc;
       cone.castShadow = true;
       tg.add(cone);
+    } else if (kind === 'cedar') {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * sc, 0.42 * sc, 4.6 * sc, 7), trunkMat);
+      trunk.position.y = 2.3 * sc;
+      trunk.castShadow = true;
+      tg.add(trunk);
+      for (let t = 0; t < 3; t++) {
+        const bough = new THREE.Mesh(new THREE.CylinderGeometry((2.4 - t * 0.55) * sc, (2.8 - t * 0.55) * sc, 0.72 * sc, 8), fMat);
+        bough.position.y = (3.4 + t * 1.35) * sc;
+        bough.castShadow = true;
+        tg.add(bough);
+      }
+    } else if (kind === 'acacia') {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * sc, 0.28 * sc, 3.2 * sc, 6), trunkMat);
+      trunk.position.y = 1.6 * sc;
+      trunk.castShadow = true;
+      tg.add(trunk);
+      const canopy = new THREE.Mesh(new THREE.CylinderGeometry(2.5 * sc, 1.5 * sc, 0.75 * sc, 8), fMat);
+      canopy.position.y = 3.35 * sc;
+      canopy.castShadow = true;
+      tg.add(canopy);
     } else {
-      // Olive / Mediterranean / Acacia tree
+      // Olive / Golden Tree of Life (multi-cluster rounded crown)
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * sc, 0.34 * sc, 2.8 * sc, 6), trunkMat);
       trunk.position.y = 1.4 * sc;
       trunk.castShadow = true;
       tg.add(trunk);
-      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.0 * sc, 0), foliageMat);
-      crown.scale.set(1.25, 0.72, 1.15);
+      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(2.0 * sc, 0), fMat);
+      crown.scale.set(1.25, 0.76, 1.15);
       crown.position.y = 3.5 * sc;
       crown.castShadow = true;
       tg.add(crown);
     }
     scene.add(tg);
     treesPlaced++;
+  }
+
+  // Lush wildflower tufts in Canaan & Galilee meadows
+  if (profile.wildflowers) {
+    const flowerCols = [0xf5d442, 0xe85d5d, 0xffffff, 0x9b6be8];
+    const fMats = flowerCols.map((c) => makeMat(c, 0.75));
+    for (let i = 0; i < 42; i++) {
+      const ang = seededRand(i * 7 + 801) * Math.PI * 2;
+      const rad = 12 + seededRand(i * 7 + 802) * 95;
+      const fx = Math.cos(ang) * rad;
+      const fz = Math.sin(ang) * rad;
+      const fy = getTerrainHeight(fx, fz);
+      if (fy < WATER_LEVEL + 0.5) continue;
+      if (avoidPts.some(([ax, az, ar]) => Math.hypot(fx - ax, fz - az) < ar * 0.65)) continue;
+      const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), fMats[i % fMats.length]);
+      tuft.scale.set(1.4, 0.65, 1.4);
+      tuft.position.set(fx, fy + 0.16, fz);
+      scene.add(tuft);
+    }
   }
 
   // Scattered boulders
