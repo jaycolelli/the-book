@@ -81,13 +81,14 @@ export function getLevelMastery(levelId) {
   const key = String(levelId);
   const raw = map[key] || {};
   const story = Boolean(raw.story);
-  const trial = Boolean(raw.trial);
+  const cleanRun = Boolean(raw.cleanRun || raw.trial);
+  const trial = cleanRun;
   const scrollIds = Array.isArray(raw.scrollIds)
     ? [...new Set(raw.scrollIds.map(Number).filter((n) => n >= 0 && n < 3))]
     : [];
   const scrolls = Math.max(scrollIds.length, Math.min(3, Math.max(0, Number(raw.scrolls) || 0)));
-  const stars = (story ? 1 : 0) + (trial ? 1 : 0) + (scrolls >= 3 ? 1 : 0);
-  return { story, trial, scrolls, scrollIds, stars };
+  const stars = (story ? 1 : 0) + (cleanRun ? 1 : 0) + (scrolls >= 3 ? 1 : 0);
+  return { story, cleanRun, trial, scrolls, scrollIds, stars };
 }
 
 export function getTotalStars() {
@@ -100,7 +101,7 @@ export function getTotalStars() {
       Array.isArray(raw.scrollIds) ? raw.scrollIds.length : 0,
       Math.min(3, Math.max(0, Number(raw.scrolls) || 0))
     );
-    total += (raw.story ? 1 : 0) + (raw.trial ? 1 : 0) + (scrolls >= 3 ? 1 : 0);
+    total += (raw.story ? 1 : 0) + (raw.cleanRun || raw.trial ? 1 : 0) + (scrolls >= 3 ? 1 : 0);
   }
   return total;
 }
@@ -118,7 +119,8 @@ export function saveLevelMastery(levelId, patch) {
   );
   const next = {
     story: Boolean(patch.story ?? cur.story),
-    trial: Boolean(patch.trial ?? cur.trial),
+    cleanRun: Boolean(patch.cleanRun ?? patch.trial ?? cur.cleanRun),
+    trial: Boolean(patch.cleanRun ?? patch.trial ?? cur.cleanRun),
     scrolls: nextScrolls,
     scrollIds: nextScrollIds,
   };
@@ -129,7 +131,7 @@ export function saveLevelMastery(levelId, patch) {
   return full;
 }
 
-export function addBlessings(delta) {
+export function addBlessings(delta, source = 'reward') {
   let current = 0;
   try {
     current = Math.max(0, parseInt(localStorage.getItem(BLESSINGS_KEY) || '0', 10) || 0);
@@ -144,12 +146,16 @@ export function addBlessings(delta) {
   }
   const countEl = document.getElementById('blessings-count');
   if (countEl) countEl.textContent = String(next);
-  window.dispatchEvent(new CustomEvent('thebook:blessings-changed', { detail: { blessings: next, delta } }));
+  window.dispatchEvent(new CustomEvent('thebook:blessings-changed', { detail: { blessings: next, delta, source } }));
   return next;
 }
 
 export function markStoryComplete(levelId) {
   return saveLevelMastery(levelId, { story: true });
+}
+
+export function markCleanRun(levelId) {
+  return saveLevelMastery(levelId, { cleanRun: true });
 }
 
 export function markTrialComplete(levelId) {
@@ -192,7 +198,7 @@ export function showMasteryToast(message, variant = 'gold') {
 // ============================================================================
 // Chapter Complete Modal 3-Star Breakdown & Play Trial CTA
 // ============================================================================
-export function bindCompleteModalMastery(levelId, { onPlayTrial, trialTitle = 'Signature Trial' } = {}) {
+export function bindCompleteModalMastery(levelId, { getKnockouts } = {}) {
   const completeModal = document.getElementById('complete-modal');
   if (!completeModal) return;
 
@@ -224,29 +230,10 @@ export function bindCompleteModalMastery(levelId, { onPlayTrial, trialTitle = 'S
       </div>
       <div class="cm-checks">
         <span class="cm-chip ${m.story ? 'done' : ''}">${m.story ? '&#9733;' : '&#9734;'} Story Complete</span>
-        <span class="cm-chip ${m.trial ? 'done' : ''}">${m.trial ? '&#9733;' : '&#9734;'} ${trialTitle}</span>
+        <span class="cm-chip ${m.cleanRun ? 'done' : ''}">${m.cleanRun ? '&#9733;' : '&#9734;'} Clean Run (Zero Knockouts)</span>
         <span class="cm-chip ${m.scrolls >= 3 ? 'done' : ''}">${m.scrolls >= 3 ? '&#9733;' : '&#9734;'} Golden Scrolls (${m.scrolls}/3)</span>
       </div>
     `;
-
-    const actions = card.querySelector('.complete-actions');
-    if (actions && onPlayTrial) {
-      let trialBtn = actions.querySelector('#btn-complete-trial');
-      if (!trialBtn) {
-        trialBtn = document.createElement('button');
-        trialBtn.id = 'btn-complete-trial';
-        trialBtn.type = 'button';
-        trialBtn.className = 'btn-secondary btn-complete-trial';
-        actions.insertBefore(trialBtn, actions.firstChild ? actions.firstChild.nextSibling : null);
-        trialBtn.addEventListener('click', () => {
-          completeModal.classList.add('hidden');
-          onPlayTrial();
-        });
-      }
-      trialBtn.textContent = m.trial
-        ? `⚔️ Replay Trial: ${trialTitle}`
-        : `⚔️ Play Level Trial: ${trialTitle}`;
-    }
   }
 
   render();
@@ -258,6 +245,8 @@ export function bindCompleteModalMastery(levelId, { onPlayTrial, trialTitle = 'S
   const obs = new MutationObserver(() => {
     if (!completeModal.classList.contains('hidden')) {
       markStoryComplete(levelId);
+      const ko = typeof getKnockouts === 'function' ? Number(getKnockouts() || 0) : 0;
+      if (ko === 0) markCleanRun(levelId);
       render();
     }
   });
@@ -405,6 +394,7 @@ export function attachHiddenScrolls({
   walkRadius = 56,
   audio = null,
   avoidPoints = [],
+  highSpot = null,
 }) {
   const rand = mulberry32(Number(levelId) * 7919 + 1337);
   const saved = getLevelMastery(levelId);
@@ -417,6 +407,11 @@ export function attachHiddenScrolls({
 
   for (let i = 0; i < 3; i++) {
     let best = null;
+    if (i === 0 && highSpot && Number.isFinite(highSpot.x) && Number.isFinite(highSpot.y) && Number.isFinite(highSpot.z)) {
+      best = { id: 0, x: highSpot.x, y: highSpot.y, groundY: highSpot.y - 0.95, z: highSpot.z, isHigh: true };
+      chosen.push(best);
+      continue;
+    }
     for (let attempt = 0; attempt < 42; attempt++) {
       const ang = sectorOffsets[i] + (rand() - 0.5) * 1.45 + attempt * 0.17;
       const dist = safeMinR + rand() * (safeMaxR - safeMinR);
@@ -504,7 +499,7 @@ export function attachHiddenScrolls({
     const nextIds = [...new Set([...cur.scrollIds, item.id])];
     const nextCount = Math.min(3, Math.max(cur.scrolls + 1, nextIds.length));
     saveLevelMastery(levelId, { scrolls: nextCount, scrollIds: nextIds });
-    addBlessings(2);
+    addBlessings(2, 'scroll');
     playMasteryChime(nextCount >= 3 ? 'trial_win' : 'scroll', audio);
     updatePill();
 
@@ -533,7 +528,9 @@ export function attachHiddenScrolls({
       if (active && playerPos) {
         const dx = playerPos.x - item.x;
         const dz = playerPos.z - item.z;
-        if (dx * dx + dz * dz <= 2.85 * 2.85) {
+        const dy = Math.abs((playerPos.y || 0) - (item.groundY ?? (item.y - 1.2)));
+        const maxDy = item.isHigh ? 2.1 : 3.4;
+        if (dx * dx + dz * dz <= 2.85 * 2.85 && dy <= maxDy) {
           collectItem(item);
         }
       }

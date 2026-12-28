@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildBackgroundTownsfolk } from './chapter_npcs.js?v=37';
 
 // ============================================================================
 // THE BOOK — Level 4 World: The Plain of Shinar & The Tower of Babel (Gen 10–11)
@@ -537,8 +538,16 @@ export function buildLevel4World(scene, player, audio) {
     { w: 6.4, h: 3.8, y: 18.9 },
   ];
 
+  const colliders = [];
   for (let ti = 0; ti < tiers.length; ti++) {
     const t = tiers[ti];
+    const half = t.w * 0.5;
+    colliders.push({
+      minX: -half, maxX: half,
+      minZ: -4 - half, maxZ: -4 + half,
+      bottomY: zBaseY + t.y - t.h * 0.5,
+      topY: zBaseY + t.y + t.h * 0.5,
+    });
     const mat = ti % 2 === 0 ? brickMat : mudPlasterMat;
     const block = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.w), mat);
     block.position.y = t.y;
@@ -564,6 +573,32 @@ export function buildLevel4World(scene, player, audio) {
         else { pil.position.set(-t.w * 0.5 - 0.14, t.y, frac); pil.rotation.y = Math.PI * 0.5; }
         zigguratGroup.add(pil);
       }
+    }
+  }
+
+  // Monumental climbable south staircase ascending Tier 1 -> Tier 2 -> Tier 3 -> Tier 4 -> Tier 5
+  const stairStarts = [
+    { zBot: 11.6, zTop: 9.2, yBot: 0, yTop: 4.4, steps: 8 },
+    { zBot: 9.2, zTop: 7.0, yBot: 4.4, yTop: 8.7, steps: 8 },
+    { zBot: 7.0, zTop: 5.0, yBot: 8.7, yTop: 12.9, steps: 7 },
+    { zBot: 5.0, zTop: 3.3, yBot: 12.9, yTop: 17.0, steps: 7 },
+  ];
+  for (const st of stairStarts) {
+    for (let si = 0; si < st.steps; si++) {
+      const f = (si + 1) / st.steps;
+      const syTop = st.yBot + f * (st.yTop - st.yBot);
+      const sz = THREE.MathUtils.lerp(st.zBot, st.zTop, f);
+      const sd = Math.abs(st.zBot - st.zTop) / st.steps + 0.35;
+      const sh = Math.max(0.55, syTop - st.yBot);
+      const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(3.4, sh, sd), brickDarkMat);
+      stepMesh.position.set(0, st.yBot + sh * 0.5, sz);
+      stepMesh.castShadow = true; stepMesh.receiveShadow = true;
+      zigguratGroup.add(stepMesh);
+      colliders.push({
+        minX: -1.75, maxX: 1.75,
+        minZ: -4 + sz - sd * 0.5, maxZ: -4 + sz + sd * 0.5,
+        bottomY: zBaseY + st.yBot, topY: zBaseY + syTop,
+      });
     }
   }
 
@@ -673,6 +708,7 @@ export function buildLevel4World(scene, player, audio) {
     kiln.add(mouth);
 
     scene.add(kiln);
+    colliders.push({ minX: kx - 1.9, maxX: kx + 1.9, minZ: kz - 1.9, maxZ: kz + 1.9, bottomY: ky, topY: ky + 3.2 });
 
     for (let p = 0; p < 3; p++) {
       const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.48, 0), smokeMat);
@@ -1058,7 +1094,17 @@ export function buildLevel4World(scene, player, audio) {
   scene.add(scatterCaravans);
 
   // ---- 12. World Update Loop ----
+  const townsfolkSystem = buildBackgroundTownsfolk(
+    scene,
+    { id: 4, townsfolkCount: 8, townsfolkStyle: 'babylon_mesopotamia', townsfolkMinRadius: 18, spawn: { x: 0, z: 26 }, points: [{ x: 0, z: 12 }, { x: 20, z: 10 }, { x: -14, z: 16 }] },
+    getTerrainHeight,
+    WATER_LEVEL,
+    [],
+    colliders
+  );
+
   function update(dt, elapsed, harvestActive = false) {
+    townsfolkSystem.update(dt, elapsed);
     // Kiln smoke puffs
     for (const puff of smokePuffs) {
       const u = puff.userData;
@@ -1153,6 +1199,8 @@ export function buildLevel4World(scene, player, audio) {
       animateMountGait(m, dt, el, moving, galloping, airborne);
     },
     harvests,
+    colliders,
+    townsfolk: townsfolkSystem.villagers,
     // Harvests auto-collect on proximity, so they never claim the E / Interact prompt
     getNearbyFruit: () => null,
     getFruitPrompt: () => null,

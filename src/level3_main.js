@@ -1,13 +1,12 @@
 import * as THREE from 'three';
-import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=36';
-import { createAudioEngine } from './audio.js?v=36';
-import { createMobileControls } from './mobile.js?v=36';
-import { buildLevel3World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level3_world.js?v=36';
-import { buildLevel3Story, createLevel3Map } from './level3_story.js?v=36';
-import { createFloodRainbowEpilogue } from './level3_epilogue.js?v=36';
-import { createUnlocksSystem } from './unlocks.js?v=36';
-import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=36';
-import { createTrialsSystem } from './trials.js?v=36';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=37';
+import { createAudioEngine } from './audio.js?v=37';
+import { createMobileControls } from './mobile.js?v=37';
+import { buildLevel3World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level3_world.js?v=37';
+import { buildLevel3Story, createLevel3Map } from './level3_story.js?v=37';
+import { createFloodRainbowEpilogue } from './level3_epilogue.js?v=37';
+import { createUnlocksSystem } from './unlocks.js?v=37';
+import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=37';
 
 // ============================================================================
 // THE BOOK — Chapter III: Noah's Ark & the Great Flood (Genesis 6–9)
@@ -26,8 +25,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 460);
 
 const audio = createAudioEngine({
-  epilogueSrc: 'audio/level3/epilogue_flood_rainbow.mp3?v=36',
-  primeVoiceSrc: 'audio/level3/p1_call.mp3?v=36',
+  epilogueSrc: 'audio/level3/epilogue_flood_rainbow.mp3?v=37',
+  primeVoiceSrc: 'audio/level3/p1_call.mp3?v=37',
   skipProloguePreload: true,
 });
 
@@ -52,6 +51,7 @@ if (journalPilgrim) journalPilgrim.textContent = 'Pilgrim: ' + character.name;
 
 const world = buildLevel3World(scene, player, audio);
 player.setWildlife(world);
+if (player.setColliders && world.colliders) player.setColliders(world.colliders);
 
 let phase = 'title'; // 'title' | 'playing' | 'epilogue'
 document.body.dataset.phase = phase;
@@ -189,27 +189,7 @@ const hiddenScrolls = attachHiddenScrolls({
   avoidPoints: [{ x: 0, z: 0 }],
 });
 
-const trials = createTrialsSystem({
-  levelId: 3,
-  scene,
-  player,
-  audio,
-  getTerrainHeight,
-  waterLevel: WATER_LEVEL,
-  walkRadius: Math.min(WORLD_RADIUS - 8, 56),
-  getPhase: () => phase,
-  onModalChange: (open) => {
-    if (open && levelMap.isOpen()) levelMap.close();
-    if (open && unlocks && unlocks.isOpen()) unlocks.close();
-    if (open && controlsModal && !controlsModal.classList.contains('hidden')) closeControls();
-    story.setModalOpen(open);
-  },
-});
-
-bindCompleteModalMastery(3, {
-  onPlayTrial: () => { if (story.hideCompleteModal) story.hideCompleteModal(); trials.open(); },
-  trialTitle: trials.def.title,
-});
+bindCompleteModalMastery(3);
 
 const btnJournal = document.getElementById('btn-journal');
 const btnCloseJournal = document.getElementById('btn-close-journal');
@@ -335,9 +315,8 @@ function animate() {
   } else {
     player.update(dt, elapsed);
     if (unlocks) unlocks.update(dt, elapsed);
-    const scrollsActive = phase === 'playing' && !story.isModalOpen() && !levelMap.isOpen() && !(controlsModal && !controlsModal.classList.contains('hidden')) && !(unlocks && unlocks.isOpen()) && !trials.isOpen();
+    const scrollsActive = phase === 'playing' && !story.isModalOpen() && !levelMap.isOpen() && !(controlsModal && !controlsModal.classList.contains('hidden')) && !(unlocks && unlocks.isOpen());
     hiddenScrolls.update(dt, elapsed, player.root.position, scrollsActive);
-    trials.update(dt, elapsed, player.root.position);
     story.update(dt, elapsed, player.root.position, player.getCamYaw ? player.getCamYaw() : 0);
     if (mobile && mobile.update) mobile.update();
     if (levelMap.isOpen()) levelMap.update(elapsed);
@@ -356,7 +335,6 @@ window.__LEVEL3__ = {
   levelMap,
   unlocks,
   hiddenScrolls,
-  trials,
   epilogue,
   camera,
   getPhase: () => phase,

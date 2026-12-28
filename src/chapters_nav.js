@@ -3,8 +3,8 @@
 // Displays 3-Star Level Mastery & Total Campaign Stars (★ X / 120)
 // ============================================================================
 
-import { ERAS, CHAPTERS } from './chapters/registry.js?v=36';
-import { getLevelMastery, getTotalStars, MAX_CAMPAIGN_STARS, formatStarsHtml } from './mastery.js?v=36';
+import { ERAS, CHAPTERS } from './chapters/registry.js?v=37';
+import { getLevelMastery, getTotalStars, MAX_CAMPAIGN_STARS, formatStarsHtml } from './mastery.js?v=37';
 
 export function initChaptersNav(currentLevelId, { onToggle } = {}) {
   const btn = document.getElementById('btn-chapters');

@@ -933,9 +933,10 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
     m.rotation.z = THREE.MathUtils.lerp(m.rotation.z, pitchTarget, dt * 6);
 
     if (wildlifeRef && wildlifeRef.animateRidden) {
+      const prevMountY = m.position.y - (u.jumpY || 0);
       wildlifeRef.animateRidden(m, dt, elapsed, moving, galloping && moving, !mountOnGround);
       if (colliders.length) {
-        const mSupport = getSupportY(m.position.x, m.position.z, m.position.y, 0.42);
+        const mSupport = getSupportY(m.position.x, m.position.z, prevMountY, 0.42);
         m.position.y = mSupport + (u.jumpY || 0);
       }
     } else {

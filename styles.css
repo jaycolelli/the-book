@@ -2833,7 +2833,7 @@ a.campaign-item:hover {
 .modal-card.complete-card { width: min(560px, 92vw); padding: 26px 28px; text-align: center; gap: 12px; }
 
 /* ============================================================================
-   3-Star Mastery, Hidden Golden Scrolls & Signature Playable Trials (?v=36)
+   3-Star Mastery, Hidden Golden Scrolls & Signature Playable Trials (?v=37)
    ============================================================================ */
 .m-star { font-size: 0.92rem; line-height: 1; }
 .m-star.filled { color: #ffd764; text-shadow: 0 0 8px rgba(255, 215, 100, 0.55); }
@@ -2883,20 +2883,6 @@ a.campaign-item:hover {
 }
 
 .hud-right, .hud-status-row, .hud-btn { pointer-events: auto; }
-.hud-btn-trial {
-  pointer-events: auto;
-  border-color: rgba(255, 210, 100, 0.45) !important;
-  background: linear-gradient(135deg, rgba(168, 116, 32, 0.34), rgba(32, 24, 14, 0.76)) !important;
-  color: #ffe7a8 !important;
-}
-.hud-btn-trial:hover {
-  border-color: #ffd978 !important;
-  background: linear-gradient(135deg, rgba(210, 152, 42, 0.48), rgba(40, 30, 16, 0.85)) !important;
-}
-.hud-btn-trial.done {
-  border-color: rgba(110, 231, 168, 0.55) !important;
-  color: #d8ffe9 !important;
-}
 
 .mastery-toast {
   position: fixed;
@@ -2963,10 +2949,6 @@ a.campaign-item:hover {
   background: rgba(79, 209, 139, 0.16);
   border-color: rgba(79, 209, 139, 0.45);
   color: #b7f7d3;
-}
-.btn-complete-trial {
-  border-color: rgba(255, 216, 114, 0.55) !important;
-  color: #ffe7a8 !important;
 }
 
 /* Signature Playable Trials Modal */
@@ -3185,27 +3167,6 @@ a.campaign-item:hover {
 .trial-victory-stars .m-star { font-size: 2rem; }
 .trial-victory-headline { margin: 0; font-family: 'Cinzel', Georgia, serif; font-size: 1.15rem; color: #ffe39b; }
 .trial-victory-reward { margin: 0; font-size: 0.95rem; color: #b7f7d3; }
-
-.trial-3d-hud {
-  position: fixed;
-  top: 70px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 88;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: rgba(16, 13, 9, 0.88);
-  border: 1px solid rgba(255, 214, 102, 0.6);
-  color: #fff3d1;
-  font-size: 0.84rem;
-  font-weight: 600;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  max-width: 94vw;
-}
 .trial-3d-hud.hidden { display: none; }
 .t3d-progress { color: #7ff5be; }
 .t3d-timer { color: #ffd978; font-variant-numeric: tabular-nums; }
@@ -3226,4 +3187,120 @@ a.campaign-item:hover {
   .scrolls-pill { padding: 3px 7px; font-size: 0.72rem; gap: 3px; }
   .trial-3d-hud { top: 108px; font-size: 0.76rem; padding: 5px 10px; gap: 7px; }
   .mastery-toast { top: 112px; font-size: 0.78rem; padding: 7px 13px; }
+}
+
+
+/* ============================================================================
+   3D Action-Adventure Vitality Hearts, Damage Vignette & Checkpoint Banner (?v=37)
+   ============================================================================ */
+.vitality-hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(20, 14, 12, 0.78);
+  border: 1px solid rgba(255, 118, 108, 0.48);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  white-space: nowrap;
+  pointer-events: auto;
+  line-height: 1;
+}
+.vh-heart {
+  font-size: 0.84rem;
+  display: inline-block;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+.vh-heart.lost {
+  opacity: 0.36;
+  filter: grayscale(0.7);
+  transform: scale(0.88);
+}
+.vitality-hearts.pulse-hit {
+  animation: vhShake 0.36s ease;
+  border-color: rgba(255, 76, 66, 0.92);
+}
+.vitality-hearts.pulse-heal {
+  animation: vhHeal 0.42s ease;
+  border-color: rgba(110, 238, 168, 0.85);
+}
+@keyframes vhShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  55% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+@keyframes vhHeal {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+.damage-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 88;
+  opacity: 0;
+  background: radial-gradient(circle at center, rgba(220, 38, 38, 0) 48%, rgba(220, 38, 38, 0.44) 100%);
+  transition: opacity 0.24s ease-out;
+}
+.damage-vignette.active {
+  opacity: 1;
+  transition: opacity 0.06s ease-in;
+}
+
+.knockout-banner {
+  position: fixed;
+  top: 118px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 96;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(26, 18, 10, 0.94);
+  border: 1px solid rgba(255, 212, 112, 0.75);
+  color: #fff2c4;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: 92vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.knockout-banner.hidden { display: none; }
+
+.mastery-toast.heal {
+  border-color: rgba(110, 238, 168, 0.78);
+  color: #d6ffea;
+}
+.mastery-toast.warn {
+  border-color: rgba(255, 118, 96, 0.78);
+  color: #ffd8cf;
+}
+
+@media (max-width: 720px) {
+  .hud-status-row {
+    flex-wrap: wrap;
+    gap: 5px;
+    max-width: calc(100vw - 24px);
+  }
+  .vitality-hearts {
+    padding: 3px 7px;
+    gap: 2px;
+  }
+  .vh-heart { font-size: 0.74rem; }
+  .scrolls-pill {
+    padding: 3px 7px;
+    font-size: 0.72rem;
+  }
+  .knockout-banner {
+    top: 126px;
+    font-size: 0.78rem;
+    padding: 8px 14px;
+  }
 }

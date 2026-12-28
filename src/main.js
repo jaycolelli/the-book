@@ -7,21 +7,20 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTerrain, getRiverFactor, getTerrainHeight } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildSkyAndLighting } from './sky.js';
-import { buildVegetation } from './vegetation.js?v=36';
-import { buildWildlife } from './wildlife.js?v=36';
-import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=36';
-import { buildEdenCharacters } from './characters.js?v=36';
-import { createAudioEngine } from './audio.js?v=36';
-import { buildStorySystem } from './story.js?v=36';
+import { buildVegetation } from './vegetation.js?v=37';
+import { buildWildlife } from './wildlife.js?v=37';
+import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=37';
+import { buildEdenCharacters } from './characters.js?v=37';
+import { createAudioEngine } from './audio.js?v=37';
+import { buildStorySystem } from './story.js?v=37';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js?v=36';
-import { createFallEpilogue } from './epilogue.js?v=36';
-import { createMobileControls } from './mobile.js?v=36';
-import { createLevelMap } from './map.js?v=36';
-import { buildFruitSystem } from './fruits.js?v=36';
-import { createUnlocksSystem } from './unlocks.js?v=36';
-import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=36';
-import { createTrialsSystem } from './trials.js?v=36';
+import { createCreationPrologue } from './prologue.js?v=37';
+import { createFallEpilogue } from './epilogue.js?v=37';
+import { createMobileControls } from './mobile.js?v=37';
+import { createLevelMap } from './map.js?v=37';
+import { buildFruitSystem } from './fruits.js?v=37';
+import { createUnlocksSystem } from './unlocks.js?v=37';
+import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=37';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -110,7 +109,6 @@ story.setFruitBridge({
 
 let unlocks = null;
 let hiddenScrolls = null;
-let trials = null;
 const mobile = createMobileControls(canvas, player, story, {
   getPhase: () => phase,
   canCallStallion: () => !!(unlocks && unlocks.canCallStallion()),
@@ -385,9 +383,8 @@ function animate() {
     player.update(dt, elapsed);
   }
   if (unlocks) unlocks.update(dt, elapsed);
-  const scrollsActive = started && phase === 'playing' && !story.isModalOpen() && !levelMap.isOpen() && !(unlocks && unlocks.isOpen()) && !(trials && trials.isOpen());
+  const scrollsActive = started && phase === 'playing' && !story.isModalOpen() && !levelMap.isOpen() && !(unlocks && unlocks.isOpen());
   if (hiddenScrolls) hiddenScrolls.update(dt, elapsed, player.root.position, scrollsActive);
-  if (trials && phase === 'playing') trials.update(dt, elapsed, player.root.position);
 
   if (started && phase === 'playing') {
     story.update(dt, elapsed, player.root.position, player.getCamYaw());
@@ -438,26 +435,7 @@ hiddenScrolls = attachHiddenScrolls({
   avoidPoints: [{ x: 0, z: 0 }],
 });
 
-trials = createTrialsSystem({
-  levelId: 1,
-  scene,
-  player,
-  audio,
-  getTerrainHeight,
-  waterLevel: -0.35,
-  walkRadius: 56,
-  getPhase: () => phase,
-  onModalChange: (isOpen) => {
-    if (isOpen && levelMap.isOpen()) levelMap.close();
-    if (isOpen && unlocks && unlocks.isOpen()) unlocks.close();
-    if (phase === 'playing') player.setControlsEnabled(!isOpen && !story.isModalOpen() && !levelMap.isOpen());
-  },
-});
-
-bindCompleteModalMastery(1, {
-  onPlayTrial: () => trials.open(),
-  trialTitle: trials.def.title,
-});
+bindCompleteModalMastery(1);
 
 animate();
 
@@ -479,7 +457,6 @@ window.__theBook = {
   vegetation,
   unlocks,
   hiddenScrolls,
-  trials,
 };
 
 // ---- Chapters Switcher Dropdown ----

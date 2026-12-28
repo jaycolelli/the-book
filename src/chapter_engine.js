@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=36';
-import { createAudioEngine } from './audio.js?v=36';
-import { createMobileControls } from './mobile.js?v=36';
-import { buildChapterWorld, WORLD_RADIUS, WALK_RADIUS, WATER_LEVEL } from './chapter_world.js?v=36';
-import { buildChapterStory, createChapterMap } from './chapter_story.js?v=36';
-import { createChapterEpilogue } from './chapter_epilogue.js?v=36';
-import { createUnlocksSystem } from './unlocks.js?v=36';
-import { getChapterMeta, getNextChapterMeta } from './chapters/registry.js?v=36';
-import { initChaptersNav } from './chapters_nav.js?v=36';
-import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=36';
-import { createTrialsSystem } from './trials.js?v=36';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=37';
+import { createAudioEngine } from './audio.js?v=37';
+import { createMobileControls } from './mobile.js?v=37';
+import { buildChapterWorld, WORLD_RADIUS, WALK_RADIUS, WATER_LEVEL } from './chapter_world.js?v=37';
+import { buildChapterStory, createChapterMap } from './chapter_story.js?v=37';
+import { createChapterEpilogue } from './chapter_epilogue.js?v=37';
+import { createUnlocksSystem } from './unlocks.js?v=37';
+import { getChapterMeta, getNextChapterMeta } from './chapters/registry.js?v=37';
+import { initChaptersNav } from './chapters_nav.js?v=37';
+import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=37';
+import { createActionHazardsSystem } from './action_hazards.js?v=37';
 
 // ============================================================================
 // THE BOOK — Universal 3D Chapter Engine (play.html?level=N)
@@ -26,7 +26,7 @@ async function boot() {
 
   let mod;
   try {
-    mod = await import(`./chapters/level${pad}.js?v=36`);
+    mod = await import(`./chapters/level${pad}.js?v=37`);
   } catch (err) {
     console.error('Failed to load chapter module:', err);
     document.getElementById('title-heading').textContent = `Level ${levelId} Coming Soon`;
@@ -92,14 +92,14 @@ async function boot() {
 
   const audioBase = cfg.audioBase || `audio/ch${pad}/`;
   const audio = createAudioEngine({
-    epilogueSrc: `${audioBase}epilogue.mp3?v=36`,
-    primeVoiceSrc: `${audioBase}s1.mp3?v=36`,
+    epilogueSrc: `${audioBase}epilogue.mp3?v=37`,
+    primeVoiceSrc: `${audioBase}s1.mp3?v=37`,
     skipProloguePreload: true,
   });
 
   // Build world first to get exact terrain sampler
   // We need player reference for world harvests, so build player with terrain sampler
-  const { createTerrainSampler } = await import('./chapter_world.js?v=36');
+  const { createTerrainSampler } = await import('./chapter_world.js?v=37');
   const sampler = createTerrainSampler(cfg);
 
   const spawn = cfg.spawn || { x: -18, z: 26, facing: Math.PI * 0.8 };
@@ -254,6 +254,18 @@ async function boot() {
     },
   });
 
+  const actionHazards = createActionHazardsSystem({
+    levelId,
+    cfg,
+    scene,
+    player,
+    world,
+    story,
+    audio,
+    waterLevel: WATER_LEVEL,
+    walkRadius: WALK_RADIUS,
+  });
+
   const hiddenScrolls = attachHiddenScrolls({
     scene,
     levelId,
@@ -262,29 +274,11 @@ async function boot() {
     walkRadius: WALK_RADIUS,
     audio,
     avoidPoints: [spawn],
-  });
-
-  const trials = createTrialsSystem({
-    levelId,
-    scene,
-    player,
-    audio,
-    getTerrainHeight: world.getTerrainHeight,
-    waterLevel: WATER_LEVEL,
-    walkRadius: WALK_RADIUS,
-    getPhase: () => phase,
-    onModalChange: (open) => {
-      if (open && levelMap.isOpen()) levelMap.close();
-      if (open && chaptersNav && chaptersNav.isOpen()) chaptersNav.close();
-      if (open && unlocks && unlocks.isOpen()) unlocks.close();
-      if (open && controlsModal && !controlsModal.classList.contains('hidden')) closeControls();
-      story.setModalOpen(open);
-    },
+    highSpot: actionHazards.getHighScrollSpot(),
   });
 
   bindCompleteModalMastery(levelId, {
-    onPlayTrial: () => { story.hideCompleteModal(); trials.open(); },
-    trialTitle: trials.def.title,
+    getKnockouts: () => actionHazards.getKnockouts(),
   });
 
   // Wire HUD buttons
@@ -358,8 +352,8 @@ async function boot() {
     } else {
       player.update(dt, elapsed);
       if (unlocks) unlocks.update(dt, elapsed);
-      hiddenScrolls.update(dt, elapsed, player.root.position, isHarvestActive && !trials.isOpen());
-      trials.update(dt, elapsed, player.root.position);
+      hiddenScrolls.update(dt, elapsed, player.root.position, isHarvestActive);
+      actionHazards.update(dt, elapsed, isHarvestActive);
       story.update(dt, elapsed, player.root.position, player.getCamYaw ? player.getCamYaw() : 0);
       if (mobile && mobile.update) mobile.update();
       if (levelMap.isOpen()) levelMap.update(elapsed);
@@ -380,7 +374,7 @@ async function boot() {
     chaptersNav,
     unlocks,
     hiddenScrolls,
-    trials,
+    actionHazards,
     epilogue,
     camera,
     getPhase: () => phase,

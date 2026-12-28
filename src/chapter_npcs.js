@@ -1086,11 +1086,14 @@ function buildVillagerMesh(opts) {
 
 export function buildBackgroundTownsfolk(scene, cfg, getTerrainHeight, WATER_LEVEL = -1.35, buildingInfos = [], colliders = []) {
   const id = cfg?.id || 5;
-  // Strictly NEVER on Levels 1–4, and skip Level 13 (Crossing the Red Sea seabed)
-  if (id < 5 || id === 13) return { villagers: [], update() {} };
+  // Strictly NEVER on Level 1 (Eden), and skip Level 13 (Crossing the Red Sea seabed)
+  if (id <= 1 || id === 13) return { villagers: [], update() {} };
 
   const isHeavenly = id === 40;
-  const targetCount = isHeavenly ? 5 : 8;
+  const targetCount = typeof cfg?.townsfolkCount === 'number'
+    ? cfg.townsfolkCount
+    : (isHeavenly ? 5 : 8);
+  const minTownsfolkRad = typeof cfg?.townsfolkMinRadius === 'number' ? cfg.townsfolkMinRadius : 14;
 
   function srand(n) {
     const v = Math.sin(n * 211.7 + id * 577.3) * 43758.5453;
@@ -1106,7 +1109,7 @@ export function buildBackgroundTownsfolk(scene, cfg, getTerrainHeight, WATER_LEV
     // Egypt
     tunicPal = [0xf2ead6, 0xe8dcc2, 0xded0b2, 0xe2d4b0];
     cloakPal = [0x2b6285, 0x9c4832, 0xb88c38, 0x4b7562];
-  } else if (id >= 31 && id <= 34) {
+  } else if ((id >= 31 && id <= 34) || cfg?.townsfolkStyle === 'babylon_mesopotamia') {
     // Babylon / Persia
     tunicPal = [0xe6d9c0, 0xd6c2a0, 0x4a668a, 0xcab490];
     cloakPal = [0x234c82, 0x8f3834, 0xb08434, 0x5c4268];
@@ -1154,7 +1157,7 @@ export function buildBackgroundTownsfolk(scene, cfg, getTerrainHeight, WATER_LEV
       az = b.z + Math.sin(ang) * dist;
     } else {
       const ang = srand(attempt * 5 + 1) * Math.PI * 2;
-      const rad = 14 + srand(attempt * 5 + 2) * 62;
+      const rad = minTownsfolkRad + srand(attempt * 5 + 2) * 58;
       ax = Math.cos(ang) * rad;
       az = Math.sin(ang) * rad;
     }

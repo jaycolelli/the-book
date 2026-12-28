@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildBackgroundTownsfolk } from './chapter_npcs.js?v=37';
 
 // ============================================================================
 // THE BOOK — Chapter III: Noah's Ark & the Great Flood (Genesis 6–9)
@@ -638,6 +639,20 @@ export function buildLevel3World(scene, player, audio) {
   const arkGroup = buildGreatArk();
   const arkBaseY = getTerrainHeight(0, -4);
   arkGroup.position.set(0, arkBaseY - 0.12, -4);
+  const colliders = [];
+  const arkY0 = arkBaseY - 0.12;
+  // Solid Noah's Ark hull collider (blocks clipping through hull while keeping ramp open!)
+  colliders.push({ minX: -17.8, maxX: 17.8, minZ: -8.35, maxZ: 0.35, bottomY: arkY0, topY: arkY0 + 9.2 });
+  // Walkable stepped loading ramp descending from Ark doorway (z=0.35 -> z=9.85, y=2.15 -> y=0.05)
+  const rampSteps = 10;
+  for (let rs = 0; rs < rampSteps; rs++) {
+    const f0 = rs / rampSteps;
+    const f1 = (rs + 1) / rampSteps;
+    const zNear = 0.35 + f0 * 9.5;
+    const zFar = 0.35 + f1 * 9.5;
+    const stepTop = arkY0 + 2.15 * (1 - (f0 + f1) * 0.5) + 0.18;
+    colliders.push({ minX: -2.35, maxX: 2.35, minZ: zNear, maxZ: zFar, bottomY: arkY0 - 0.5, topY: stepTop });
+  }
   scene.add(arkGroup);
 
   // ---- 5. Pitch / Resin Cauldrons with Rising Warm Smoke ----
@@ -1025,7 +1040,17 @@ export function buildLevel3World(scene, player, audio) {
   }
 
   // ---- 13. World Update Loop ----
+  const townsfolkSystem = buildBackgroundTownsfolk(
+    scene,
+    { id: 3, townsfolkCount: 6, townsfolkMinRadius: 22, spawn: { x: 0, z: 24 }, points: [{ x: 0, z: 12 }, { x: -34, z: -12 }, { x: -14, z: -22 }, { x: 18, z: -22 }] },
+    getTerrainHeight,
+    WATER_LEVEL,
+    [],
+    colliders
+  );
+
   function update(dt, elapsed, harvestActive = false) {
+    townsfolkSystem.update(dt, elapsed);
     for (const cg of clouds) {
       cg.position.x += dt * 0.45;
       if (cg.position.x > 110) cg.position.x = -110;
@@ -1147,6 +1172,8 @@ export function buildLevel3World(scene, player, audio) {
       animateMountGait(m, dt, el, moving, galloping, airborne);
     },
     harvests,
+    colliders,
+    townsfolk: townsfolkSystem.villagers,
     // Harvests auto-collect on proximity, so they never claim the E / Interact prompt
     getNearbyFruit: () => null,
     getFruitPrompt: () => null,

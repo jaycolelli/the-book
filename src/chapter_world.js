@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadBlessings, saveBlessings } from './unlocks.js?v=36';
+import { loadBlessings, saveBlessings } from './unlocks.js?v=37';
 import {
   BIOME_PROFILES,
   resolveBiomeStyle,
@@ -9,8 +9,8 @@ import {
   buildBedouinRidgeTent,
   addBiomeHorizonAndClouds,
   addEraBuildings,
-} from './chapter_biomes.js?v=36';
-import { buildChapterNPCs, buildBackgroundTownsfolk } from './chapter_npcs.js?v=36';
+} from './chapter_biomes.js?v=37';
+import { buildChapterNPCs, buildBackgroundTownsfolk } from './chapter_npcs.js?v=37';
 
 // ============================================================================
 // THE BOOK — Reusable 3D Biblical Biome & Set-Piece World Generator
@@ -170,7 +170,41 @@ function buildAnimalMesh(kind, idx) {
 }
 
 // ---- Iconic 3D Set-Piece Builders ----
-function addSetPiece(scene, sp, getTerrainHeight, animatedList, cfg) {
+function extractSetPieceColliders(g, baseY, colliders, spawn) {
+  if (!colliders) return;
+  g.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  const sx = spawn ? spawn.x : -9999;
+  const sz = spawn ? spawn.z : -9999;
+  g.traverse((obj) => {
+    if (!obj.isMesh) return;
+    if (obj.userData && obj.userData.noCollider) return;
+    const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+    if (mat && ((mat.transparent && (mat.opacity ?? 1) < 0.85) || mat.blending === THREE.AdditiveBlending)) return;
+    if (obj.geometry && (obj.geometry.type === 'RingGeometry' || obj.geometry.type === 'CircleGeometry' || obj.geometry.type === 'PlaneGeometry')) return;
+    box.setFromObject(obj);
+    if (!Number.isFinite(box.min.x) || !Number.isFinite(box.max.x)) return;
+    const w = box.max.x - box.min.x;
+    const h = box.max.y - box.min.y;
+    const d = box.max.z - box.min.z;
+    // Skip flat floor tiles/carpets and tiny pebbles/poles
+    if (h < 0.30) return;
+    if (w < 0.42 && d < 0.42) return;
+    // Never trap the player's spawn point inside a collider
+    if (sx >= box.min.x - 1.0 && sx <= box.max.x + 1.0 && sz >= box.min.z - 1.0 && sz <= box.max.z + 1.0) return;
+    colliders.push({
+      minX: box.min.x,
+      maxX: box.max.x,
+      minZ: box.min.z,
+      maxZ: box.max.z,
+      bottomY: box.min.y,
+      topY: box.max.y,
+      isSetPiece: true,
+    });
+  });
+}
+
+function addSetPiece(scene, sp, getTerrainHeight, animatedList, cfg, colliders) {
   const gx = sp.x || 0;
   const gz = sp.z || 0;
   const gy = getTerrainHeight(gx, gz);
@@ -190,25 +224,68 @@ function addSetPiece(scene, sp, getTerrainHeight, animatedList, cfg) {
   const type = sp.type;
 
   if (type === 'estate_homestead' || type === 'goshen_village') {
+    // Main walk-in & climbable estate house (open front doorway on +Z, lit interior, exterior stone steps on +X to flat rooftop!)
+    const mw = 9.2, mh = 4.2, md = 7.0, wt = 0.55;
+    const doorW = 2.4, doorH = 2.7;
+    const addPart = (bw, bh, bd, px, py, pz, mat, noCol = false) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat);
+      m.position.set(px, py, pz);
+      m.castShadow = true; m.receiveShadow = true;
+      if (noCol) m.userData.noCollider = true;
+      g.add(m);
+      return m;
+    };
+    // Back (-Z), Left (-X), Right (+X) solid walls
+    addPart(mw, mh, wt, 0, mh * 0.5, -md * 0.5 + wt * 0.5, sandBrickMat);
+    addPart(wt, mh, md, -mw * 0.5 + wt * 0.5, mh * 0.5, 0, sandBrickMat);
+    addPart(wt, mh, md, mw * 0.5 - wt * 0.5, mh * 0.5, 0, sandBrickMat);
+    // Front (+Z) wall with open center doorway
+    const sideW = (mw - doorW) * 0.5;
+    addPart(sideW, mh, wt, -mw * 0.5 + sideW * 0.5, mh * 0.5, md * 0.5 - wt * 0.5, sandBrickMat);
+    addPart(sideW, mh, wt, mw * 0.5 - sideW * 0.5, mh * 0.5, md * 0.5 - wt * 0.5, sandBrickMat);
+    // Overhead door lintel (bottomY = doorH = 2.7m -> player walks cleanly underneath!)
+    addPart(doorW, mh - doorH, wt, 0, doorH + (mh - doorH) * 0.5, md * 0.5 - wt * 0.5, timberMat);
+    // Flat walkable rooftop deck slab
+    addPart(mw + 0.4, 0.42, md + 0.4, 0, mh + 0.21, 0, timberMat);
+    // Warm interior floor & cozy lamp glow (non-colliding)
+    addPart(mw - 1.0, 0.14, md - 1.0, 0, 0.07, 0, stoneMat, true);
+    const hearth = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.35, 10), emberMat);
+    hearth.position.set(0, 0.22, -1.2);
+    hearth.userData.noCollider = true;
+    g.add(hearth);
+    const intLight = new THREE.PointLight(0xffb866, 2.2, 12, 1.5);
+    intLight.position.set(0, 2.8, -0.5);
+    g.add(intLight);
+    // Climbable exterior stone staircase along +X wall leading right up onto the rooftop!
+    const steps = 7;
+    const stepTopMax = mh + 0.42;
+    for (let si = 0; si < steps; si++) {
+      const sh = ((si + 1) / steps) * stepTopMax;
+      const szStep = md * 0.5 - 0.5 - si * (md / steps);
+      addPart(1.5, sh, md / steps + 0.18, mw * 0.5 + 0.85, sh * 0.5, szStep, stoneMat);
+    }
+
+    // Companion outbuildings (solid walls + roofs)
     const count = type === 'goshen_village' ? 4 : 3;
-    for (let i = 0; i < count; i++) {
+    for (let i = 1; i < count; i++) {
       const a = (i / count) * Math.PI * 2;
-      const dist = i === 0 ? 0 : 8.5;
-      const w = i === 0 ? 9.5 : 5.5;
-      const h = i === 0 ? 4.4 : 3.2;
-      const d = i === 0 ? 7.2 : 4.6;
+      const dist = 10.5;
+      const w = 5.4, h = 3.2, d = 4.6;
+      const hx = Math.cos(a) * dist;
+      const hz = Math.sin(a) * dist;
       const house = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), i % 2 === 0 ? sandBrickMat : mudBrickMat);
-      house.position.set(Math.cos(a) * dist, h * 0.5 - 0.1, Math.sin(a) * dist);
+      house.position.set(hx, h * 0.5 - 0.1, hz);
       house.castShadow = true; house.receiveShadow = true;
       g.add(house);
       const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.4, d + 0.5), timberMat);
-      roof.position.set(house.position.x, h + 0.1, house.position.z);
+      roof.position.set(hx, h + 0.1, hz);
       g.add(roof);
     }
-    // Courtyard low wall
-    const wall = new THREE.Mesh(new THREE.RingGeometry(11.5, 12.4, 24), stoneMat);
+    // Courtyard decorative stone ring (non-colliding flat trim)
+    const wall = new THREE.Mesh(new THREE.RingGeometry(13.2, 14.0, 24), stoneMat);
     wall.rotation.x = -Math.PI * 0.5;
-    wall.position.y = 0.25;
+    wall.position.y = 0.08;
+    wall.userData.noCollider = true;
     g.add(wall);
   } else if (type === 'ash_mound') {
     const ashMat = makeMat(0x6e6862, 0.98);
@@ -2698,6 +2775,7 @@ function addSetPiece(scene, sp, getTerrainHeight, animatedList, cfg) {
   }
 
   scene.add(g);
+  extractSetPieceColliders(g, gy, colliders, cfg && cfg.spawn);
   return g;
 }
 
@@ -2819,8 +2897,9 @@ export function buildChapterWorld(scene, player, audio, cfg) {
 
   // ---- 4. Iconic 3D Set Pieces + Authentic Horizon & Clouds + Era Buildings ----
   const animatedList = [];
+  const setPieceColliders = [];
   for (const sp of (cfg.setPieces || [])) {
-    addSetPiece(scene, sp, getTerrainHeight, animatedList, cfg);
+    addSetPiece(scene, sp, getTerrainHeight, animatedList, cfg, setPieceColliders);
   }
 
   addBiomeHorizonAndClouds(scene, profileName, cfg, getTerrainHeight, animatedList);
@@ -2828,7 +2907,7 @@ export function buildChapterWorld(scene, player, audio, cfg) {
     scene, archStyle, cfg, getTerrainHeight, getRiverCenterX, hasRiver, riverWidth, WATER_LEVEL
   );
   const placedBuildings = bldgResult.placed;
-  const colliders = bldgResult.colliders;
+  const colliders = [...setPieceColliders, ...bldgResult.colliders];
   const buildingInfos = bldgResult.buildingInfos;
 
   // ---- 5. Biome-Matched Foliage, Wildflowers & Boulders ----
@@ -3113,7 +3192,7 @@ export function buildChapterWorld(scene, player, audio, cfg) {
     blessings = loadBlessings() + 1;
     saveBlessings(blessings);
     renderBlessings();
-    window.dispatchEvent(new CustomEvent('thebook:blessings-changed', { detail: { blessings } }));
+    window.dispatchEvent(new CustomEvent('thebook:blessings-changed', { detail: { blessings, delta: 1, source: 'harvest' } }));
 
     if (badgeEl) {
       badgeEl.classList.remove('pulse');

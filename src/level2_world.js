@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildBackgroundTownsfolk } from './chapter_npcs.js?v=37';
 
 // ============================================================================
 // THE BOOK — Level 2 World: "East of Eden — Cain & Abel" (Genesis 4–5)
@@ -521,19 +522,35 @@ export function buildLevel2World(scene, player, audio) {
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x7c5f34, roughness: 0.95 });
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3e24, roughness: 0.9 });
 
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.1, 4.4), wallMat);
-  cabin.position.set(0, 1.55, 0);
-  cabin.castShadow = true;
-  cabin.receiveShadow = true;
-  homeGroup.add(cabin);
+  const colliders = [];
+  // Hollow walk-in Homestead walls (front +X doorway open!)
+  const addHomeWall = (bw, bh, bd, lx, ly, lz) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), wallMat);
+    m.position.set(lx, ly, lz);
+    m.castShadow = true; m.receiveShadow = true;
+    homeGroup.add(m);
+    colliders.push({
+      minX: -28 + lx - bw * 0.5, maxX: -28 + lx + bw * 0.5,
+      minZ: -8 + lz - bd * 0.5, maxZ: -8 + lz + bd * 0.5,
+      bottomY: homeY + ly - bh * 0.5, topY: homeY + ly + bh * 0.5,
+    });
+  };
+  addHomeWall(0.45, 3.1, 4.4, -2.58, 1.55, 0); // West back wall
+  addHomeWall(5.6, 3.1, 0.45, 0, 1.55, -1.98); // North wall
+  addHomeWall(5.6, 3.1, 0.45, 0, 1.55, 1.98);  // South wall
+  addHomeWall(0.45, 3.1, 1.45, 2.58, 1.55, -1.47); // East front wall north jamb
+  addHomeWall(0.45, 3.1, 1.45, 2.58, 1.55, 1.47);  // East front wall south jamb
+  addHomeWall(0.45, 0.9, 1.5, 2.58, 2.65, 0);      // East front doorway lintel
+  // Roof collider
+  colliders.push({ minX: -31.0, maxX: -25.0, minZ: -10.4, maxZ: -5.6, bottomY: homeY + 3.05, topY: homeY + 5.2 });
   const roof = new THREE.Mesh(new THREE.ConeGeometry(4.3, 2.3, 4), roofMat);
   roof.position.set(0, 4.15, 0);
   roof.rotation.y = Math.PI / 4;
   roof.castShadow = true;
   homeGroup.add(roof);
-  const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.1, 0.16), woodMat);
-  door.position.set(2.82, 1.05, 0);
-  homeGroup.add(door);
+  const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 1.65), woodMat);
+  doorFrame.position.set(2.82, 2.2, 0);
+  homeGroup.add(doorFrame);
 
   // Warm hearth fire outside the homestead
   const hearthRing = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.18, 7, 12), stoneMat);
@@ -669,6 +686,10 @@ export function buildLevel2World(scene, player, audio) {
   };
   const abelAltar = buildAltar(6, 3.6, true);
   const cainAltar = buildAltar(6, -3.6, false);
+  for (const [ax, az] of [[6, 3.6], [6, -3.6]]) {
+    const ay = getTerrainHeight(ax, az);
+    colliders.push({ minX: ax - 1.5, maxX: ax + 1.5, minZ: az - 1.3, maxZ: az + 1.3, bottomY: ay, topY: ay + 1.65 });
+  }
 
   // Smoke puffs: Abel's rises straight & golden-white; Cain's drifts low & grey
   const abelSmoke = [];
@@ -979,7 +1000,17 @@ export function buildLevel2World(scene, player, audio) {
   );
   scene.add(motePts);
 
+  const townsfolkSystem = buildBackgroundTownsfolk(
+    scene,
+    { id: 2, townsfolkCount: 4, townsfolkMinRadius: 28, spawn: { x: -18, z: 2 }, points: [{ x: -54, z: 0 }, { x: -28, z: -8 }, { x: -14, z: -34 }, { x: -16, z: 28 }, { x: 6, z: 0 }, { x: 26, z: -18 }, { x: -24, z: 10 }, { x: 48, z: 8 }] },
+    getTerrainHeight,
+    WATER_LEVEL,
+    [],
+    colliders
+  );
+
   function update(dt, elapsed, harvestActive = false) {
+    townsfolkSystem.update(dt, elapsed);
     swordPivot.rotation.z = elapsed * 2.6;
     swordPivot.rotation.y = Math.sin(elapsed * 1.4) * 0.45;
     swordLight.intensity = 4.2 + Math.sin(elapsed * 9.5) * 0.65;
@@ -1074,6 +1105,8 @@ export function buildLevel2World(scene, player, audio) {
       animateMountGait(m, dt, el, moving, galloping, airborne);
     },
     harvests,
+    colliders,
+    townsfolk: townsfolkSystem.villagers,
     // Harvests auto-collect on proximity, so they never claim the E / Interact prompt
     getNearbyFruit: () => null,
     getFruitPrompt: () => null,
