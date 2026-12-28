@@ -60,12 +60,12 @@ export const CHAPTERS = [
   { id: 34, roman: 'XXXIV', era: 'prophets', title: 'Esther, Ezra & Nehemiah', ref: 'Esther–Malachi', subtitle: 'For Such a Time, Rebuilt Temple & City Walls', url: 'play.html?level=34', implemented: true },
 
   // Era VII: The Gospels, Acts & Revelation (Levels 35-40)
-  { id: 35, roman: 'XXXV', era: 'gospels', title: 'Bethlehem & Galilee', ref: 'Matthew–Luke', subtitle: 'Star of Nativity, Baptism & Sermon on the Mount', url: 'play.html?level=35', implemented: false },
-  { id: 36, roman: 'XXXVI', era: 'gospels', title: 'Miracles & Parables', ref: 'The Four Gospels', subtitle: 'Calming the Storm, Loaves & Transfiguration', url: 'play.html?level=36', implemented: false },
-  { id: 37, roman: 'XXXVII', era: 'gospels', title: 'The Cross & Empty Tomb', ref: 'Passion & Resurrection', subtitle: 'Gethsemane, Calvary & He Is Risen!', url: 'play.html?level=37', implemented: false },
-  { id: 38, roman: 'XXXVIII', era: 'gospels', title: 'Pentecost & The Early Church', ref: 'Acts 1–12', subtitle: 'Upper Room, Tongues of Fire & Road to Damascus', url: 'play.html?level=38', implemented: false },
-  { id: 39, roman: 'XXXIX', era: 'gospels', title: "Paul's Journeys & Epistles", ref: 'Acts 13–Jude', subtitle: 'Athens, Corinth, Rome & Letters of Faith', url: 'play.html?level=39', implemented: false },
-  { id: 40, roman: 'XL', era: 'gospels', title: 'New Heaven & New Earth', ref: 'Book of Revelation', subtitle: 'Throne of Glass, New Jerusalem & River of Life', url: 'play.html?level=40', implemented: false },
+  { id: 35, roman: 'XXXV', era: 'gospels', title: 'Bethlehem & Galilee', ref: 'Matthew–Luke', subtitle: 'Star of Nativity, Baptism & Sermon on the Mount', url: 'play.html?level=35', implemented: true },
+  { id: 36, roman: 'XXXVI', era: 'gospels', title: 'Miracles & Parables', ref: 'The Four Gospels', subtitle: 'Calming the Storm, Loaves & Transfiguration', url: 'play.html?level=36', implemented: true },
+  { id: 37, roman: 'XXXVII', era: 'gospels', title: 'The Cross & Empty Tomb', ref: 'Passion & Resurrection', subtitle: 'Gethsemane, Calvary & He Is Risen!', url: 'play.html?level=37', implemented: true },
+  { id: 38, roman: 'XXXVIII', era: 'gospels', title: 'Pentecost & The Early Church', ref: 'Acts 1–12', subtitle: 'Upper Room, Tongues of Fire & Road to Damascus', url: 'play.html?level=38', implemented: true },
+  { id: 39, roman: 'XXXIX', era: 'gospels', title: "Paul's Journeys & Epistles", ref: 'Acts 13–Jude', subtitle: 'Athens, Corinth, Rome & Letters of Faith', url: 'play.html?level=39', implemented: true },
+  { id: 40, roman: 'XL', era: 'gospels', title: 'New Heaven & New Earth', ref: 'Book of Revelation', subtitle: 'Throne of Glass, New Jerusalem & River of Life', url: 'play.html?level=40', implemented: true },
 ];
 
 export function getChapterMeta(id) {

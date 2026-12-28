@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=31';
-import { createAudioEngine } from './audio.js?v=31';
-import { createMobileControls } from './mobile.js?v=31';
-import { buildChapterWorld, WORLD_RADIUS, WALK_RADIUS, WATER_LEVEL } from './chapter_world.js?v=31';
-import { buildChapterStory, createChapterMap } from './chapter_story.js?v=31';
-import { createChapterEpilogue } from './chapter_epilogue.js?v=31';
-import { createUnlocksSystem } from './unlocks.js?v=31';
-import { getChapterMeta, getNextChapterMeta } from './chapters/registry.js?v=31';
-import { initChaptersNav } from './chapters_nav.js?v=31';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=32';
+import { createAudioEngine } from './audio.js?v=32';
+import { createMobileControls } from './mobile.js?v=32';
+import { buildChapterWorld, WORLD_RADIUS, WALK_RADIUS, WATER_LEVEL } from './chapter_world.js?v=32';
+import { buildChapterStory, createChapterMap } from './chapter_story.js?v=32';
+import { createChapterEpilogue } from './chapter_epilogue.js?v=32';
+import { createUnlocksSystem } from './unlocks.js?v=32';
+import { getChapterMeta, getNextChapterMeta } from './chapters/registry.js?v=32';
+import { initChaptersNav } from './chapters_nav.js?v=32';
 
 // ============================================================================
 // THE BOOK — Universal 3D Chapter Engine (play.html?level=N)
@@ -24,7 +24,7 @@ async function boot() {
 
   let mod;
   try {
-    mod = await import(`./chapters/level${pad}.js?v=31`);
+    mod = await import(`./chapters/level${pad}.js?v=32`);
   } catch (err) {
     console.error('Failed to load chapter module:', err);
     document.getElementById('title-heading').textContent = `Level ${levelId} Coming Soon`;
@@ -43,7 +43,7 @@ async function boot() {
   setText('btn-begin', cfg.enterLabel || `Enter ${cfg.shortTitle || cfg.title}`);
   setText('hud-chapter-label', `Ch. ${cfg.roman} · ${cfg.shortTitle || cfg.title}`);
   setText('map-modal-title', `Level ${cfg.id} Map & Scripture — ${cfg.title}`);
-  setText('complete-title', `Chapter ${cfg.roman} Complete`);
+  setText('complete-title', cfg.completeTitle || `Chapter ${cfg.roman} Complete`);
   setText('complete-text', cfg.completeText || `You have walked through ${cfg.title} (${cfg.ref}).`);
 
   const prevLink = document.getElementById('link-prev-level');
@@ -65,6 +65,11 @@ async function boot() {
       nextBtn.classList.add('btn-secondary');
       nextBtn.classList.remove('btn-primary');
       nextBtn.addEventListener('click', (e) => { e.preventDefault(); chaptersNav.open(); });
+    } else if (cfg.id === 40) {
+      nextBtn.href = 'index.html';
+      nextBtn.textContent = '✨ Revisit Level 1: The Garden of Eden →';
+      nextBtn.classList.remove('hidden');
+      setText('btn-freeroam', 'Free-Roam the New Jerusalem');
     } else {
       nextBtn.classList.add('hidden');
     }
@@ -85,14 +90,14 @@ async function boot() {
 
   const audioBase = cfg.audioBase || `audio/ch${pad}/`;
   const audio = createAudioEngine({
-    epilogueSrc: `${audioBase}epilogue.mp3?v=31`,
-    primeVoiceSrc: `${audioBase}s1.mp3?v=31`,
+    epilogueSrc: `${audioBase}epilogue.mp3?v=32`,
+    primeVoiceSrc: `${audioBase}s1.mp3?v=32`,
     skipProloguePreload: true,
   });
 
   // Build world first to get exact terrain sampler
   // We need player reference for world harvests, so build player with terrain sampler
-  const { createTerrainSampler } = await import('./chapter_world.js?v=31');
+  const { createTerrainSampler } = await import('./chapter_world.js?v=32');
   const sampler = createTerrainSampler(cfg);
 
   const spawn = cfg.spawn || { x: -18, z: 26, facing: Math.PI * 0.8 };

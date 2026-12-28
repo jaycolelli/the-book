@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { WATER_LEVEL, getRiverCenterX, getTerrainHeight } from './terrain.js';
-import { getHeadwaterBranches } from './headwaters.js?v=31';
+import { getHeadwaterBranches } from './headwaters.js?v=32';
 
 export function buildWater(scene) {
   const wfX = getRiverCenterX(-60);

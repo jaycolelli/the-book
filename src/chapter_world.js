@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadBlessings, saveBlessings } from './unlocks.js?v=31';
+import { loadBlessings, saveBlessings } from './unlocks.js?v=32';
 
 // ============================================================================
 // THE BOOK — Reusable 3D Biblical Biome & Set-Piece World Generator
@@ -2275,6 +2275,433 @@ function addSetPiece(scene, sp, getTerrainHeight, animatedList) {
     const light = new THREE.PointLight(0xffd98a, 2.6, 24);
     light.position.set(-1.6, 3.8, 2.2);
     g.add(light);
+  } else if (type === 'bethlehem_stable') {
+    // SHOWPIECE (L35): Bethlehem Stone-and-Timber Stable, Glowing Manger & Radiant Guiding Star
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(8.4, 4.4, 0.7), stoneMat);
+    backWall.position.set(0, 2.2, -3.2);
+    backWall.castShadow = true;
+    g.add(backWall);
+    for (const sx of [-4.0, 4.0]) {
+      const sideW = new THREE.Mesh(new THREE.BoxGeometry(0.65, 4.0, 6.2), stoneMat);
+      sideW.position.set(sx, 2.0, -0.2);
+      sideW.castShadow = true;
+      g.add(sideW);
+    }
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.35, 7.2), timberMat);
+    roof.position.set(0, 4.5, -0.2);
+    roof.rotation.x = 0.14;
+    roof.castShadow = true;
+    g.add(roof);
+    // Warm Wooden Manger with soft golden straw glow
+    const manger = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 1.15), timberMat);
+    manger.position.set(0, 0.55, -0.6);
+    manger.castShadow = true;
+    g.add(manger);
+    const strawMat = makeMat(0xf5cf72, 0.7, 0.1, 0xffc850, 0.65);
+    const straw = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.32, 0.92), strawMat);
+    straw.position.set(0, 1.02, -0.6);
+    g.add(straw);
+    // Radiant Guiding Star of Bethlehem high above with golden light beam
+    const starMat = new THREE.MeshBasicMaterial({ color: 0xfff8d6 });
+    const starGroup = new THREE.Group();
+    starGroup.position.set(0, 16.5, -0.6);
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(1.15, 0), starMat);
+    starGroup.add(core);
+    for (let r = 0; r < 3; r++) {
+      const spike = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), starMat);
+      spike.scale.set(r === 0 ? 7.5 : 1, r === 1 ? 8.5 : 1, r === 2 ? 7.5 : 1);
+      starGroup.add(spike);
+    }
+    g.add(starGroup);
+    const starBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 3.8, 16.2, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffe9a6, transparent: true, opacity: 0.24, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    starBeam.position.set(0, 8.4, -0.6);
+    g.add(starBeam);
+    const warmLight = new THREE.PointLight(0xffe094, 3.6, 36);
+    warmLight.position.set(0, 3.2, 0.2);
+    g.add(warmLight);
+    animatedList.push((el) => {
+      starGroup.rotation.y = el * 0.55;
+      const sc = 1 + Math.sin(el * 2.4) * 0.08;
+      starGroup.scale.setScalar(sc);
+    });
+  } else if (type === 'galilee_pier') {
+    // SHOWPIECE (L35–L36): Sea of Galilee Stone Pier, Wooden Fishing Boat & Shimmering Cove
+    const coveWater = new THREE.Mesh(
+      new THREE.CylinderGeometry(7.2, 7.2, 0.14, 24),
+      new THREE.MeshStandardMaterial({ color: 0x1d7bb5, roughness: 0.16, metalness: 0.18, transparent: true, opacity: 0.85 })
+    );
+    coveWater.position.set(0, 0.12, -1.5);
+    g.add(coveWater);
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.75, 7.4), stoneMat);
+    pier.position.set(-2.6, 0.45, 1.4);
+    pier.castShadow = true;
+    pier.receiveShadow = true;
+    g.add(pier);
+    for (const pz of [-1.8, 0.2, 2.2]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.6, 7), timberMat);
+      post.position.set(-1.1, 0.85, pz);
+      g.add(post);
+    }
+    // Wooden Galilee Fishing Boat gently bobbing on the water
+    const boat = new THREE.Group();
+    boat.position.set(1.8, 0.52, -1.4);
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.85, 5.4), timberMat);
+    hull.castShadow = true;
+    boat.add(hull);
+    const prow = new THREE.Mesh(new THREE.ConeGeometry(1.15, 1.6, 4), timberMat);
+    prow.rotation.x = -Math.PI * 0.5;
+    prow.rotation.y = Math.PI * 0.25;
+    prow.position.set(0, 0.1, -3.3);
+    boat.add(prow);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 4.6, 7), timberMat);
+    mast.position.set(0, 2.4, -0.3);
+    boat.add(mast);
+    const sail = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 0.08), makeMat(0xf4ead6, 0.9));
+    sail.position.set(0, 2.8, -0.15);
+    boat.add(sail);
+    g.add(boat);
+    const coveLight = new THREE.PointLight(0xffe8b0, 2.0, 22);
+    coveLight.position.set(0, 4.5, 0);
+    g.add(coveLight);
+    animatedList.push((el) => {
+      boat.position.y = 0.52 + Math.sin(el * 1.8) * 0.11;
+      boat.rotation.z = Math.sin(el * 1.4) * 0.05;
+    });
+  } else if (type === 'upper_room_table') {
+    // SHOWPIECE (L36–L38): Jerusalem Upper Room Stone Pavilion, Wooden Table, Bread & Golden Cup
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.5, 7.6), stoneMat);
+    floor.position.y = 0.25;
+    floor.receiveShadow = true;
+    g.add(floor);
+    for (const cx of [-4.0, 4.0]) {
+      for (const cz of [-3.2, 3.2]) {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 4.6, 10), sandBrickMat);
+        col.position.set(cx, 2.6, cz);
+        col.castShadow = true;
+        g.add(col);
+      }
+    }
+    const roofBeam = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.45, 7.8), timberMat);
+    roofBeam.position.set(0, 5.05, 0);
+    g.add(roofBeam);
+    const table = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.95, 1.8), timberMat);
+    table.position.set(0, 0.95, 0);
+    table.castShadow = true;
+    g.add(table);
+    const loaf = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), makeMat(0xc98a42, 0.85));
+    loaf.scale.set(1.4, 0.65, 1.0);
+    loaf.position.set(-0.6, 1.56, 0);
+    g.add(loaf);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.12, 0.45, 10), goldMat);
+    cup.position.set(0.6, 1.65, 0);
+    g.add(cup);
+    const lampLight = new THREE.PointLight(0xffd584, 2.8, 24);
+    lampLight.position.set(0, 3.8, 0);
+    g.add(lampLight);
+  } else if (type === 'gethsemane_grove') {
+    // SHOWPIECE (L36–L37): Ancient Olive Grove of Gethsemane & Quiet Prayer Rock
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), stoneMat);
+    rock.scale.set(1.3, 0.72, 1.1);
+    rock.position.set(0, 0.8, 0);
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    g.add(rock);
+    const oliveLeafMat = makeMat(0x567349, 0.88);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      const r = 4.6 + (i % 2) * 1.1;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.48, 3.1, 7), timberMat);
+      trunk.position.set(Math.cos(a) * r, 1.55, Math.sin(a) * r);
+      trunk.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.12;
+      trunk.castShadow = true;
+      g.add(trunk);
+      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.9, 1), oliveLeafMat);
+      crown.scale.set(1.25, 0.78, 1.15);
+      crown.position.set(Math.cos(a) * r, 3.6, Math.sin(a) * r);
+      crown.castShadow = true;
+      g.add(crown);
+    }
+    const moonBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.2, 3.0, 14, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xcce0ff, transparent: true, opacity: 0.14, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    moonBeam.position.set(0, 7.2, 0);
+    g.add(moonBeam);
+  } else if (type === 'golgotha_cross') {
+    // SHOWPIECE (L37): Reverent Sunlit Wooden Cross Silhouette on Golgotha (ZERO gore, warm golden dawn rays)
+    const hill = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 8.8, 3.4, 12), stoneMat);
+    hill.position.y = 1.6;
+    hill.receiveShadow = true;
+    g.add(hill);
+    const crossTimber = makeMat(0x5c3a21, 0.86);
+    const upright = new THREE.Mesh(new THREE.BoxGeometry(0.65, 9.6, 0.55), crossTimber);
+    upright.position.set(0, 7.8, 0);
+    upright.castShadow = true;
+    g.add(upright);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.62, 0.52), crossTimber);
+    beam.position.set(0, 10.2, 0);
+    beam.castShadow = true;
+    g.add(beam);
+    // Warm sunlit golden aura behind the cross
+    const halo = new THREE.Mesh(
+      new THREE.RingGeometry(2.8, 4.6, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffe4a0, transparent: true, opacity: 0.32, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    halo.position.set(0, 10.0, -0.45);
+    g.add(halo);
+    const dawnLight = new THREE.PointLight(0xffd27d, 3.6, 36);
+    dawnLight.position.set(0, 10.0, 1.5);
+    g.add(dawnLight);
+    animatedList.push((el) => {
+      const s = 1 + Math.sin(el * 1.4) * 0.06;
+      halo.scale.setScalar(s);
+    });
+  } else if (type === 'empty_garden_tomb') {
+    // SHOWPIECE (L36–L37): Carved Garden Hillside Tomb, Rolled-Away Circular Stone & Radiant Resurrection Light
+    const mound = new THREE.Mesh(new THREE.DodecahedronGeometry(5.6, 1), stoneMat);
+    mound.scale.set(1.25, 0.82, 1.05);
+    mound.position.set(0, 2.5, -1.8);
+    mound.castShadow = true;
+    mound.receiveShadow = true;
+    g.add(mound);
+    // Stone Tomb Facade & Arched Empty Doorway glowing with radiant white-gold light
+    const facade = new THREE.Mesh(new THREE.BoxGeometry(5.8, 4.2, 1.2), sandBrickMat);
+    facade.position.set(0, 2.1, 2.0);
+    facade.castShadow = true;
+    g.add(facade);
+    const doorwayGlow = new THREE.Mesh(
+      new THREE.BoxGeometry(2.1, 2.9, 0.35),
+      new THREE.MeshBasicMaterial({ color: 0xfffce6 })
+    );
+    doorwayGlow.position.set(0, 1.55, 2.52);
+    g.add(doorwayGlow);
+    // Massive Circular Stone Rolled Aside to the Right!
+    const rolledStone = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.65, 20), darkStoneMat);
+    rolledStone.rotation.x = Math.PI * 0.5;
+    rolledStone.rotation.z = 0.22;
+    rolledStone.position.set(3.15, 1.75, 3.05);
+    rolledStone.castShadow = true;
+    g.add(rolledStone);
+    // Radiant Resurrection Light Beam pouring outward
+    const resBeam = new THREE.Mesh(
+      new THREE.ConeGeometry(3.2, 9.5, 18, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xfff3bf, transparent: true, opacity: 0.28, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    resBeam.rotation.x = Math.PI * 0.5;
+    resBeam.position.set(0, 1.8, 6.2);
+    g.add(resBeam);
+    const resLight = new THREE.PointLight(0xfff4c2, 4.2, 38);
+    resLight.position.set(0, 2.6, 3.8);
+    g.add(resLight);
+    animatedList.push((el) => {
+      resLight.intensity = 3.9 + Math.sin(el * 2.2) * 0.45;
+    });
+  } else if (type === 'pentecost_room') {
+    // SHOWPIECE (L38): Pentecost Upper Room Archway with 12 Gently Dancing Golden Tongues of Flame
+    const base = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.55, 8.2), stoneMat);
+    base.position.y = 0.28;
+    g.add(base);
+    for (const sx of [-4.2, 0, 4.2]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 4.8, 10), sandBrickMat);
+      col.position.set(sx, 2.6, -3.4);
+      col.castShadow = true;
+      g.add(col);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.75, 1.1), sandBrickMat);
+    lintel.position.set(0, 5.2, -3.4);
+    g.add(lintel);
+    // 12 Gently Dancing Golden Tongues of Flame in a circle
+    const flames = [];
+    const flameMat = makeMat(0xffaa22, 0.2, 0, 0xff8800, 2.2);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.95, 7), flameMat);
+      fl.position.set(Math.cos(a) * 2.8, 3.2, Math.sin(a) * 2.2);
+      g.add(fl);
+      flames.push({ fl, phase: i * 0.65 });
+    }
+    const pLight = new THREE.PointLight(0xffb84d, 3.8, 32);
+    pLight.position.set(0, 4.4, 0);
+    g.add(pLight);
+    animatedList.push((el) => {
+      for (const item of flames) {
+        item.fl.position.y = 3.2 + Math.sin(el * 3.4 + item.phase) * 0.28;
+        item.fl.scale.set(1, 0.85 + Math.sin(el * 6.0 + item.phase) * 0.22, 1);
+      }
+    });
+  } else if (type === 'damascus_beam') {
+    // SHOWPIECE (L38–L40): Cobblestone Damascus Archway & Radiant Vertical Beam of Heavenly Light
+    for (const sx of [-3.4, 3.4]) {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 5.4, 1.4), stoneMat);
+      pillar.position.set(sx, 2.7, 0);
+      pillar.castShadow = true;
+      g.add(pillar);
+    }
+    const archTop = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.1, 1.6), sandBrickMat);
+    archTop.position.set(0, 5.6, 0);
+    g.add(archTop);
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.2, 3.6, 26, 18, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xfff6cf, transparent: true, opacity: 0.3, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    beam.position.set(0, 13, 0);
+    g.add(beam);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(2.6, 3.5, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffe89c, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI * 0.5;
+    ring.position.y = 0.22;
+    g.add(ring);
+    const bLight = new THREE.PointLight(0xfff1ba, 3.8, 36);
+    bLight.position.set(0, 6.5, 0);
+    g.add(bLight);
+    animatedList.push((el) => {
+      ring.rotation.z = el * 0.45;
+    });
+  } else if (type === 'pauls_ship') {
+    // SHOWPIECE (L39): Paul's Ancient Mediterranean Wooden Sailing Ship & Stone Harbor Pier
+    const harbor = new THREE.Mesh(
+      new THREE.CylinderGeometry(8.2, 8.2, 0.14, 24),
+      new THREE.MeshStandardMaterial({ color: 0x166ba8, roughness: 0.16, metalness: 0.2, transparent: true, opacity: 0.86 })
+    );
+    harbor.position.set(0, 0.12, -1.0);
+    g.add(harbor);
+    const quay = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.9, 8.0), stoneMat);
+    quay.position.set(-4.2, 0.45, 1.5);
+    quay.castShadow = true;
+    g.add(quay);
+    const ship = new THREE.Group();
+    ship.position.set(1.6, 0.85, -1.2);
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.5, 8.6), timberMat);
+    hull.castShadow = true;
+    ship.add(hull);
+    const stern = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 1.8), timberMat);
+    stern.position.set(0, 0.95, 3.5);
+    ship.add(stern);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 8.2, 8), timberMat);
+    mast.position.set(0, 4.4, -0.4);
+    ship.add(mast);
+    const yard = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 6.2, 7), timberMat);
+    yard.rotation.z = Math.PI * 0.5;
+    yard.position.set(0, 6.6, -0.4);
+    ship.add(yard);
+    const sail = new THREE.Mesh(new THREE.BoxGeometry(5.6, 4.2, 0.14), makeMat(0xf5ecd8, 0.88));
+    sail.position.set(0, 4.5, -0.2);
+    ship.add(sail);
+    g.add(ship);
+    animatedList.push((el) => {
+      ship.position.y = 0.85 + Math.sin(el * 1.6) * 0.16;
+      ship.rotation.z = Math.sin(el * 1.2) * 0.04;
+    });
+  } else if (type === 'patmos_cliffs') {
+    // SHOWPIECE (L40): Island of Patmos Aegean Sea Cliffs, Sunlit Cave Overlook & Golden Scroll Lectern
+    const cliff = new THREE.Mesh(new THREE.DodecahedronGeometry(6.2, 1), stoneMat);
+    cliff.scale.set(1.3, 0.88, 1.1);
+    cliff.position.set(0, 2.8, -1.8);
+    cliff.castShadow = true;
+    cliff.receiveShadow = true;
+    g.add(cliff);
+    const ledge = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.65, 3.8), sandBrickMat);
+    ledge.position.set(0, 0.35, 2.6);
+    g.add(ledge);
+    const lectern = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 1.4, 8), goldMat);
+    lectern.position.set(0, 1.2, 2.6);
+    g.add(lectern);
+    const scroll = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.16, 0.78), makeMat(0xfff5d6, 0.6, 0.1, 0xffdc80, 0.4));
+    scroll.position.set(0, 1.98, 2.6);
+    scroll.rotation.x = 0.25;
+    g.add(scroll);
+    const pLight = new THREE.PointLight(0xffe6a3, 2.8, 26);
+    pLight.position.set(0, 4.2, 2.6);
+    g.add(pLight);
+  } else if (type === 'new_jerusalem') {
+    // GRAND FINALE SHOWPIECE (L40): Radiant Crystal-Gold New Jerusalem, 12 Pearl Gates, Crystal River & Restored Tree of Life!
+    const crystalGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xffebb0, emissive: 0xd9a83c, emissiveIntensity: 0.45,
+      roughness: 0.18, metalness: 0.72, transparent: true, opacity: 0.9,
+    });
+    const pearlMat = new THREE.MeshStandardMaterial({
+      color: 0xfffaf2, emissive: 0xffe8c2, emissiveIntensity: 0.35,
+      roughness: 0.15, metalness: 0.25,
+    });
+    // Pure Gold Plaza Base
+    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 12.8, 0.75, 12), crystalGoldMat);
+    plaza.position.y = 0.38;
+    plaza.receiveShadow = true;
+    g.add(plaza);
+    // Twelve Pearl Gates arranged around the radiant walls
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const gx = Math.cos(a) * 10.2;
+      const gz = Math.sin(a) * 10.2;
+      const gateArch = new THREE.Mesh(new THREE.BoxGeometry(2.1, 3.6, 0.8), crystalGoldMat);
+      gateArch.position.set(gx, 2.2, gz);
+      gateArch.rotation.y = -a + Math.PI * 0.5;
+      g.add(gateArch);
+      const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.65, 14, 12), pearlMat);
+      pearl.position.set(gx, 3.9, gz);
+      g.add(pearl);
+    }
+    // Soaring Crystal-Gold Citadel Towers around the center
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.35, 13.5, 8), crystalGoldMat);
+      spire.position.set(Math.cos(a) * 6.2, 7.1, Math.sin(a) * 6.2);
+      spire.castShadow = true;
+      g.add(spire);
+      const cap = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), pearlMat);
+      cap.position.set(Math.cos(a) * 6.2, 14.5, Math.sin(a) * 6.2);
+      g.add(cap);
+    }
+    // Crystal River of the Water of Life flowing through the center
+    const riverMat = new THREE.MeshStandardMaterial({
+      color: 0x6be6ff, emissive: 0x2aa8d9, emissiveIntensity: 0.55,
+      roughness: 0.1, metalness: 0.25, transparent: true, opacity: 0.88,
+    });
+    const riverStrip = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 22), riverMat);
+    riverStrip.position.set(0, 0.78, 0);
+    g.add(riverStrip);
+    // THE RESTORED TREE OF LIFE (bringing the 66-book arc full circle back to Eden!)
+    const treeGroup = new THREE.Group();
+    treeGroup.position.set(0, 0.8, 0);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.95, 5.8, 10), goldMat);
+    trunk.position.y = 2.9;
+    trunk.castShadow = true;
+    treeGroup.add(trunk);
+    const canopyMat = new THREE.MeshStandardMaterial({
+      color: 0x52d681, emissive: 0x24804a, emissiveIntensity: 0.35, roughness: 0.55,
+    });
+    const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(3.6, 1), canopyMat);
+    canopy.scale.set(1.25, 0.88, 1.25);
+    canopy.position.y = 6.8;
+    treeGroup.add(canopy);
+    // Twelve Glowing Fruits of the Tree of Life (one for each month!)
+    const fruitMat = new THREE.MeshBasicMaterial({ color: 0xfff099 });
+    for (let f = 0; f < 12; f++) {
+      const a = (f / 12) * Math.PI * 2;
+      const fr = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), fruitMat);
+      fr.position.set(Math.cos(a) * 3.1, 6.2 + (f % 3) * 0.55, Math.sin(a) * 3.1);
+      treeGroup.add(fr);
+    }
+    g.add(treeGroup);
+    // Heavenly Glory Beam ascending from the New Jerusalem
+    const gloryBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.2, 6.8, 34, 20, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xfff4c2, transparent: true, opacity: 0.22, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    gloryBeam.position.set(0, 17, 0);
+    g.add(gloryBeam);
+    const cityLight = new THREE.PointLight(0xfff0b8, 5.2, 56);
+    cityLight.position.set(0, 11.5, 0);
+    g.add(cityLight);
+    animatedList.push((el) => {
+      treeGroup.rotation.y = el * 0.12;
+      cityLight.intensity = 4.8 + Math.sin(el * 1.8) * 0.55;
+    });
   } else {
     // Generic fallback monument
     const mon = new THREE.Mesh(new THREE.BoxGeometry(4, 3, 4), stoneMat);
