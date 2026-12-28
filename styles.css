@@ -2667,3 +2667,167 @@ body:has(#voice-caption.visible) #interact-prompt {
     bottom: 250px;
   }
 }
+
+
+/* ============================================================================
+ * v26: Universal Chapter Engine Modals & 40-Level Chronological Campaign Modal
+ * ============================================================================ */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 6, 4, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.modal.hidden { display: none !important; }
+.modal-card {
+  width: min(940px, 95vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(165deg, rgba(28, 22, 16, 0.97), rgba(16, 12, 8, 0.98));
+  border: 1px solid rgba(255, 218, 128, 0.32);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  color: #f6efe2;
+  overflow: hidden;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 22px;
+  border-bottom: 1px solid rgba(255, 218, 128, 0.18);
+}
+.modal-head h2 {
+  margin: 0;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 1.2rem;
+  color: #ffe299;
+}
+.btn-icon-close {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 218, 128, 0.25);
+  color: #f6efe2;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.btn-icon-close:hover { background: rgba(255, 218, 128, 0.2); }
+
+/* Campaign 40-Level Drawer */
+.campaign-card { width: min(1040px, 96vw); }
+.campaign-sub { margin: 4px 0 0; font-size: 0.84rem; color: #cfc3ad; }
+.campaign-body {
+  padding: 16px 22px 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.campaign-era-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 218, 128, 0.16);
+}
+.campaign-era-head h3 {
+  margin: 0;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.96rem;
+  color: #ffd978;
+}
+.campaign-era-head span { font-size: 0.78rem; color: #b8aa90; }
+.campaign-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 10px;
+}
+.campaign-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 218, 128, 0.16);
+  text-decoration: none;
+  color: #f6efe2;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+a.campaign-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 218, 128, 0.55);
+  background: rgba(255, 218, 128, 0.1);
+}
+.campaign-item.active {
+  border-color: #ffd978;
+  background: rgba(255, 214, 102, 0.14);
+}
+.campaign-item.locked {
+  opacity: 0.52;
+  cursor: default;
+}
+.campaign-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+}
+.campaign-num { color: #e2be6e; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.campaign-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: rgba(255, 218, 128, 0.16);
+  color: #ffe39b;
+}
+.campaign-item.active .campaign-pill { background: #ffd978; color: #1b140c; }
+.campaign-item.locked .campaign-pill { background: rgba(255, 255, 255, 0.08); color: #aaa090; }
+.campaign-item-title { font-family: 'Cinzel', Georgia, serif; font-size: 0.9rem; font-weight: 600; color: #fff6e0; }
+.campaign-item-ref { font-size: 0.76rem; color: #bfb39c; line-height: 1.3; }
+
+/* Universal Map Modal List */
+.map-sub { margin: 4px 0 0; font-size: 0.82rem; color: #cfc3ad; }
+.map-list-wrap { flex: 1; overflow-y: auto; max-height: 460px; padding-right: 4px; }
+.map-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.map-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.map-item.active { border-color: #ffd978; background: rgba(255, 214, 102, 0.12); }
+.map-item.done { border-color: rgba(79, 209, 139, 0.45); background: rgba(79, 209, 139, 0.08); }
+.map-item.locked { opacity: 0.55; }
+.map-item-head { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.map-step-num {
+  width: 22px; height: 22px; border-radius: 50%; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 0.74rem; font-weight: 700;
+  background: rgba(255, 218, 128, 0.22); color: #ffe49c; flex-shrink: 0;
+}
+.map-item.done .map-step-num { background: #4fd18b; color: #102418; }
+.map-item.active .map-step-num { background: #ffd978; color: #1b140c; }
+.map-item-badge { margin-left: auto; font-size: 0.72rem; font-weight: 700; color: #ffd978; }
+.map-item.done .map-item-badge { color: #6ee7a8; }
+.map-item-ref { font-size: 0.76rem; color: #bfb39c; margin-top: 3px; padding-left: 30px; }
+.map-item-verse {
+  margin: 6px 0 0 30px; font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 0.96rem; line-height: 1.4; color: #f4ebd8; font-style: italic;
+}
+.controls-card { width: min(480px, 92vw); }
+.controls-list { list-style: none; margin: 0; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; font-size: 0.92rem; }
+.controls-list b { color: #ffe08a; }
+.modal-card.complete-card { width: min(560px, 92vw); padding: 26px 28px; text-align: center; gap: 12px; }

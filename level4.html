@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=26" />
   <script type="importmap">
     {
       "imports": {
@@ -330,7 +330,8 @@
       </div>
 
       <div class="complete-actions">
-        <button id="btn-explore" class="btn-primary">Free-Roam the Plain of Shinar (All 8/8 Open)</button>
+        <a href="play.html?level=5" class="btn-primary">Continue to Level 5: The Land of Uz (Job) &rarr;</a>
+        <button id="btn-explore" class="btn-secondary">Free-Roam the Plain of Shinar (All 8/8 Open)</button>
         <button id="btn-replay-epilogue" class="btn-secondary">Watch Scattering of the Nations Movie Again</button>
         <button id="btn-open-journal-end" class="btn-secondary">Open Map &amp; Scripture</button>
         <a href="level3.html" class="btn-secondary">&larr; Return to Level 3: Noah&rsquo;s Ark</a>
@@ -339,5 +340,6 @@
   </div>
 
   <script type="module" src="src/level4_main.js?v=25"></script>
+  <script type="module">import { initChaptersNav } from './src/chapters_nav.js?v=26'; window.addEventListener('DOMContentLoaded', () => initChaptersNav(4));</script>
 </body>
 </html>
