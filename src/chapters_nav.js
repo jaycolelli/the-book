@@ -1,9 +1,10 @@
 // ============================================================================
 // THE BOOK — Shared 40-Level Chronological Campaign Drawer / Modal
-// Replaces the small dropdown on Levels 1-4 and powers play.html?level=N
+// Displays 3-Star Level Mastery & Total Campaign Stars (★ X / 120)
 // ============================================================================
 
-import { ERAS, CHAPTERS } from './chapters/registry.js?v=33';
+import { ERAS, CHAPTERS } from './chapters/registry.js?v=34';
+import { getLevelMastery, getTotalStars, MAX_CAMPAIGN_STARS, formatStarsHtml } from './mastery.js?v=34';
 
 export function initChaptersNav(currentLevelId, { onToggle } = {}) {
   const btn = document.getElementById('btn-chapters');
@@ -11,7 +12,6 @@ export function initChaptersNav(currentLevelId, { onToggle } = {}) {
   if (legacyMenu) legacyMenu.classList.add('hidden');
   if (!btn) return { open: () => {}, close: () => {}, isOpen: () => false };
 
-  // Build modal once
   let modal = document.getElementById('campaign-modal');
   if (!modal) {
     modal = document.createElement('div');
@@ -28,9 +28,11 @@ export function initChaptersNav(currentLevelId, { onToggle } = {}) {
         const cls = 'campaign-item' + (isCurrent ? ' active' : '') + (!ch.implemented ? ' locked' : '');
         const tag = ch.implemented ? 'a' : 'div';
         const href = ch.implemented ? ` href="${ch.url}"` : '';
-        return `<${tag}${href} class="${cls}">
+        const m = getLevelMastery(ch.id);
+        return `<${tag}${href} class="${cls}" data-level-id="${ch.id}">
           <div class="campaign-item-top">
             <span class="campaign-num">Level ${ch.id}</span>
+            <span class="campaign-stars" data-stars-for="${ch.id}" aria-label="${m.stars} of 3 stars">${formatStarsHtml(m.stars)}</span>
             <span class="campaign-pill">${pill}</span>
           </div>
           <div class="campaign-item-title">${ch.title}</div>
@@ -51,7 +53,11 @@ export function initChaptersNav(currentLevelId, { onToggle } = {}) {
         <div class="modal-head">
           <div>
             <h2>The Book &mdash; 40-Level Chronological Campaign</h2>
-            <p class="campaign-sub">${playableCount} of 40 chapters live &middot; Character, Blessings &amp; Unlocks carry across every level</p>
+            <p class="campaign-sub">
+              ${playableCount} of 40 chapters live &middot;
+              <span id="campaign-stars-total" class="campaign-stars-total">&#9733; ${getTotalStars()} / ${MAX_CAMPAIGN_STARS}</span>
+              &middot; Character, Blessings &amp; Unlocks carry across every level
+            </p>
           </div>
           <button id="btn-close-campaign" class="btn-icon-close" type="button" aria-label="Close">&times;</button>
         </div>
@@ -60,9 +66,25 @@ export function initChaptersNav(currentLevelId, { onToggle } = {}) {
     document.body.appendChild(modal);
   }
 
+  function refreshStars() {
+    const totalEl = modal.querySelector('#campaign-stars-total');
+    if (totalEl) {
+      totalEl.innerHTML = `&#9733; ${getTotalStars()} / ${MAX_CAMPAIGN_STARS}`;
+    }
+    modal.querySelectorAll('[data-stars-for]').forEach((el) => {
+      const id = Number(el.getAttribute('data-stars-for'));
+      const m = getLevelMastery(id);
+      el.innerHTML = formatStarsHtml(m.stars);
+      el.setAttribute('aria-label', `${m.stars} of 3 stars`);
+    });
+  }
+
+  window.addEventListener('thebook:mastery-changed', refreshStars);
+
   let openState = false;
   function open() {
     if (legacyMenu) legacyMenu.classList.add('hidden');
+    refreshStars();
     openState = true;
     modal.classList.remove('hidden');
     btn.setAttribute('aria-expanded', 'true');
@@ -78,7 +100,6 @@ export function initChaptersNav(currentLevelId, { onToggle } = {}) {
     if (onToggle) onToggle(false);
   }
 
-  // Clone button to cleanly override any legacy dropdown handler on Levels 1-4
   const freshBtn = btn.cloneNode(true);
   btn.parentNode.replaceChild(freshBtn, btn);
   freshBtn.addEventListener('click', (e) => {
@@ -94,5 +115,5 @@ export function initChaptersNav(currentLevelId, { onToggle } = {}) {
     if (e.code === 'Escape' && openState) close();
   });
 
-  return { open, close, isOpen: () => openState };
+  return { open, close, refreshStars, isOpen: () => openState };
 }

@@ -2831,3 +2831,399 @@ a.campaign-item:hover {
 .controls-list { list-style: none; margin: 0; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; font-size: 0.92rem; }
 .controls-list b { color: #ffe08a; }
 .modal-card.complete-card { width: min(560px, 92vw); padding: 26px 28px; text-align: center; gap: 12px; }
+
+/* ============================================================================
+   3-Star Mastery, Hidden Golden Scrolls & Signature Playable Trials (?v=34)
+   ============================================================================ */
+.m-star { font-size: 0.92rem; line-height: 1; }
+.m-star.filled { color: #ffd764; text-shadow: 0 0 8px rgba(255, 215, 100, 0.55); }
+.m-star.empty { color: rgba(255, 255, 255, 0.25); }
+
+.campaign-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  margin-right: 6px;
+}
+.campaign-stars-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 214, 102, 0.16);
+  border: 1px solid rgba(255, 214, 102, 0.35);
+  color: #ffd978;
+  font-weight: 700;
+}
+
+.scrolls-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(20, 16, 10, 0.72);
+  border: 1px solid rgba(255, 216, 114, 0.38);
+  color: #ffe8a3;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.scrolls-pill:hover { border-color: #ffd978; transform: translateY(-1px); }
+.scrolls-pill.complete {
+  background: rgba(255, 210, 92, 0.22);
+  border-color: #ffd978;
+  color: #fff3c4;
+}
+
+.hud-right, .hud-status-row, .hud-btn { pointer-events: auto; }
+.hud-btn-trial {
+  pointer-events: auto;
+  border-color: rgba(255, 210, 100, 0.45) !important;
+  background: linear-gradient(135deg, rgba(168, 116, 32, 0.34), rgba(32, 24, 14, 0.76)) !important;
+  color: #ffe7a8 !important;
+}
+.hud-btn-trial:hover {
+  border-color: #ffd978 !important;
+  background: linear-gradient(135deg, rgba(210, 152, 42, 0.48), rgba(40, 30, 16, 0.85)) !important;
+}
+.hud-btn-trial.done {
+  border-color: rgba(110, 231, 168, 0.55) !important;
+  color: #d8ffe9 !important;
+}
+
+.mastery-toast {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(18, 14, 9, 0.92);
+  border: 1px solid rgba(255, 218, 120, 0.65);
+  color: #fff2c4;
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: 92vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mastery-toast.hidden { display: none; }
+
+/* Chapter Complete 3-Star Breakdown */
+.complete-mastery-box {
+  margin: 6px 0 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 215, 110, 0.08);
+  border: 1px solid rgba(255, 215, 110, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.cm-stars-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.25rem;
+}
+.cm-stars-row .m-star { font-size: 1.35rem; }
+.cm-stars-label {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 0.88rem;
+  color: #ffe39b;
+  margin-left: 4px;
+}
+.cm-checks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.cm-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cfc3ad;
+}
+.cm-chip.done {
+  background: rgba(79, 209, 139, 0.16);
+  border-color: rgba(79, 209, 139, 0.45);
+  color: #b7f7d3;
+}
+.btn-complete-trial {
+  border-color: rgba(255, 216, 114, 0.55) !important;
+  color: #ffe7a8 !important;
+}
+
+/* Signature Playable Trials Modal */
+.trial-card { width: min(560px, 94vw); }
+.trial-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #e2be6e;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.trial-body {
+  padding: 18px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+}
+.trial-flavor {
+  margin: 0;
+  font-size: 0.94rem;
+  color: #e2d8c5;
+  line-height: 1.45;
+}
+.trial-pips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.trial-pip {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 218, 128, 0.25);
+  color: #cfc3ad;
+}
+.trial-pip.hit {
+  background: #ffd978;
+  color: #1b140c;
+  border-color: #ffeaa0;
+  box-shadow: 0 0 12px rgba(255, 217, 120, 0.55);
+}
+.trial-lives {
+  margin-left: 6px;
+  font-size: 0.8rem;
+  color: #bfb39c;
+}
+.trial-feedback {
+  font-size: 0.88rem;
+  color: #dfd3bd;
+  min-height: 1.3em;
+}
+.trial-feedback.good { color: #7ff5be; font-weight: 600; }
+.trial-feedback.miss { color: #ff9c8a; font-weight: 600; }
+.trial-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.trial-big-btn {
+  min-width: 200px;
+  padding: 12px 24px !important;
+  font-size: 1rem !important;
+}
+
+/* Archetype 1: sling_aim */
+.sling-stage { display: flex; flex-direction: column; gap: 12px; padding: 10px 0; }
+.sling-arc-wrap { padding: 14px 8px; }
+.sling-track {
+  position: relative;
+  height: 28px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,215,120,0.14), rgba(255,255,255,0.08));
+  border: 1px solid rgba(255, 218, 128, 0.35);
+  overflow: visible;
+}
+.sling-zone {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 224, 120, 0.85), rgba(235, 162, 36, 0.85));
+  box-shadow: 0 0 16px rgba(255, 210, 90, 0.55);
+}
+.sling-marker {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 40px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #1c140b;
+  box-shadow: 0 0 14px #fff2b2;
+  transform: translate(-50%, -50%);
+}
+
+/* Archetype 2: shofar_rhythm */
+.rhythm-stage {
+  position: relative;
+  width: 170px;
+  height: 170px;
+  margin: 4px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rhythm-target-ring {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 217, 120, 0.85);
+  box-shadow: 0 0 18px rgba(255, 217, 120, 0.45), inset 0 0 12px rgba(255, 217, 120, 0.25);
+}
+.rhythm-pulse-ring {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 3px solid rgba(160, 220, 255, 0.85);
+  transition: border-color 0.08s ease;
+}
+.rhythm-pulse-ring.in-zone {
+  border-color: #7ff5be;
+  box-shadow: 0 0 16px rgba(127, 245, 190, 0.7);
+}
+.rhythm-center-icon {
+  font-size: 2rem;
+  z-index: 2;
+}
+
+/* Archetype 5: scripture_seal */
+.seal-timer-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.seal-timer-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #ffd978, #f59e0b);
+}
+.seal-question {
+  margin: 4px 0 2px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #fff6e0;
+  line-height: 1.35;
+}
+.seal-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.seal-opt-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 218, 128, 0.24);
+  color: #f6efe2;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.seal-opt-btn:hover { background: rgba(255, 218, 128, 0.12); border-color: #ffd978; }
+.seal-opt-btn.correct { background: rgba(79, 209, 139, 0.22); border-color: #6ee7a8; }
+.seal-opt-btn.wrong { background: rgba(239, 68, 68, 0.22); border-color: #f87171; }
+.seal-letter {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 218, 128, 0.2);
+  color: #ffd978;
+  font-weight: 700;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+}
+
+/* 3D Trial Rules & Floating HUD */
+.trial-rules-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: #ffe39b;
+}
+.trial-rules-row span {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 215, 110, 0.1);
+  border: 1px solid rgba(255, 215, 110, 0.28);
+}
+.trial-victory-stars { font-size: 2rem; display: flex; justify-content: center; gap: 6px; }
+.trial-victory-stars .m-star { font-size: 2rem; }
+.trial-victory-headline { margin: 0; font-family: 'Cinzel', Georgia, serif; font-size: 1.15rem; color: #ffe39b; }
+.trial-victory-reward { margin: 0; font-size: 0.95rem; color: #b7f7d3; }
+
+.trial-3d-hud {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 88;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(16, 13, 9, 0.88);
+  border: 1px solid rgba(255, 214, 102, 0.6);
+  color: #fff3d1;
+  font-size: 0.84rem;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  max-width: 94vw;
+}
+.trial-3d-hud.hidden { display: none; }
+.t3d-progress { color: #7ff5be; }
+.t3d-timer { color: #ffd978; font-variant-numeric: tabular-nums; }
+.t3d-timer.low { color: #ff8a7a; }
+.t3d-cancel {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .scrolls-pill { padding: 3px 7px; font-size: 0.72rem; gap: 3px; }
+  .trial-3d-hud { top: 108px; font-size: 0.76rem; padding: 5px 10px; gap: 7px; }
+  .mastery-toast { top: 112px; font-size: 0.78rem; padding: 7px 13px; }
+}

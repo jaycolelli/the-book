@@ -1,11 +1,13 @@
 import * as THREE from 'three';
-import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=33';
-import { createAudioEngine } from './audio.js?v=33';
-import { createMobileControls } from './mobile.js?v=33';
-import { buildLevel3World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level3_world.js?v=33';
-import { buildLevel3Story, createLevel3Map } from './level3_story.js?v=33';
-import { createFloodRainbowEpilogue } from './level3_epilogue.js?v=33';
-import { createUnlocksSystem } from './unlocks.js?v=33';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=34';
+import { createAudioEngine } from './audio.js?v=34';
+import { createMobileControls } from './mobile.js?v=34';
+import { buildLevel3World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level3_world.js?v=34';
+import { buildLevel3Story, createLevel3Map } from './level3_story.js?v=34';
+import { createFloodRainbowEpilogue } from './level3_epilogue.js?v=34';
+import { createUnlocksSystem } from './unlocks.js?v=34';
+import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=34';
+import { createTrialsSystem } from './trials.js?v=34';
 
 // ============================================================================
 // THE BOOK — Chapter III: Noah's Ark & the Great Flood (Genesis 6–9)
@@ -24,8 +26,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 460);
 
 const audio = createAudioEngine({
-  epilogueSrc: 'audio/level3/epilogue_flood_rainbow.mp3?v=33',
-  primeVoiceSrc: 'audio/level3/p1_call.mp3?v=33',
+  epilogueSrc: 'audio/level3/epilogue_flood_rainbow.mp3?v=34',
+  primeVoiceSrc: 'audio/level3/p1_call.mp3?v=34',
   skipProloguePreload: true,
 });
 
@@ -177,6 +179,38 @@ unlocks = createUnlocksSystem({
   },
 });
 
+const hiddenScrolls = attachHiddenScrolls({
+  scene,
+  levelId: 3,
+  getTerrainHeight,
+  waterLevel: WATER_LEVEL,
+  walkRadius: Math.min(WORLD_RADIUS - 8, 56),
+  audio,
+  avoidPoints: [{ x: 0, z: 0 }],
+});
+
+const trials = createTrialsSystem({
+  levelId: 3,
+  scene,
+  player,
+  audio,
+  getTerrainHeight,
+  waterLevel: WATER_LEVEL,
+  walkRadius: Math.min(WORLD_RADIUS - 8, 56),
+  getPhase: () => phase,
+  onModalChange: (open) => {
+    if (open && levelMap.isOpen()) levelMap.close();
+    if (open && unlocks && unlocks.isOpen()) unlocks.close();
+    if (open && controlsModal && !controlsModal.classList.contains('hidden')) closeControls();
+    story.setModalOpen(open);
+  },
+});
+
+bindCompleteModalMastery(3, {
+  onPlayTrial: () => { if (story.hideCompleteModal) story.hideCompleteModal(); trials.open(); },
+  trialTitle: trials.def.title,
+});
+
 const btnJournal = document.getElementById('btn-journal');
 const btnCloseJournal = document.getElementById('btn-close-journal');
 const btnMap = document.getElementById('btn-map');
@@ -301,6 +335,9 @@ function animate() {
   } else {
     player.update(dt, elapsed);
     if (unlocks) unlocks.update(dt, elapsed);
+    const scrollsActive = phase === 'playing' && !story.isModalOpen() && !levelMap.isOpen() && !(controlsModal && !controlsModal.classList.contains('hidden')) && !(unlocks && unlocks.isOpen()) && !trials.isOpen();
+    hiddenScrolls.update(dt, elapsed, player.root.position, scrollsActive);
+    trials.update(dt, elapsed, player.root.position);
     story.update(dt, elapsed, player.root.position, player.getCamYaw ? player.getCamYaw() : 0);
     if (mobile && mobile.update) mobile.update();
     if (levelMap.isOpen()) levelMap.update(elapsed);
@@ -318,6 +355,8 @@ window.__LEVEL3__ = {
   world,
   levelMap,
   unlocks,
+  hiddenScrolls,
+  trials,
   epilogue,
   camera,
   getPhase: () => phase,
