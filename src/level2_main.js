@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=34';
-import { createAudioEngine } from './audio.js?v=34';
-import { createMobileControls } from './mobile.js?v=34';
-import { buildLevel2World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level2_world.js?v=34';
-import { buildLevel2Story, createLevel2Map } from './level2_story.js?v=34';
-import { createNoahBridgeEpilogue } from './level2_epilogue.js?v=34';
-import { createUnlocksSystem } from './unlocks.js?v=34';
-import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=34';
-import { createTrialsSystem } from './trials.js?v=34';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=35';
+import { createAudioEngine } from './audio.js?v=35';
+import { createMobileControls } from './mobile.js?v=35';
+import { buildLevel2World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level2_world.js?v=35';
+import { buildLevel2Story, createLevel2Map } from './level2_story.js?v=35';
+import { createNoahBridgeEpilogue } from './level2_epilogue.js?v=35';
+import { createUnlocksSystem } from './unlocks.js?v=35';
+import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=35';
+import { createTrialsSystem } from './trials.js?v=35';
 
 // ============================================================================
 // THE BOOK — Chapter II: Outside Eden — Cain & Abel (Genesis 4–5)
@@ -26,8 +26,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 420);
 
 const audio = createAudioEngine({
-  epilogueSrc: 'audio/level2/epilogue_noah_bridge.mp3?v=34',
-  primeVoiceSrc: 'audio/level2/p1_gate.mp3?v=34',
+  epilogueSrc: 'audio/level2/epilogue_noah_bridge.mp3?v=35',
+  primeVoiceSrc: 'audio/level2/p1_gate.mp3?v=35',
   skipProloguePreload: true,
 });
 

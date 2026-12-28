@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadBlessings, saveBlessings } from './unlocks.js?v=34';
+import { loadBlessings, saveBlessings } from './unlocks.js?v=35';
 import {
   BIOME_PROFILES,
   resolveBiomeStyle,
@@ -9,7 +9,8 @@ import {
   buildBedouinRidgeTent,
   addBiomeHorizonAndClouds,
   addEraBuildings,
-} from './chapter_biomes.js?v=34';
+} from './chapter_biomes.js?v=35';
+import { buildChapterNPCs } from './chapter_npcs.js?v=35';
 
 // ============================================================================
 // THE BOOK — Reusable 3D Biblical Biome & Set-Piece World Generator
@@ -3171,8 +3172,12 @@ export function buildChapterWorld(scene, player, audio, cfg) {
     }
   }
 
+  // ---- 7. Named 3D Biblical Characters (Levels 5–40) ----
+  const npcSystem = buildChapterNPCs(scene, cfg, getTerrainHeight, WATER_LEVEL);
+
   function update(dt, elapsed, allowHarvest = true) {
     for (const fn of animatedList) fn(elapsed);
+    npcSystem.update(dt, elapsed);
 
     // Gentle animal roaming when not ridden
     for (const m of mounts) {
@@ -3222,6 +3227,7 @@ export function buildChapterWorld(scene, player, audio, cfg) {
   return {
     mounts,
     harvests,
+    npcs: npcSystem.npcs,
     getTerrainHeight,
     getRiverCenterX,
     hasRiver,
