@@ -413,62 +413,90 @@ export function colorBiomeVertex(profileName, x, z, y, seed, p, hasRiver, riverD
 }
 
 // ---- Authentic Woven Striped Bedouin Ridge Tent (NEVER a 4-sided pyramid!) ----
+// ---- Authentic Walk-In Woven Striped Bedouin Ridge Tent (NEVER a 4-sided pyramid!) ----
 export function buildBedouinRidgeTent(mainColor = 0x8c5a38, scale = 1.0, stripeColor = 0xd9be8a) {
   const g = new THREE.Group();
   const clothMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.92, side: THREE.DoubleSide });
   const stripeMat = new THREE.MeshStandardMaterial({ color: stripeColor, roughness: 0.9, side: THREE.DoubleSide });
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x5c3e24, roughness: 0.92 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x241910, roughness: 0.98 });
+  const rugMat = new THREE.MeshStandardMaterial({ color: 0x9b4f2e, roughness: 0.94 });
+  const rugTrimMat = new THREE.MeshStandardMaterial({ color: 0xd9be8a, roughness: 0.92 });
+  const lampGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xfff0b8, emissive: 0xffa630, emissiveIntensity: 1.35, roughness: 0.3,
+  });
 
-  const W = 4.4 * scale;
-  const L = 5.4 * scale;
-  const H = 2.6 * scale;
+  const W = 4.6 * scale;
+  const L = 5.6 * scale;
+  const H = 2.85 * scale;
 
-  // Shaded interior floor & back wall
-  const inner = new THREE.Mesh(new THREE.BoxGeometry(W * 0.84, H * 0.52, L * 0.86), darkMat);
-  inner.position.y = H * 0.26;
-  g.add(inner);
+  // Warm woven interior rug floor (walkable!)
+  const rug = new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, 0.12, L * 0.86), rugMat);
+  rug.position.y = 0.06;
+  rug.receiveShadow = true;
+  g.add(rug);
+  const rugTrim = new THREE.Mesh(new THREE.BoxGeometry(W * 0.62, 0.13, L * 0.62), rugTrimMat);
+  rugTrim.position.y = 0.062;
+  g.add(rugTrim);
 
-  // Two sloped roof panels forming an authentic pitched Bedouin ridge tent
-  const slopeLen = Math.hypot(W * 0.58, H * 0.72);
-  const slopeAng = Math.atan2(H * 0.68, W * 0.56);
+  // Back woven tent cloth wall (at -Z)
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(W * 0.96, H * 0.72, 0.14 * scale), clothMat);
+  backWall.position.set(0, H * 0.36, -L * 0.48);
+  backWall.castShadow = true;
+  backWall.receiveShadow = true;
+  g.add(backWall);
+
+  // Two sloped roof panels forming an authentic pitched Bedouin ridge tent (open at front +Z!)
+  const slopeLen = Math.hypot(W * 0.56, H * 0.56);
+  const slopeAng = Math.atan2(H * 0.52, W * 0.52);
   for (const side of [-1, 1]) {
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.12 * scale, L), clothMat);
-    panel.position.set(side * W * 0.28, H * 0.68, 0);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.11 * scale, L), clothMat);
+    panel.position.set(side * W * 0.27, H * 0.76, 0);
     panel.rotation.z = -side * slopeAng;
     panel.castShadow = true;
     panel.receiveShadow = true;
     g.add(panel);
 
     // Woven decorative stripe band across the tent roof
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(slopeLen * 0.98, 0.14 * scale, L * 0.22), stripeMat);
-    stripe.position.set(side * W * 0.28, H * 0.685, 0);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(slopeLen * 0.98, 0.13 * scale, L * 0.22), stripeMat);
+    stripe.position.set(side * W * 0.27, H * 0.765, 0);
     stripe.rotation.z = -side * slopeAng;
     g.add(stripe);
 
-    // Low side awning walls
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.1 * scale, H * 0.42, L * 0.92), clothMat);
-    wall.position.set(side * W * 0.50, H * 0.21, 0);
+    // Side awning walls (solid left/right walls)
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.12 * scale, H * 0.56, L * 0.96), clothMat);
+    wall.position.set(side * W * 0.49, H * 0.28, 0);
+    wall.castShadow = true;
     g.add(wall);
   }
 
-  // Timber ridge beam & support poles
-  const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * scale, 0.08 * scale, L * 1.06, 6), poleMat);
+  // Timber ridge beam & support poles (front doorway completely open between left/right poles!)
+  const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * scale, 0.08 * scale, L * 1.04, 6), poleMat);
   ridge.rotation.x = Math.PI * 0.5;
-  ridge.position.y = H * 1.02;
+  ridge.position.y = H * 1.0;
   g.add(ridge);
 
-  for (const pz of [-L * 0.48, L * 0.48]) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * scale, 0.1 * scale, H * 1.08, 6), poleMat);
-    pole.position.set(0, H * 0.54, pz);
-    pole.castShadow = true;
-    g.add(pole);
+  for (const px of [-W * 0.44, W * 0.44]) {
+    for (const pz of [-L * 0.47, L * 0.47]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.065 * scale, 0.08 * scale, H * 0.62, 6), poleMat);
+      pole.position.set(px, H * 0.31, pz);
+      pole.castShadow = true;
+      g.add(pole);
+    }
   }
+  const backPole = new THREE.Mesh(new THREE.CylinderGeometry(0.075 * scale, 0.09 * scale, H * 1.02, 6), poleMat);
+  backPole.position.set(0, H * 0.51, -L * 0.47);
+  g.add(backPole);
+
+  // Subtle warm glowing oil lamp tucked near back-left corner inside tent
+  const lampStand = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.55, 7), poleMat);
+  lampStand.position.set(-W * 0.28, 0.35, -L * 0.28);
+  g.add(lampStand);
+  const lampOrb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), lampGlowMat);
+  lampOrb.position.set(-W * 0.28, 0.72, -L * 0.28);
+  g.add(lampOrb);
 
   return g;
 }
-
-// ---- Horizon Silhouettes & Soft 3D Clouds ----
 // STRICT RULE: Pyramids ONLY in egypt_nile (Levels 9, 10, 11, 12)!
 export function addBiomeHorizonAndClouds(scene, profileName, cfg, getTerrainHeight, animatedList) {
   const p = BIOME_PROFILES[profileName] || BIOME_PROFILES.canaan_hills;
@@ -614,6 +642,7 @@ export function addBiomeHorizonAndClouds(scene, profileName, cfg, getTerrainHeig
 }
 
 // ---- Procedural Era Architecture Generator (14–16 Grounded Buildings per Level) ----
+// ---- Procedural Era Architecture Generator (Solid, Walk-In & Climbable Buildings per Level) ----
 export function addEraBuildings(scene, archStyle, cfg, getTerrainHeight, getRiverCenterX, hasRiver, riverWidth, WATER_LEVEL) {
   const id = cfg?.id || 5;
   function srand(n) {
@@ -641,7 +670,13 @@ export function addEraBuildings(scene, archStyle, cfg, getTerrainHeight, getRive
   const lapis = new THREE.MeshStandardMaterial({ color: 0x1d4d8f, roughness: 0.42, metalness: 0.18 });
   const gold = new THREE.MeshStandardMaterial({ color: 0xe8bd48, roughness: 0.30, metalness: 0.72 });
   const marble = new THREE.MeshStandardMaterial({ color: 0xf2eee4, roughness: 0.55, metalness: 0.08 });
-  const doorDark = new THREE.MeshStandardMaterial({ color: 0x2a1f16, roughness: 0.96 });
+  const floorWarm = new THREE.MeshStandardMaterial({ color: 0xb89c78, roughness: 0.92 });
+  const rugCrimson = new THREE.MeshStandardMaterial({ color: 0x8f3a2b, roughness: 0.94 });
+  const rugBlue = new THREE.MeshStandardMaterial({ color: 0x2e4f78, roughness: 0.94 });
+  const clayJarMat = new THREE.MeshStandardMaterial({ color: 0xb86d42, roughness: 0.84 });
+  const lanternGlow = new THREE.MeshStandardMaterial({
+    color: 0xfff2c2, emissive: 0xffaa36, emissiveIntensity: 1.5, roughness: 0.25,
+  });
   const leafGreen = new THREE.MeshStandardMaterial({ color: 0x3f7d38, roughness: 0.86 });
   const crystal = new THREE.MeshStandardMaterial({
     color: 0xf7efd8, emissive: 0xd9a838, emissiveIntensity: 0.32,
@@ -651,113 +686,335 @@ export function addEraBuildings(scene, archStyle, cfg, getTerrainHeight, getRive
     color: 0xfffcf5, emissive: 0xffe6b8, emissiveIntensity: 0.28, roughness: 0.16, metalness: 0.25,
   });
 
-  function addFoundation(g, w, d, mat) {
+  // Helper: record a local axis-aligned box collider
+  function addLocalBox(boxes, cx, cy, cz, w, h, d, kind = 'wall') {
+    boxes.push({
+      minX: cx - w * 0.5,
+      maxX: cx + w * 0.5,
+      minZ: cz - d * 0.5,
+      maxZ: cz + d * 0.5,
+      bottomY: cy - h * 0.5,
+      topY: cy + h * 0.5,
+      kind,
+    });
+  }
+
+  // Transform a local point (lx, lz) by 90-degree rotIdx (Three.js rotation.y = rotIdx * PI/2)
+  function rotPt(lx, lz, rotIdx) {
+    if (rotIdx === 0) return [lx, lz];
+    if (rotIdx === 1) return [lz, -lx];
+    if (rotIdx === 2) return [-lx, -lz];
+    return [-lz, lx];
+  }
+
+  // Transform local AABB into exact world-space AABB
+  function toWorldBox(b, bx, by, bz, rotIdx) {
+    const [x1, z1] = rotPt(b.minX, b.minZ, rotIdx);
+    const [x2, z2] = rotPt(b.maxX, b.maxZ, rotIdx);
+    return {
+      minX: bx + Math.min(x1, x2),
+      maxX: bx + Math.max(x1, x2),
+      minZ: bz + Math.min(z1, z2),
+      maxZ: bz + Math.max(z1, z2),
+      bottomY: by + b.bottomY,
+      topY: by + b.topY,
+      kind: b.kind,
+    };
+  }
+
+  function addFoundation(g, w, d, mat, boxes = null) {
     // Deep plinth sunk -2.6m below y=0 so ZERO buildings ever float on hillsides!
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 2.8, d + 0.5), mat);
-    plinth.position.y = -1.35;
+    plinth.position.y = -1.26;
     plinth.receiveShadow = true;
     g.add(plinth);
+    if (boxes) {
+      addLocalBox(boxes, 0, -1.26, 0, w + 0.4, 2.8, d + 0.4, 'floor');
+    }
+  }
+
+  // Reusable Walk-In & Climbable Biblical Building Shell:
+  // - Separate solid back, left, right walls + split front wall with open ~1.95m walkable doorway (+Z)
+  // - Warm interior floor, rug, wooden table/jars, and glowing hearth/oil lantern
+  // - Flat walkable rooftop deck with low parapet trim & open stair landing
+  // - Climbable exterior stone stairway along +X side leading cleanly onto the flat roof!
+  function buildWalkInStructure(g, boxes, opts) {
+    const w = opts.w || 6.4;
+    const d = opts.d || 5.4;
+    const h = opts.h || 3.4;
+    const t = opts.wallThick || 0.44;
+    const doorW = opts.doorW || 1.95;
+    const doorH = opts.doorH || 2.5;
+    const wallMat = opts.wallMat || limestone;
+    const trimMat = opts.trimMat || warmStone;
+    const roofMat = opts.roofMat || trimMat;
+    const stairMat = opts.stairMat || trimMat;
+    const foundMat = opts.foundMat || darkStone;
+    const rugMat = opts.rugMat || rugCrimson;
+    const withStairs = opts.withStairs !== false;
+    const withParapet = opts.withParapet !== false;
+
+    // 1. Solid grounded foundation plinth (top at y = +0.14)
+    addFoundation(g, w, d, foundMat, boxes);
+
+    // Warm interior floor slab & woven rug
+    const floorSlab = new THREE.Mesh(new THREE.BoxGeometry(w - t * 1.4, 0.16, d - t * 1.4), floorWarm);
+    floorSlab.position.y = 0.08;
+    floorSlab.receiveShadow = true;
+    g.add(floorSlab);
+
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(w * 0.48, 0.04, d * 0.46), rugMat);
+    rug.position.set(0, 0.17, -0.15);
+    rug.receiveShadow = true;
+    g.add(rug);
+
+    // 2. Solid Back Wall (-Z)
+    const backMesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), wallMat);
+    backMesh.position.set(0, h * 0.5, -d * 0.5 + t * 0.5);
+    backMesh.castShadow = true; backMesh.receiveShadow = true;
+    g.add(backMesh);
+    addLocalBox(boxes, 0, h * 0.5, -d * 0.5 + t * 0.5, w, h, t, 'wall');
+
+    // 3. Solid Left Wall (-X) and Right Wall (+X)
+    const sideLen = d - t * 2;
+    for (const side of [-1, 1]) {
+      const sx = side * (w * 0.5 - t * 0.5);
+      const sideMesh = new THREE.Mesh(new THREE.BoxGeometry(t, h, sideLen), wallMat);
+      sideMesh.position.set(sx, h * 0.5, 0);
+      sideMesh.castShadow = true; sideMesh.receiveShadow = true;
+      g.add(sideMesh);
+      addLocalBox(boxes, sx, h * 0.5, 0, t, h, sideLen, 'wall');
+    }
+
+    // 4. Split Front Wall (+Z) around open walkable doorway
+    const frontZ = d * 0.5 - t * 0.5;
+    const pierW = Math.max(0.6, (w - doorW) * 0.5);
+    for (const side of [-1, 1]) {
+      const px = side * (doorW * 0.5 + pierW * 0.5);
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(pierW, h, t), wallMat);
+      pier.position.set(px, h * 0.5, frontZ);
+      pier.castShadow = true; pier.receiveShadow = true;
+      g.add(pier);
+      addLocalBox(boxes, px, h * 0.5, frontZ, pierW, h, t, 'wall');
+    }
+
+    // Doorway lintel beam above doorH (player walks cleanly underneath!)
+    const lintelH = Math.max(0.45, h - doorH);
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.36, lintelH, t + 0.08), trimMat);
+    lintel.position.set(0, doorH + lintelH * 0.5, frontZ);
+    lintel.castShadow = true;
+    g.add(lintel);
+    addLocalBox(boxes, 0, doorH + lintelH * 0.5, frontZ, doorW, lintelH, t, 'lintel');
+
+    // Grounded stone entry threshold step right outside the doorway
+    const stepOut = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.6, 1.8, 0.9), foundMat);
+    stepOut.position.set(0, -0.86, d * 0.5 + 0.35);
+    stepOut.receiveShadow = true;
+    g.add(stepOut);
+    addLocalBox(boxes, 0, -0.86, d * 0.5 + 0.35, doorW + 0.6, 1.8, 0.9, 'stair');
+
+        // Timber/stone doorway jamb posts for clear inviting doorway silhouette
+    for (const side of [-1, 1]) {
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.16, doorH, t + 0.12), timber);
+      jamb.position.set(side * (doorW * 0.5 + 0.04), doorH * 0.5, frontZ);
+      g.add(jamb);
+    }
+
+    // 5. Warm Interior Props (back corner table, clay jars, glowing oil lamp — never blocking center!)
+    const tblX = -w * 0.5 + t + 0.72;
+    const tblZ = -d * 0.5 + t + 0.55;
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.10, 0.65), timber);
+    tableTop.position.set(tblX, 0.88, tblZ);
+    g.add(tableTop);
+    for (const lx of [-0.46, 0.46]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.76, 0.55), timber);
+      leg.position.set(tblX + lx, 0.48, tblZ);
+      g.add(leg);
+    }
+    // Glowing oil lamp on table
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.18, 0.14, 8), gold);
+    lampBase.position.set(tblX, 1.0, tblZ);
+    g.add(lampBase);
+    const lampFlame = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), lanternGlow);
+    lampFlame.position.set(tblX, 1.16, tblZ);
+    g.add(lampFlame);
+
+    // Pair of clay water/grain jars in back-right corner
+    const jarX = w * 0.5 - t - 0.55;
+    const jarZ = -d * 0.5 + t + 0.55;
+    const jar1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.72, 9), clayJarMat);
+    jar1.position.set(jarX, 0.50, jarZ);
+    g.add(jar1);
+    const jar2 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.19, 0.54, 9), clayJarMat);
+    jar2.position.set(jarX - 0.42, 0.41, jarZ + 0.16);
+    g.add(jar2);
+
+    // 6. Flat Walkable Rooftop Deck (top surface at y = h)
+    const roofThick = 0.28;
+    const roofMesh = new THREE.Mesh(new THREE.BoxGeometry(w + 0.28, roofThick, d + 0.28), roofMat);
+    roofMesh.position.set(0, h - roofThick * 0.5, 0);
+    roofMesh.castShadow = true; roofMesh.receiveShadow = true;
+    g.add(roofMesh);
+    addLocalBox(boxes, 0, h - roofThick * 0.5, 0, w + 0.24, roofThick, d + 0.24, 'roof');
+
+    // Low decorative parapet walls on roof edges (open at stair landing on +X near -Z!)
+    if (withParapet) {
+      const pH = 0.42;
+      const pT = 0.24;
+      const pY = h + pH * 0.5;
+      // Front & Back parapets
+      for (const sz of [-1, 1]) {
+        const pm = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, pH, pT), trimMat);
+        pm.position.set(0, pY, sz * (d * 0.5 + 0.02));
+        g.add(pm);
+      }
+      // Left parapet (full length)
+      const leftP = new THREE.Mesh(new THREE.BoxGeometry(pT, pH, d), trimMat);
+      leftP.position.set(-w * 0.5 - 0.02, pY, 0);
+      g.add(leftP);
+      // Right parapet (leaves a wide 1.8m open gap near the stair top landing!)
+      if (withStairs) {
+        const partialLen = Math.max(1.2, d - 2.0);
+        const rightP = new THREE.Mesh(new THREE.BoxGeometry(pT, pH, partialLen), trimMat);
+        rightP.position.set(w * 0.5 + 0.02, pY, d * 0.5 - partialLen * 0.5);
+        g.add(rightP);
+      } else {
+        const rightP = new THREE.Mesh(new THREE.BoxGeometry(pT, pH, d), trimMat);
+        rightP.position.set(w * 0.5 + 0.02, pY, 0);
+        g.add(rightP);
+      }
+    }
+
+    // 7. Climbable Exterior Stone Stairway along +X side (ascending from front +Z to back -Z)
+    let stairStartLocal = null;
+    if (withStairs) {
+      const steps = 8;
+      const stairW = 1.32;
+      const stairX = w * 0.5 + stairW * 0.5;
+      const zStart = d * 0.5 + 0.15;
+      const zEnd = -d * 0.5 + 0.65;
+      const stepD = Math.abs(zStart - zEnd) / steps;
+      const rise = h / steps; // ~0.425m per step — smoothly walkable & rideable!
+
+      // 3 grounded approach steps (0.0, -0.36, -0.72) so every step rise is <= 0.45m even on hillsides!
+      for (let a = 0; a <= 2; a++) {
+        const aTopY = -a * 0.36;
+        const aBotY = -2.4;
+        const aH = aTopY - aBotY;
+        const aZ = zStart + (a + 0.5) * 0.64;
+        const aMesh = new THREE.Mesh(new THREE.BoxGeometry(stairW, aH, 0.70), stairMat);
+        aMesh.position.set(stairX, aBotY + aH * 0.5, aZ);
+        aMesh.castShadow = true; aMesh.receiveShadow = true;
+        g.add(aMesh);
+        addLocalBox(boxes, stairX, aBotY + aH * 0.5, aZ, stairW, aH, 0.74, 'stair');
+      }
+      for (let s = 0; s < steps; s++) {
+        const topY = (s + 1) * rise;
+        const botY = -2.2; // Anchored into hillside!
+        const sh = topY - botY;
+        const sz = zStart - (s + 0.5) * stepD;
+        const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(stairW, sh, stepD + 0.06), stairMat);
+        stepMesh.position.set(stairX, botY + sh * 0.5, sz);
+        stepMesh.castShadow = true; stepMesh.receiveShadow = true;
+        g.add(stepMesh);
+        addLocalBox(boxes, stairX, botY + sh * 0.5, sz, stairW, sh, stepD + 0.08, 'stair');
+      }
+      // Top landing bridge seamlessly connecting top step to rooftop deck
+      const landZ = zEnd - 0.35;
+      const landMesh = new THREE.Mesh(new THREE.BoxGeometry(stairW + 0.35, h + 2.2, 1.15), stairMat);
+      landMesh.position.set(stairX - 0.12, (h - 2.2) * 0.5, landZ);
+      landMesh.castShadow = true; landMesh.receiveShadow = true;
+      g.add(landMesh);
+      addLocalBox(boxes, stairX - 0.12, (h - 2.2) * 0.5, landZ, stairW + 0.35, h + 2.2, 1.15, 'stair');
+
+      stairStartLocal = { x: stairX, z: zStart + 2.55 };
+    }
+
+    return {
+      walkIn: true,
+      climbable: withStairs,
+      roofLocalY: h,
+      doorLocal: { x: 0, z: d * 0.5 + 1.3 },
+      interiorLocal: { x: 0, z: 0 },
+      stairStartLocal,
+      w,
+      d,
+    };
   }
 
   function buildOne(variant) {
     const g = new THREE.Group();
+    const boxes = [];
+    let meta = { walkIn: false, climbable: false, roofLocalY: 0, doorLocal: null, interiorLocal: null, stairStartLocal: null, w: 6, d: 5 };
 
     if (archStyle === 'patriarchal') {
       const k = variant % 4;
       if (k === 0) {
-        // Woven striped Bedouin ridge tent
+        // Walk-in woven striped Bedouin ridge tent
         const colors = [0x8c5534, 0x6f432b, 0x9e6942, 0x5c3e2c];
-        const tent = buildBedouinRidgeTent(colors[variant % colors.length], 1.15, 0xdcc18c);
+        const sc = 1.15;
+        const tent = buildBedouinRidgeTent(colors[variant % colors.length], sc, 0xdcc18c);
         g.add(tent);
-        addFoundation(g, 4.6, 5.4, warmStone);
+        addFoundation(g, 5.2, 6.2, warmStone, boxes);
+        const tw = 4.6 * sc, tl = 5.6 * sc, th = 2.85 * sc;
+        // Back wall + left/right side wall colliders (front +Z is completely open walk-in!)
+        addLocalBox(boxes, 0, th * 0.4, -tl * 0.48, tw, th * 0.8, 0.35, 'wall');
+        addLocalBox(boxes, -tw * 0.49, th * 0.4, 0, 0.35, th * 0.8, tl, 'wall');
+        addLocalBox(boxes, tw * 0.49, th * 0.4, 0, 0.35, th * 0.8, tl, 'wall');
+        meta = { walkIn: true, climbable: false, roofLocalY: 0, doorLocal: { x: 0, z: tl * 0.5 + 1.2 }, interiorLocal: { x: 0, z: 0 }, stairStartLocal: null, w: tw, d: tl };
       } else if (k === 1) {
-        // Stone courtyard homestead
-        addFoundation(g, 6.8, 5.6, darkStone);
-        const house = new THREE.Mesh(new THREE.BoxGeometry(5.8, 3.6, 4.6), warmStone);
-        house.position.y = 1.8;
-        house.castShadow = true; house.receiveShadow = true;
-        g.add(house);
-        const parapet = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.55, 4.9), limestone);
-        parapet.position.y = 3.85;
-        g.add(parapet);
-        const door = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.1, 0.2), doorDark);
-        door.position.set(0, 1.05, 2.32);
-        g.add(door);
-        const awning = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 1.8), terracotta);
-        awning.position.set(0, 2.7, 3.1);
-        awning.rotation.x = 0.18;
-        g.add(awning);
+        // Walk-in & climbable stone courtyard homestead
+        meta = buildWalkInStructure(g, boxes, {
+          w: 6.4, d: 5.2, h: 3.4, wallMat: warmStone, trimMat: limestone, roofMat: limestone,
+          stairMat: warmStone, foundMat: darkStone, rugMat: rugCrimson,
+        });
       } else if (k === 2) {
-        // Arched stone village well
-        addFoundation(g, 3.6, 3.6, darkStone);
-        const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.55, 1.2, 12), warmStone);
-        rim.position.y = 0.6;
-        rim.castShadow = true;
-        g.add(rim);
-        const water = new THREE.Mesh(new THREE.CircleGeometry(1.15, 12), new THREE.MeshStandardMaterial({ color: 0x267aa3, roughness: 0.2 }));
-        water.rotation.x = -Math.PI * 0.5;
-        water.position.y = 0.95;
+        // Arched stone village well (solid base)
+        addFoundation(g, 4.4, 4.4, darkStone, boxes);
+        const curb = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.65, 1.2, 12), warmStone);
+        curb.position.y = 0.6; curb.castShadow = true;
+        g.add(curb);
+        addLocalBox(boxes, 0, 0.6, 0, 2.8, 1.3, 2.8, 'wall');
+        const water = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0x1e7ba6, roughness: 0.2 }));
+        water.position.y = 0.85;
         g.add(water);
-        for (const sx of [-1.2, 1.2]) {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.8, 0.32), limestone);
-          post.position.set(sx, 1.4, 0);
+        for (const sx of [-1.25, 1.25]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.8, 0.24), timber);
+          post.position.set(sx, 1.8, 0);
           g.add(post);
         }
-        const beam = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.36, 0.45), timber);
-        beam.position.y = 2.85;
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.26, 0.3), timber);
+        beam.position.y = 3.25;
         g.add(beam);
       } else {
-        // Timber sheep corral
-        addFoundation(g, 6.4, 6.4, warmStone);
-        for (let s = 0; s < 4; s++) {
-          const fence = new THREE.Mesh(new THREE.BoxGeometry(s === 0 ? 4.2 : 6.2, 0.22, 0.18), timber);
-          const a = s * Math.PI * 0.5;
-          fence.position.set(Math.sin(a) * 3.0, 0.85, Math.cos(a) * 3.0);
-          fence.rotation.y = a;
-          g.add(fence);
-          const fenceLow = fence.clone();
-          fenceLow.position.y = 0.42;
-          g.add(fenceLow);
-        }
-        for (const cx of [-3, 0, 3]) {
-          for (const cz of [-3, 3]) {
-            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.2, 6), timber);
-            p.position.set(cx, 0.6, cz);
-            g.add(p);
-          }
-        }
+        // Walk-in & climbable patriarchal stone granary house
+        meta = buildWalkInStructure(g, boxes, {
+          w: 5.8, d: 5.0, h: 3.2, wallMat: limestone, trimMat: warmStone, roofMat: warmStone,
+          stairMat: darkStone, foundMat: darkStone, rugMat: rugBlue,
+        });
       }
     } else if (archStyle === 'egypt') {
       const k = variant % 4;
-      if (k === 0) {
-        // Flat-roof mud-brick Nile house with wooden roof ladder
-        addFoundation(g, 6.4, 5.4, mudBrick);
-        const body = new THREE.Mesh(new THREE.BoxGeometry(6.0, 3.8, 5.0), mudBrick);
-        body.position.y = 1.9;
-        body.castShadow = true; body.receiveShadow = true;
-        g.add(body);
-        const cornice = new THREE.Mesh(new THREE.BoxGeometry(6.3, 0.4, 5.3), plaster);
-        cornice.position.y = 3.95;
-        g.add(cornice);
-        const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 0.2), doorDark);
-        door.position.set(0, 1.1, 2.52);
-        g.add(door);
-        // Wooden ladder leaning against wall
-        for (const lx of [1.8, 2.35]) {
-          const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.4, 6), timber);
-          rail.position.set(lx, 2.0, 2.85);
-          rail.rotation.x = -0.18;
-          g.add(rail);
-        }
+      if (k === 0 || k === 3) {
+        // Walk-in & climbable flat-roof mud-brick Nile house with exterior stone steps!
+        meta = buildWalkInStructure(g, boxes, {
+          w: 6.4, d: 5.4, h: 3.5, wallMat: mudBrick, trimMat: plaster, roofMat: plaster,
+          stairMat: mudBrick, foundMat: darkStone, rugMat: rugBlue,
+        });
+        // Gold cornice accent strip
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.18, 5.7), gold);
+        trim.position.y = 3.58;
+        g.add(trim);
       } else if (k === 1) {
-        // Egyptian tapered temple pylon gateway
-        addFoundation(g, 8.2, 3.4, mudBrick);
+        // Walk-through Egyptian tapered temple pylon gateway
+        addFoundation(g, 8.6, 3.6, mudBrick, boxes);
         for (const sx of [-2.4, 2.4]) {
           const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.75, 6.4, 4), mudBrick);
           tower.position.set(sx, 3.2, 0);
           tower.rotation.y = Math.PI * 0.25;
           tower.castShadow = true;
           g.add(tower);
+          addLocalBox(boxes, sx, 3.2, 0, 2.4, 6.4, 2.4, 'wall');
           const trim = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.35, 2.1), gold);
           trim.position.set(sx, 6.45, 0);
           g.add(trim);
@@ -765,390 +1022,239 @@ export function addEraBuildings(scene, archStyle, cfg, getTerrainHeight, getRive
         const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.1, 1.8), plaster);
         lintel.position.set(0, 4.1, 0);
         g.add(lintel);
-      } else if (k === 2) {
-        // Domed Egyptian sandstone granary silos
-        addFoundation(g, 6.2, 4.2, mudBrick);
+      } else {
+        // Domed Egyptian sandstone granary silos (solid)
+        addFoundation(g, 6.4, 4.2, mudBrick, boxes);
         for (const sx of [-1.6, 1.6]) {
           const cyl = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.5, 3.4, 12), plaster);
           cyl.position.set(sx, 1.7, 0);
           cyl.castShadow = true;
           g.add(cyl);
+          addLocalBox(boxes, sx, 1.7, 0, 2.6, 3.4, 2.6, 'wall');
           const dome = new THREE.Mesh(new THREE.SphereGeometry(1.35, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), mudBrick);
           dome.position.set(sx, 3.4, 0);
           g.add(dome);
         }
-      } else {
-        // Carved Egyptian courtyard obelisk
-        addFoundation(g, 2.8, 2.8, darkStone);
-        const ped = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.2, 2.1), mudBrick);
-        ped.position.y = 0.6;
-        g.add(ped);
-        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.72, 8.2, 4), plaster);
-        shaft.position.y = 5.3;
-        shaft.rotation.y = Math.PI * 0.25;
-        shaft.castShadow = true;
-        g.add(shaft);
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.1, 4), gold);
-        cap.position.y = 9.95;
-        cap.rotation.y = Math.PI * 0.25;
-        g.add(cap);
       }
     } else if (archStyle === 'wilderness') {
       const k = variant % 3;
       if (k === 0) {
-        // Israelite tribal ridge-tent cluster with tribal banner
+        // Walk-in Israelite tribal ridge tent with tribal banner
         const bannerColors = [0x2455a4, 0xb8382c, 0xc99628, 0x3b7a48, 0x733a8f];
-        const t1 = buildBedouinRidgeTent(0xc9b48e, 1.05, bannerColors[variant % bannerColors.length]);
+        const sc = 1.12;
+        const t1 = buildBedouinRidgeTent(0x7c4e30, sc, 0xe0c892);
         g.add(t1);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 4.6, 6), timber);
-        pole.position.set(2.8, 2.3, 1.8);
+        addFoundation(g, 5.2, 6.2, warmStone, boxes);
+        const tw = 4.6 * sc, tl = 5.6 * sc, th = 2.85 * sc;
+        addLocalBox(boxes, 0, th * 0.4, -tl * 0.48, tw, th * 0.8, 0.35, 'wall');
+        addLocalBox(boxes, -tw * 0.49, th * 0.4, 0, 0.35, th * 0.8, tl, 'wall');
+        addLocalBox(boxes, tw * 0.49, th * 0.4, 0, 0.35, th * 0.8, tl, 'wall');
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 4.8, 6), timber);
+        pole.position.set(2.8, 2.4, 2.2);
         g.add(pole);
-        const flag = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.85, 0.08), new THREE.MeshStandardMaterial({ color: bannerColors[variant % bannerColors.length], roughness: 0.75 }));
-        flag.position.set(3.45, 4.05, 1.8);
+        const flag = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.65, 0.06), new THREE.MeshStandardMaterial({ color: bannerColors[variant % bannerColors.length], roughness: 0.8 }));
+        flag.position.set(3.35, 4.35, 2.2);
         g.add(flag);
-        addFoundation(g, 5.2, 5.6, warmStone);
+        meta = { walkIn: true, climbable: false, roofLocalY: 0, doorLocal: { x: 0, z: tl * 0.5 + 1.2 }, interiorLocal: { x: 0, z: 0 }, stairStartLocal: null, w: tw, d: tl };
       } else if (k === 1) {
-        // Stone campfire ring & supply tent
-        const t2 = buildBedouinRidgeTent(0xa67c52, 0.9, 0xe0cda6);
-        t2.position.set(-1.2, 0, -1.0);
-        g.add(t2);
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2;
-          const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), darkStone);
-          st.position.set(2.2 + Math.cos(a) * 0.85, 0.18, 2.0 + Math.sin(a) * 0.85);
-          g.add(st);
-        }
-        addFoundation(g, 5.8, 5.8, warmStone);
+        // Walk-in & climbable desert stone outpost shelter
+        meta = buildWalkInStructure(g, boxes, {
+          w: 5.8, d: 5.0, h: 3.1, wallMat: warmStone, trimMat: darkStone, roofMat: warmStone,
+          stairMat: darkStone, foundMat: darkStone, rugMat: rugCrimson,
+        });
       } else {
-        // Wooden wilderness supply cart
-        addFoundation(g, 4.2, 3.0, warmStone);
-        const bed = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.9, 2.0), timber);
-        bed.position.y = 1.15;
-        bed.castShadow = true;
-        g.add(bed);
-        const tarp = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 3.2, 8, 1, false, 0, Math.PI), plaster);
-        tarp.rotation.z = Math.PI * 0.5;
-        tarp.position.y = 1.6;
-        g.add(tarp);
-        for (const wx of [-1.1, 1.1]) {
-          for (const wz of [-1.05, 1.05]) {
-            const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.16, 10), timber);
-            wh.rotation.x = Math.PI * 0.5;
-            wh.position.set(wx, 0.62, wz);
-            g.add(wh);
-          }
-        }
+        // Walk-in wilderness supply tent
+        const sc = 1.05;
+        const t2 = buildBedouinRidgeTent(0x9a6d45, sc, 0xf0deb2);
+        g.add(t2);
+        addFoundation(g, 5.0, 5.8, darkStone, boxes);
+        const tw = 4.6 * sc, tl = 5.6 * sc, th = 2.85 * sc;
+        addLocalBox(boxes, 0, th * 0.4, -tl * 0.48, tw, th * 0.8, 0.35, 'wall');
+        addLocalBox(boxes, -tw * 0.49, th * 0.4, 0, 0.35, th * 0.8, tl, 'wall');
+        addLocalBox(boxes, tw * 0.49, th * 0.4, 0, 0.35, th * 0.8, tl, 'wall');
+        meta = { walkIn: true, climbable: false, roofLocalY: 0, doorLocal: { x: 0, z: tl * 0.5 + 1.2 }, interiorLocal: { x: 0, z: 0 }, stairStartLocal: null, w: tw, d: tl };
       }
     } else if (archStyle === 'canaan_israel') {
       const k = variant % 4;
-      if (k === 0) {
-        // Cream-limestone Judean courtyard house with exterior stairs & flat roof
-        addFoundation(g, 7.0, 5.8, darkStone);
-        const main = new THREE.Mesh(new THREE.BoxGeometry(6.4, 4.0, 5.2), limestone);
-        main.position.y = 2.0;
-        main.castShadow = true; main.receiveShadow = true;
-        g.add(main);
-        const upper = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.2, 3.2), plaster);
-        upper.position.set(-1.3, 5.1, -0.6);
-        upper.castShadow = true;
-        g.add(upper);
-        const door = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.2), doorDark);
-        door.position.set(0.8, 1.1, 2.62);
-        g.add(door);
-        // Exterior stone staircase
-        for (let s = 0; s < 5; s++) {
-          const step = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.65, 0.7), warmStone);
-          step.position.set(3.6, 0.35 + s * 0.72, 1.6 - s * 0.62);
-          g.add(step);
-        }
+      if (k === 0 || k === 3) {
+        // Walk-in & climbable cream-limestone Judean courtyard house with exterior stone stairs & flat roof
+        meta = buildWalkInStructure(g, boxes, {
+          w: 6.4, d: 5.4, h: 3.4, wallMat: limestone, trimMat: warmStone, roofMat: limestone,
+          stairMat: warmStone, foundMat: darkStone, rugMat: k === 0 ? rugCrimson : rugBlue,
+        });
       } else if (k === 1) {
-        // Fortified stone watchtower
-        addFoundation(g, 4.8, 4.8, darkStone);
-        const tower = new THREE.Mesh(new THREE.BoxGeometry(4.2, 7.8, 4.2), warmStone);
-        tower.position.y = 3.9;
-        tower.castShadow = true; tower.receiveShadow = true;
-        g.add(tower);
-        for (let cx = -1.6; cx <= 1.61; cx += 1.6) {
-          for (const cz of [-1.85, 1.85]) {
-            const merlon = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.9, 0.55), limestone);
-            merlon.position.set(cx, 8.2, cz);
-            g.add(merlon);
-          }
-        }
-        const slit = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.4, 0.2), doorDark);
-        slit.position.set(0, 5.6, 2.12);
-        g.add(slit);
-      } else if (k === 2) {
-        // Arched Israelite town gate segment
-        addFoundation(g, 8.6, 3.4, darkStone);
+        // Walk-in & climbable fortified stone watchtower
+        meta = buildWalkInStructure(g, boxes, {
+          w: 5.4, d: 5.4, h: 4.2, wallMat: darkStone, trimMat: limestone, roofMat: warmStone,
+          stairMat: darkStone, foundMat: darkStone, rugMat: rugCrimson,
+        });
+      } else {
+        // Walk-through arched Israelite town gate segment
+        addFoundation(g, 8.6, 3.6, darkStone, boxes);
         for (const sx of [-2.8, 2.8]) {
-          const pier = new THREE.Mesh(new THREE.BoxGeometry(2.6, 5.4, 2.8), limestone);
-          pier.position.set(sx, 2.7, 0);
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(2.3, 4.6, 2.6), limestone);
+          pier.position.set(sx, 2.3, 0);
           pier.castShadow = true;
           g.add(pier);
+          addLocalBox(boxes, sx, 2.3, 0, 2.3, 4.6, 2.6, 'wall');
         }
-        const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.6, 2.6), warmStone);
-        bridge.position.set(0, 4.6, 0);
-        g.add(bridge);
-      } else {
-        // Timber-and-stone village grain barn
-        addFoundation(g, 6.4, 4.6, darkStone);
-        const walls = new THREE.Mesh(new THREE.BoxGeometry(5.8, 3.0, 4.0), warmStone);
-        walls.position.y = 1.5;
-        walls.castShadow = true;
-        g.add(walls);
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.35, 4.5), timber);
-        roof.position.y = 3.15;
-        g.add(roof);
-        const door = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.1, 0.2), timber);
-        door.position.set(0, 1.05, 2.02);
-        g.add(door);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.2, 2.7), warmStone);
+        top.position.y = 4.6;
+        g.add(top);
       }
     } else if (archStyle === 'royal_jerusalem') {
       const k = variant % 4;
-      if (k === 0) {
-        // White-limestone terraced royal palace with pillared portico
-        addFoundation(g, 8.8, 6.6, warmStone);
-        const hall = new THREE.Mesh(new THREE.BoxGeometry(8.2, 4.8, 5.8), limestone);
-        hall.position.y = 2.4;
-        hall.castShadow = true; hall.receiveShadow = true;
-        g.add(hall);
-        const top = new THREE.Mesh(new THREE.BoxGeometry(5.4, 2.4, 4.0), marble);
-        top.position.set(0, 6.0, -0.4);
-        top.castShadow = true;
-        g.add(top);
-        for (const px of [-3.0, -1.0, 1.0, 3.0]) {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 4.6, 10), marble);
-          col.position.set(px, 2.3, 3.45);
+      if (k === 0 || k === 3) {
+        // Walk-in & climbable white-limestone terraced royal palace with pillared portico
+        meta = buildWalkInStructure(g, boxes, {
+          w: 7.4, d: 5.8, h: 3.8, wallMat: marble, trimMat: limestone, roofMat: marble,
+          stairMat: limestone, foundMat: darkStone, rugMat: rugCrimson,
+        });
+        // Gold royal cornice + front decorative pillars flanking the open doorway
+        const goldBand = new THREE.Mesh(new THREE.BoxGeometry(7.7, 0.2, 6.1), gold);
+        goldBand.position.y = 3.88;
+        g.add(goldBand);
+        for (const px of [-2.2, 2.2]) {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 3.6, 10), limestone);
+          col.position.set(px, 1.8, 3.35);
           col.castShadow = true;
           g.add(col);
+          addLocalBox(boxes, px, 1.8, 3.35, 0.56, 3.6, 0.56, 'wall');
         }
-        const lintel = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.55, 1.2), gold);
-        lintel.position.set(0, 4.8, 3.45);
-        g.add(lintel);
       } else if (k === 1) {
-        // Crenellated Jerusalem fortress wall & turret
-        addFoundation(g, 9.2, 3.2, darkStone);
-        const wall = new THREE.Mesh(new THREE.BoxGeometry(8.8, 5.2, 2.2), limestone);
-        wall.position.y = 2.6;
-        wall.castShadow = true;
-        g.add(wall);
-        const turret = new THREE.Mesh(new THREE.BoxGeometry(3.2, 7.6, 3.2), marble);
-        turret.position.set(-3.4, 3.8, 0);
-        turret.castShadow = true;
-        g.add(turret);
-        for (let mx = -1.2; mx <= 3.6; mx += 1.2) {
-          const m = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.85, 0.55), marble);
-          m.position.set(mx, 5.6, 0.85);
-          g.add(m);
-        }
-      } else if (k === 2) {
-        // Multi-arch limestone aqueduct segment
-        addFoundation(g, 9.4, 2.4, darkStone);
+        // Walk-in & climbable crenellated Jerusalem citadel tower
+        meta = buildWalkInStructure(g, boxes, {
+          w: 6.2, d: 5.4, h: 4.0, wallMat: limestone, trimMat: marble, roofMat: limestone,
+          stairMat: warmStone, foundMat: darkStone, rugMat: rugBlue,
+        });
+      } else {
+        // Walk-through multi-arch limestone aqueduct segment
+        addFoundation(g, 9.6, 2.6, darkStone, boxes);
         for (const px of [-3.6, 0, 3.6]) {
-          const pier = new THREE.Mesh(new THREE.BoxGeometry(1.3, 5.2, 1.6), limestone);
-          pier.position.set(px, 2.6, 0);
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(1.15, 4.8, 1.6), limestone);
+          pier.position.set(px, 2.4, 0);
           pier.castShadow = true;
           g.add(pier);
+          addLocalBox(boxes, px, 2.4, 0, 1.15, 4.8, 1.6, 'wall');
         }
-        const channel = new THREE.Mesh(new THREE.BoxGeometry(9.2, 1.1, 1.8), warmStone);
-        channel.position.set(0, 5.6, 0);
+        const channel = new THREE.Mesh(new THREE.BoxGeometry(9.4, 1.0, 1.75), warmStone);
+        channel.position.y = 5.1;
         g.add(channel);
-      } else {
-        // Cedar-roofed royal pavilion
-        addFoundation(g, 6.0, 6.0, warmStone);
-        const base = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.7, 5.6), marble);
-        base.position.y = 0.35;
-        g.add(base);
-        for (const cx of [-2.2, 2.2]) {
-          for (const cz of [-2.2, 2.2]) {
-            const c = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 4.2, 10), marble);
-            c.position.set(cx, 2.75, cz);
-            c.castShadow = true;
-            g.add(c);
-          }
-        }
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.55, 6.2), timber);
-        roof.position.y = 5.05;
-        g.add(roof);
-        const trim = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.22, 6.4), gold);
-        trim.position.y = 5.4;
-        g.add(trim);
       }
     } else if (archStyle === 'babylon_mesopotamia') {
       const k = variant % 4;
-      if (k === 0) {
-        // Glazed lapis-blue brick Babylonian gateway with gold crenellations
-        addFoundation(g, 8.6, 3.6, mudBrick);
-        for (const sx of [-2.7, 2.7]) {
-          const tower = new THREE.Mesh(new THREE.BoxGeometry(2.8, 6.8, 3.0), lapis);
-          tower.position.set(sx, 3.4, 0);
-          tower.castShadow = true;
-          g.add(tower);
-          const goldBand = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.45, 3.15), gold);
-          goldBand.position.set(sx, 6.4, 0);
-          g.add(goldBand);
-        }
-        const arch = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 2.6), lapis);
-        arch.position.set(0, 5.1, 0);
-        g.add(arch);
+      if (k === 0 || k === 2) {
+        // Walk-in & climbable glazed lapis-blue & mud-brick Babylonian palace quarter
+        meta = buildWalkInStructure(g, boxes, {
+          w: 6.8, d: 5.6, h: 3.6,
+          wallMat: k === 0 ? lapis : mudBrick,
+          trimMat: gold,
+          roofMat: mudBrick,
+          stairMat: mudBrick,
+          foundMat: darkStone,
+          rugMat: k === 0 ? rugCrimson : rugBlue,
+        });
+        const goldBand = new THREE.Mesh(new THREE.BoxGeometry(7.1, 0.22, 5.9), gold);
+        goldBand.position.y = 3.72;
+        g.add(goldBand);
       } else if (k === 1) {
-        // Stepped Hanging-Garden terraced planter overflowing with greenery
-        addFoundation(g, 7.6, 7.6, mudBrick);
+        // Climbable stepped Hanging-Garden terraced planter overflowing with greenery
+        addFoundation(g, 7.6, 7.6, mudBrick, boxes);
         for (let tier = 0; tier < 3; tier++) {
-          const s = 7.0 - tier * 1.8;
-          const blk = new THREE.Mesh(new THREE.BoxGeometry(s, 1.8, s), tier === 1 ? lapis : mudBrick);
-          blk.position.y = 0.9 + tier * 1.8;
-          blk.castShadow = true;
-          g.add(blk);
-          // Cascading garden foliage around tier rim
-          for (let f = 0; f < 4; f++) {
-            const fa = f * Math.PI * 0.5 + 0.4;
-            const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95 - tier * 0.15, 0), leafGreen);
-            bush.position.set(Math.cos(fa) * (s * 0.48), 1.9 + tier * 1.8, Math.sin(fa) * (s * 0.48));
+          const sz = 6.8 - tier * 1.6;
+          const th = 0.65;
+          const y0 = tier * th;
+          const box = new THREE.Mesh(new THREE.BoxGeometry(sz, th, sz), tier === 0 ? mudBrick : lapis);
+          box.position.y = y0 + th * 0.5;
+          box.castShadow = true; box.receiveShadow = true;
+          g.add(box);
+          addLocalBox(boxes, 0, y0 + th * 0.5, 0, sz, th, sz, 'stair');
+          for (let f = 0; f < 6; f++) {
+            const fa = (f / 6) * Math.PI * 2;
+            const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), leafGreen);
+            bush.position.set(Math.cos(fa) * (sz * 0.48), y0 + th + 0.12, Math.sin(fa) * (sz * 0.48));
             g.add(bush);
           }
         }
-      } else if (k === 2) {
-        // Mud-brick terraced Mesopotamian quarter
-        addFoundation(g, 6.6, 5.4, mudBrick);
-        const low = new THREE.Mesh(new THREE.BoxGeometry(6.2, 3.4, 5.0), mudBrick);
-        low.position.y = 1.7;
-        low.castShadow = true;
-        g.add(low);
-        const hi = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.4, 3.2), warmStone);
-        hi.position.set(1.0, 4.6, -0.5);
-        g.add(hi);
-        const blueTrim = new THREE.Mesh(new THREE.BoxGeometry(6.35, 0.35, 5.15), lapis);
-        blueTrim.position.y = 3.45;
-        g.add(blueTrim);
       } else {
-        // Royal Persian/Babylonian pillared hall
-        addFoundation(g, 7.4, 6.0, warmStone);
-        const plat = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.9, 5.6), warmStone);
-        plat.position.y = 0.45;
-        g.add(plat);
-        for (const cx of [-2.4, 0, 2.4]) {
-          for (const cz of [-1.8, 1.8]) {
-            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.35, 5.2, 10), plaster);
-            col.position.set(cx, 3.5, cz);
-            col.castShadow = true;
-            g.add(col);
-          }
+        // Walk-through Glazed Lapis Babylonian Ishtar Gateway
+        addFoundation(g, 8.8, 3.8, mudBrick, boxes);
+        for (const sx of [-2.7, 2.7]) {
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(2.5, 6.0, 2.8), lapis);
+          tower.position.set(sx, 3.0, 0);
+          tower.castShadow = true;
+          g.add(tower);
+          addLocalBox(boxes, sx, 3.0, 0, 2.5, 6.0, 2.8, 'wall');
+          const band = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.35, 2.92), gold);
+          band.position.set(sx, 4.9, 0);
+          g.add(band);
         }
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.7, 6.0), lapis);
-        roof.position.y = 6.3;
-        g.add(roof);
+        const arch = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.4, 2.5), lapis);
+        arch.position.y = 4.6;
+        g.add(arch);
       }
     } else if (archStyle === 'galilee_roman') {
       const k = variant % 4;
-      if (k === 0) {
-        // First-century Galilean basalt & limestone village house
-        addFoundation(g, 6.6, 5.2, basalt);
-        const body = new THREE.Mesh(new THREE.BoxGeometry(6.0, 3.6, 4.8), basalt);
-        body.position.y = 1.8;
-        body.castShadow = true; body.receiveShadow = true;
-        g.add(body);
-        const trim = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.45, 5.0), limestone);
-        trim.position.y = 3.75;
-        g.add(trim);
-        const door = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.1, 0.2), doorDark);
-        door.position.set(0, 1.05, 2.42);
-        g.add(door);
+      if (k === 0 || k === 3) {
+        // Walk-in & climbable 1st-century Galilean limestone & basalt village house
+        meta = buildWalkInStructure(g, boxes, {
+          w: 6.4, d: 5.4, h: 3.4, wallMat: plaster, trimMat: limestone, roofMat: limestone,
+          stairMat: basalt, foundMat: basalt, rugMat: k === 0 ? rugBlue : rugCrimson,
+        });
       } else if (k === 1) {
-        // Pillared Galilean stone synagogue with terracotta gable roof
-        addFoundation(g, 8.4, 6.4, limestone);
-        const hall = new THREE.Mesh(new THREE.BoxGeometry(7.8, 4.6, 5.8), limestone);
-        hall.position.y = 2.3;
-        hall.castShadow = true;
-        g.add(hall);
-        const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 4.2, 8.2, 3), terracotta);
-        roof.rotation.z = Math.PI * 0.5;
-        roof.rotation.y = Math.PI * 0.5;
-        roof.scale.set(0.85, 1.0, 0.48);
-        roof.position.y = 5.45;
-        g.add(roof);
-        for (const px of [-2.4, -0.8, 0.8, 2.4]) {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 4.4, 10), marble);
-          col.position.set(px, 2.2, 3.25);
+        // Walk-in & climbable pillared Galilean stone synagogue
+        meta = buildWalkInStructure(g, boxes, {
+          w: 7.4, d: 6.0, h: 3.7, wallMat: limestone, trimMat: marble, roofMat: terracotta,
+          stairMat: limestone, foundMat: basalt, rugMat: rugBlue,
+        });
+        for (const px of [-2.3, 2.3]) {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 3.5, 10), marble);
+          col.position.set(px, 1.75, 3.45);
           g.add(col);
+          addLocalBox(boxes, px, 1.75, 3.45, 0.56, 3.5, 0.56, 'wall');
         }
-      } else if (k === 2) {
-        // Roman white-marble colonnade & stone arch
-        addFoundation(g, 8.4, 2.8, marble);
-        const base = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.65, 2.4), marble);
-        base.position.y = 0.32;
-        g.add(base);
-        for (const px of [-3.0, -1.0, 1.0, 3.0]) {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 5.2, 12), marble);
-          col.position.set(px, 3.25, 0);
+      } else {
+        // Walk-through Roman white-marble colonnade & stone arch
+        addFoundation(g, 9.2, 3.0, limestone, boxes);
+        for (const px of [-3.4, 3.4]) {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 4.8, 12), marble);
+          col.position.set(px, 2.4, 0);
           col.castShadow = true;
           g.add(col);
+          addLocalBox(boxes, px, 2.4, 0, 0.85, 4.8, 0.85, 'wall');
         }
-        const entab = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.9, 2.0), marble);
-        entab.position.y = 6.2;
+        const entab = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.85, 1.5), marble);
+        entab.position.y = 5.1;
         g.add(entab);
-      } else {
-        // Wooden harbor warehouse / fisherman's cottage
-        addFoundation(g, 6.2, 4.8, basalt);
-        const wall = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.2, 4.2), plaster);
-        wall.position.y = 1.6;
-        wall.castShadow = true;
-        g.add(wall);
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.35, 4.8), terracotta);
-        roof.position.y = 3.35;
-        roof.rotation.x = 0.08;
-        g.add(roof);
-        const awning = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.16, 1.8), timber);
-        awning.position.set(0, 2.5, 2.85);
-        g.add(awning);
       }
     } else {
-      // new_jerusalem (Level 40): Radiant crystal-and-gold spires, pearl-arched pavilions & golden colonnades!
+      // new_jerusalem (Level 40): Walk-in & climbable radiant pearl pavilions & golden colonnades!
       const k = variant % 3;
-      if (k === 0) {
-        addFoundation(g, 5.6, 5.6, pearl);
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 1.2, 8), pearl);
-        base.position.y = 0.6;
-        g.add(base);
-        const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 1.8, 10.5, 8), crystal);
-        spire.position.y = 6.2;
-        spire.castShadow = true;
-        g.add(spire);
-        const crown = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), gold);
-        crown.position.y = 12.1;
-        g.add(crown);
-      } else if (k === 1) {
-        addFoundation(g, 6.6, 6.6, pearl);
-        const plat = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.5, 0.7, 12), gold);
-        plat.position.y = 0.35;
-        g.add(plat);
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 4.8, 10), pearl);
-          col.position.set(Math.cos(a) * 2.5, 3.1, Math.sin(a) * 2.5);
-          g.add(col);
-        }
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(2.7, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), crystal);
-        dome.position.y = 5.4;
-        g.add(dome);
+      if (k === 0 || k === 1) {
+        meta = buildWalkInStructure(g, boxes, {
+          w: 6.6, d: 5.6, h: 3.6, wallMat: pearl, trimMat: gold, roofMat: crystal,
+          stairMat: pearl, foundMat: pearl, rugMat: gold,
+        });
       } else {
-        addFoundation(g, 8.2, 3.0, pearl);
-        for (const px of [-2.8, 0, 2.8]) {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 5.4, 10), gold);
+        addFoundation(g, 8.6, 3.0, pearl, boxes);
+        for (const px of [-3.0, 3.0]) {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 5.4, 10), gold);
           col.position.set(px, 2.7, 0);
           g.add(col);
+          addLocalBox(boxes, px, 2.7, 0, 0.85, 5.4, 0.85, 'wall');
         }
-        const beam = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.8, 1.4), pearl);
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.8, 1.4), pearl);
         beam.position.y = 5.7;
         g.add(beam);
       }
     }
 
-    return g;
+    return { group: g, boxes, meta };
   }
 
   const placed = [];
+  const colliders = [];
+  const buildingInfos = [];
   const targetCount = 18;
   for (let attempt = 0; attempt < 260 && placed.length < targetCount; attempt++) {
     const ang = srand(attempt * 3 + 1) * Math.PI * 2;
@@ -1165,24 +1271,58 @@ export function addEraBuildings(scene, archStyle, cfg, getTerrainHeight, getRive
     if (by < WATER_LEVEL + 0.75) continue;
 
     // Check 4 footprint corners so buildings sit cleanly without floating or burying
-    const c1 = getTerrainHeight(bx - 3.2, bz - 3.2);
-    const c2 = getTerrainHeight(bx + 3.2, bz - 3.2);
-    const c3 = getTerrainHeight(bx - 3.2, bz + 3.2);
-    const c4 = getTerrainHeight(bx + 3.2, bz + 3.2);
+    const c1 = getTerrainHeight(bx - 3.6, bz - 3.6);
+    const c2 = getTerrainHeight(bx + 3.6, bz - 3.6);
+    const c3 = getTerrainHeight(bx - 3.6, bz + 3.6);
+    const c4 = getTerrainHeight(bx + 3.6, bz + 3.6);
     const minY = Math.min(by, c1, c2, c3, c4);
     const maxY = Math.max(by, c1, c2, c3, c4);
-    if (maxY - minY > 2.35) continue;
+    if (maxY - minY > 1.35) continue;
 
     if (avoid.some(([ax, az, ar]) => Math.hypot(bx - ax, bz - az) < ar)) continue;
-    if (placed.some(([px, pz]) => Math.hypot(bx - px, bz - pz) < 15.5)) continue;
+    if (placed.some(([px, pz]) => Math.hypot(bx - px, bz - pz) < 16.5)) continue;
 
-    const bldg = buildOne(placed.length);
-    // Sit at minY + 0.1 so foundation plinth (-2.6m) anchors solidly into ground
-    bldg.position.set(bx, minY + 0.12, bz);
-    // Face roughly toward the center valley with natural variation
-    bldg.rotation.y = Math.atan2(-bx, -bz) + (srand(attempt * 3 + 3) - 0.5) * 0.9;
+    const { group: bldg, boxes, meta } = buildOne(placed.length);
+    const baseY = maxY + 0.06;
+    // Snap rotation to exact 90-degree increments (0, PI/2, PI, 3*PI/2) facing toward center valley
+    // so every wall, open doorway, stair step, and flat roof AABB is 100% mathematically exact!
+    const rawYaw = Math.atan2(-bx, -bz);
+    const rotIdx = ((Math.round(rawYaw / (Math.PI * 0.5)) % 4) + 4) % 4;
+    const rotY = rotIdx * Math.PI * 0.5;
+
+    bldg.position.set(bx, baseY, bz);
+    bldg.rotation.y = rotY;
     scene.add(bldg);
+
+    // Register exact world-space AABB colliders
+    for (const lb of boxes) {
+      colliders.push(toWorldBox(lb, bx, baseY, bz, rotIdx));
+    }
+
+    const doorW = meta.doorLocal ? rotPt(meta.doorLocal.x, meta.doorLocal.z, rotIdx) : null;
+    const stairW = meta.stairStartLocal ? rotPt(meta.stairStartLocal.x, meta.stairStartLocal.z, rotIdx) : null;
+    const intW = meta.interiorLocal ? rotPt(meta.interiorLocal.x, meta.interiorLocal.z, rotIdx) : null;
+
+    buildingInfos.push({
+      x: bx,
+      y: baseY,
+      z: bz,
+      rotIdx,
+      rotY,
+      walkIn: meta.walkIn,
+      climbable: meta.climbable,
+      roofY: baseY + meta.roofLocalY,
+      w: meta.w,
+      d: meta.d,
+      doorWorldX: doorW ? bx + doorW[0] : null,
+      doorWorldZ: doorW ? bz + doorW[1] : null,
+      interiorWorldX: intW ? bx + intW[0] : null,
+      interiorWorldZ: intW ? bz + intW[1] : null,
+      stairStartX: stairW ? bx + stairW[0] : null,
+      stairStartZ: stairW ? bz + stairW[1] : null,
+    });
+
     placed.push([bx, bz]);
   }
-  return placed;
+  return { placed, colliders, buildingInfos };
 }

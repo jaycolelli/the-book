@@ -488,6 +488,71 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
   const WALK_RADIUS = typeof opts.walkRadius === 'number' ? opts.walkRadius : WORLD_RADIUS - 38;
   // v28: optional gentle southern stop (Level 1: stand at the four-river split and watch the rivers run on, never reach their end)
   const SOUTH_MAX_Z = typeof opts.southMaxZ === 'number' ? opts.southMaxZ : Infinity;
+  // v36: Solid building walls, open walk-in doorways, climbable exterior stairs & flat rooftops!
+  let colliders = Array.isArray(opts.colliders) ? opts.colliders : [];
+
+  function getSupportY(x, z, curY, margin = 0.30) {
+    let best = Math.max(getTerrainHeight(x, z), WATER_LEVEL - 0.55);
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      if (x >= c.minX - margin && x <= c.maxX + margin && z >= c.minZ - margin && z <= c.maxZ + margin) {
+        if (c.topY <= curY + 0.72 && c.topY > best) {
+          best = c.topY;
+        }
+      }
+    }
+    return best;
+  }
+
+  function resolveHorizontalCollisions(pos, curY, radius) {
+    if (!colliders.length) return;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < colliders.length; i++) {
+        const c = colliders[i];
+        // Step-able surface (stairs/floor) or overhead lintel/roof -> do not block horizontally
+        if (c.topY <= curY + 0.72) continue;
+        if (c.bottomY >= curY + 1.85) continue;
+
+        const cx = Math.max(c.minX, Math.min(pos.x, c.maxX));
+        const cz = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
+        const dx = pos.x - cx;
+        const dz = pos.z - cz;
+        const distSq = dx * dx + dz * dz;
+        if (distSq < radius * radius) {
+          if (distSq > 1e-8) {
+            const dist = Math.sqrt(distSq);
+            const push = radius - dist;
+            pos.x += (dx / dist) * push;
+            pos.z += (dz / dist) * push;
+          } else {
+            // Inside AABB: push out along minimum penetration axis
+            const dLeft = Math.abs(pos.x - c.minX);
+            const dRight = Math.abs(c.maxX - pos.x);
+            const dBack = Math.abs(pos.z - c.minZ);
+            const dFront = Math.abs(c.maxZ - pos.z);
+            const m = Math.min(dLeft, dRight, dBack, dFront);
+            if (m === dLeft) pos.x = c.minX - radius;
+            else if (m === dRight) pos.x = c.maxX + radius;
+            else if (m === dBack) pos.z = c.minZ - radius;
+            else pos.z = c.maxZ + radius;
+          }
+        }
+      }
+    }
+  }
+
+  function getCeilingY(x, z, curY) {
+    let ceil = Infinity;
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      if (x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ) {
+        if (c.bottomY > curY + 1.1 && c.bottomY < ceil) {
+          ceil = c.bottomY;
+        }
+      }
+    }
+    return ceil;
+  }
   const root = new THREE.Group();
   const startX = typeof opts.startX === 'number' ? opts.startX : 14;
   const startZ = typeof opts.startZ === 'number' ? opts.startZ : 24;
@@ -832,6 +897,7 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
         m.position.z = (m.position.z / dist) * clampR;
       }
       if (m.position.z > SOUTH_MAX_Z) m.position.z = SOUTH_MAX_Z;
+      resolveHorizontalCollisions(m.position, m.position.y, 0.75);
 
       // Animal faces local +X: heading = atan2(-dz, dx)
       const targetH = Math.atan2(-moveVec.z, moveVec.x);
@@ -868,6 +934,10 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
 
     if (wildlifeRef && wildlifeRef.animateRidden) {
       wildlifeRef.animateRidden(m, dt, elapsed, moving, galloping && moving, !mountOnGround);
+      if (colliders.length) {
+        const mSupport = getSupportY(m.position.x, m.position.z, m.position.y, 0.42);
+        m.position.y = mSupport + (u.jumpY || 0);
+      }
     } else {
       m.position.y = getTerrainHeight(m.position.x, m.position.z) + u.jumpY;
       // v28 fallback: swing the mount's legs even if a world forgot to expose animateRidden
@@ -930,6 +1000,8 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
     },
     // ---- Riding API ----
     setWildlife(w) { wildlifeRef = w; },
+    setColliders(list) { colliders = Array.isArray(list) ? list : []; },
+    getColliders() { return colliders; },
     isMounted() { return !!mount; },
     getMount() { return mount; },
     getNearbyMount() { return findNearbyMount(); },
@@ -1086,6 +1158,7 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
           root.position.z = (root.position.z / dist) * clampR;
         }
         if (root.position.z > SOUTH_MAX_Z) root.position.z = SOUTH_MAX_Z;
+        resolveHorizontalCollisions(root.position, root.position.y, 0.44);
 
         // Smoothly face movement direction
         const targetRot = Math.atan2(moveVec.x, moveVec.z);
@@ -1100,14 +1173,26 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
         velY = 7.4;
         onGround = false;
       }
+      const prevY = root.position.y;
       velY -= 19.5 * dt;
       root.position.y += velY * dt;
 
-      const groundY = Math.max(getTerrainHeight(root.position.x, root.position.z), WATER_LEVEL - 0.55);
+      // Prevent jumping head-first up through a solid roof/ceiling from inside a room
+      if (velY > 0 && colliders.length) {
+        const ceilY = getCeilingY(root.position.x, root.position.z, prevY);
+        if (root.position.y + 1.82 > ceilY) {
+          root.position.y = Math.max(prevY, ceilY - 1.82);
+          velY = 0;
+        }
+      }
+
+      const groundY = getSupportY(root.position.x, root.position.z, prevY, 0.30);
       if (root.position.y <= groundY) {
         root.position.y = groundY;
         velY = 0;
         onGround = true;
+      } else if (onGround && root.position.y > groundY + 0.05) {
+        onGround = false;
       }
 
       // Procedural walk / sprint / idle animation

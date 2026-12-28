@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadBlessings, saveBlessings } from './unlocks.js?v=35';
+import { loadBlessings, saveBlessings } from './unlocks.js?v=36';
 import {
   BIOME_PROFILES,
   resolveBiomeStyle,
@@ -9,8 +9,8 @@ import {
   buildBedouinRidgeTent,
   addBiomeHorizonAndClouds,
   addEraBuildings,
-} from './chapter_biomes.js?v=35';
-import { buildChapterNPCs } from './chapter_npcs.js?v=35';
+} from './chapter_biomes.js?v=36';
+import { buildChapterNPCs, buildBackgroundTownsfolk } from './chapter_npcs.js?v=36';
 
 // ============================================================================
 // THE BOOK — Reusable 3D Biblical Biome & Set-Piece World Generator
@@ -2824,9 +2824,12 @@ export function buildChapterWorld(scene, player, audio, cfg) {
   }
 
   addBiomeHorizonAndClouds(scene, profileName, cfg, getTerrainHeight, animatedList);
-  const placedBuildings = addEraBuildings(
+  const bldgResult = addEraBuildings(
     scene, archStyle, cfg, getTerrainHeight, getRiverCenterX, hasRiver, riverWidth, WATER_LEVEL
   );
+  const placedBuildings = bldgResult.placed;
+  const colliders = bldgResult.colliders;
+  const buildingInfos = bldgResult.buildingInfos;
 
   // ---- 5. Biome-Matched Foliage, Wildflowers & Boulders ----
   const treeStyle = profile.treeStyle || 'olive_cypress';
@@ -3172,12 +3175,14 @@ export function buildChapterWorld(scene, player, audio, cfg) {
     }
   }
 
-  // ---- 7. Named 3D Biblical Characters (Levels 5–40) ----
+  // ---- 7. Named 3D Biblical Characters & Quiet Unnamed Townsfolk (Levels 5–40) ----
   const npcSystem = buildChapterNPCs(scene, cfg, getTerrainHeight, WATER_LEVEL);
+  const townsfolkSystem = buildBackgroundTownsfolk(scene, cfg, getTerrainHeight, WATER_LEVEL, buildingInfos, colliders);
 
   function update(dt, elapsed, allowHarvest = true) {
     for (const fn of animatedList) fn(elapsed);
     npcSystem.update(dt, elapsed);
+    townsfolkSystem.update(dt, elapsed);
 
     // Gentle animal roaming when not ridden
     for (const m of mounts) {
@@ -3227,7 +3232,10 @@ export function buildChapterWorld(scene, player, audio, cfg) {
   return {
     mounts,
     harvests,
+    colliders,
+    buildingInfos,
     npcs: npcSystem.npcs,
+    townsfolk: townsfolkSystem.villagers,
     getTerrainHeight,
     getRiverCenterX,
     hasRiver,

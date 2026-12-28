@@ -954,3 +954,311 @@ export function buildChapterNPCs(scene, cfg, getTerrainHeight, waterLevel = -0.3
 
   return { npcs, update };
 }
+
+
+// ----------------------------------------------------------------------------
+// Quiet, Unnamed Background Townsfolk (Levels 5–40, strictly NEVER Levels 1–3)
+// Modestly era-dressed villagers strolling near houses, wells & pathways.
+// ZERO floating nameplates, ZERO invented names, ZERO made-up dialogue.
+// ----------------------------------------------------------------------------
+function buildVillagerMesh(opts) {
+  const root = new THREE.Group();
+  const scale = opts.scale || 1.0;
+  const isWoman = !!opts.isWoman;
+  const isHeavenly = !!opts.isHeavenly;
+
+  const body = new THREE.Group();
+  body.scale.setScalar(scale);
+  root.add(body);
+
+  const skinMat = mat(opts.skin, 0.72, 0.02);
+  const hairMat = mat(opts.hair, 0.85, 0.04);
+  const tunicMat = isHeavenly
+    ? mat(opts.tunic, 0.45, 0.12, { emissive: 0xffe8a8, emissiveIntensity: 0.28 })
+    : mat(opts.tunic, 0.86, 0.04);
+  const cloakMat = isHeavenly
+    ? mat(opts.cloak, 0.38, 0.35, { emissive: 0xffd260, emissiveIntensity: 0.22 })
+    : mat(opts.cloak, 0.84, 0.05);
+  const sandalMat = mat(0x523620, 0.9, 0.03);
+
+  // Walking feet pivots (subtle natural step beneath modest robe)
+  const leftLegPivot = new THREE.Group();
+  leftLegPivot.position.set(-0.13, 0.38, 0);
+  const rightLegPivot = new THREE.Group();
+  rightLegPivot.position.set(0.13, 0.38, 0);
+  body.add(leftLegPivot, rightLegPivot);
+
+  for (const pivot of [leftLegPivot, rightLegPivot]) {
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.08, 0.26), sandalMat);
+    foot.position.set(0, -0.34, 0.04);
+    foot.castShadow = true;
+    pivot.add(foot);
+  }
+
+  // Modest lower robe
+  const skirt = new THREE.Mesh(
+    new THREE.CylinderGeometry(isWoman ? 0.21 : 0.20, isWoman ? 0.37 : 0.32, 0.90, 10),
+    tunicMat
+  );
+  skirt.position.y = 0.50;
+  skirt.castShadow = true;
+  skirt.receiveShadow = true;
+  body.add(skirt);
+
+  // Upper body
+  const upper = new THREE.Group();
+  upper.position.y = 0.94;
+  body.add(upper);
+
+  const torso = new THREE.Mesh(
+    new THREE.CylinderGeometry(isWoman ? 0.19 : 0.23, isWoman ? 0.20 : 0.21, 0.56, 10),
+    tunicMat
+  );
+  torso.position.y = 0.26;
+  torso.castShadow = true;
+  upper.add(torso);
+
+  const sash = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.23, 0.11, 10),
+    cloakMat
+  );
+  sash.position.y = 0.02;
+  upper.add(sash);
+
+  const mantle = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.058, 7, 12), cloakMat);
+  mantle.position.set(0, 0.30, 0.01);
+  mantle.rotation.set(0.35, 0.15, 0.56);
+  mantle.scale.set(1.0, 1.32, 0.85);
+  upper.add(mantle);
+
+  // Arms
+  const leftArmPivot = new THREE.Group();
+  leftArmPivot.position.set(-0.27, 0.46, 0);
+  const rightArmPivot = new THREE.Group();
+  rightArmPivot.position.set(0.27, 0.46, 0);
+  upper.add(leftArmPivot, rightArmPivot);
+
+  for (const [pivot, side] of [[leftArmPivot, -1], [rightArmPivot, 1]]) {
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.064, 0.42, 7), tunicMat);
+    sleeve.position.y = -0.19;
+    sleeve.castShadow = true;
+    pivot.add(sleeve);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.056, 7, 7), skinMat);
+    hand.position.y = -0.43;
+    pivot.add(hand);
+    pivot.rotation.z = side * 0.10;
+  }
+
+  // Head + modest headscarf/veil or hair
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 0.65, 0);
+  upper.add(headGroup);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.165, 10, 10), skinMat);
+  head.castShadow = true;
+  headGroup.add(head);
+
+  if (isWoman) {
+    const veil = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.165, 0.25, 0.46, 10, 1, true, Math.PI * 0.15, Math.PI * 1.7),
+      mat(opts.veil || opts.cloak, 0.88, 0.03)
+    );
+    veil.position.set(0, -0.05, -0.02);
+    headGroup.add(veil);
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.172, 9, 8, 0, Math.PI * 2, 0, Math.PI * 0.56), mat(opts.veil || opts.cloak, 0.88, 0.03));
+    crown.position.y = 0.02;
+    headGroup.add(crown);
+  } else {
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.172, 9, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+    hair.position.y = 0.015;
+    headGroup.add(hair);
+    if (opts.hasBeard) {
+      const beard = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.17, 7), hairMat);
+      beard.position.set(0, -0.13, 0.075);
+      beard.rotation.x = Math.PI;
+      headGroup.add(beard);
+    }
+  }
+
+  // STRICTLY NO NAMEPLATE — unnamed background townsfolk only!
+  return { root, upper, headGroup, leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot };
+}
+
+export function buildBackgroundTownsfolk(scene, cfg, getTerrainHeight, WATER_LEVEL = -1.35, buildingInfos = [], colliders = []) {
+  const id = cfg?.id || 5;
+  // Strictly NEVER on Levels 1–4, and skip Level 13 (Crossing the Red Sea seabed)
+  if (id < 5 || id === 13) return { villagers: [], update() {} };
+
+  const isHeavenly = id === 40;
+  const targetCount = isHeavenly ? 5 : 8;
+
+  function srand(n) {
+    const v = Math.sin(n * 211.7 + id * 577.3) * 43758.5453;
+    return v - Math.floor(v);
+  }
+
+  // Era-matched modest attire palettes
+  let tunicPal, cloakPal;
+  if (isHeavenly) {
+    tunicPal = [0xfffbf0, 0xfaf2dc, 0xf4ecd8];
+    cloakPal = [0xe8bd48, 0xdcb448, 0xf2d479];
+  } else if (id >= 9 && id <= 12) {
+    // Egypt
+    tunicPal = [0xf2ead6, 0xe8dcc2, 0xded0b2, 0xe2d4b0];
+    cloakPal = [0x2b6285, 0x9c4832, 0xb88c38, 0x4b7562];
+  } else if (id >= 31 && id <= 34) {
+    // Babylon / Persia
+    tunicPal = [0xe6d9c0, 0xd6c2a0, 0x4a668a, 0xcab490];
+    cloakPal = [0x234c82, 0x8f3834, 0xb08434, 0x5c4268];
+  } else if (id >= 35 && id <= 39) {
+    // First-century Galilee / Judea / Mediterranean
+    tunicPal = [0xeae0cc, 0xd8cbb2, 0xc7b99e, 0x7d8f72, 0x6c7f94];
+    cloakPal = [0x6e4e34, 0x824438, 0x3f5b75, 0x5d6e4c];
+  } else {
+    // Patriarchal, Wilderness, Canaan, Israel & Judah
+    tunicPal = [0xeae0ca, 0xd9c7a8, 0xcab390, 0xb8a382, 0x8f9478];
+    cloakPal = [0x6e492e, 0x7a3d2e, 0x4a6275, 0x596643, 0x705438];
+  }
+
+  const skins = [SKIN.warm, SKIN.olive, SKIN.tan, SKIN.deep];
+  const hairs = [HAIR.dark, HAIR.brown, HAIR.silver];
+  const points = cfg?.points || [];
+  const spawn = cfg?.spawn || { x: 0, z: 0 };
+
+  function isClearPoint(x, z) {
+    const y = getTerrainHeight(x, z);
+    if (y < WATER_LEVEL + 0.45) return false;
+    if (Math.hypot(x - spawn.x, z - spawn.z) < 6.5) return false;
+    for (const pt of points) {
+      if (Math.hypot(x - pt.x, z - pt.z) < 6.5) return false;
+    }
+    for (const b of buildingInfos) {
+      if (b.doorWorldX != null && Math.hypot(x - b.doorWorldX, z - b.doorWorldZ) < 3.4) return false;
+      if (b.stairStartX != null && Math.hypot(x - b.stairStartX, z - b.stairStartZ) < 3.0) return false;
+    }
+    for (const c of colliders) {
+      if (x >= c.minX - 0.9 && x <= c.maxX + 0.9 && z >= c.minZ - 0.9 && z <= c.maxZ + 0.9) return false;
+    }
+    return true;
+  }
+
+  const villagers = [];
+  for (let attempt = 0; attempt < 180 && villagers.length < targetCount; attempt++) {
+    let ax, az;
+    // Prefer placing villagers near buildings so the village feels alive!
+    if (buildingInfos.length > 0 && attempt < buildingInfos.length * 4) {
+      const b = buildingInfos[attempt % buildingInfos.length];
+      const ang = srand(attempt * 5 + 1) * Math.PI * 2;
+      const dist = 5.4 + srand(attempt * 5 + 2) * 3.8;
+      ax = b.x + Math.cos(ang) * dist;
+      az = b.z + Math.sin(ang) * dist;
+    } else {
+      const ang = srand(attempt * 5 + 1) * Math.PI * 2;
+      const rad = 14 + srand(attempt * 5 + 2) * 62;
+      ax = Math.cos(ang) * rad;
+      az = Math.sin(ang) * rad;
+    }
+
+    if (!isClearPoint(ax, az)) continue;
+    if (villagers.some((v) => Math.hypot(ax - v.ax, az - v.az) < 5.5)) continue;
+
+    // Pick a nearby clear stroll endpoint (3.5m–5.8m away)
+    let bx = ax, bz = az;
+    let canWalk = false;
+    for (let k = 0; k < 8; k++) {
+      const wa = srand(attempt * 11 + k * 3 + 7) * Math.PI * 2;
+      const wd = 3.6 + srand(attempt * 11 + k * 3 + 8) * 2.2;
+      const tx = ax + Math.cos(wa) * wd;
+      const tz = az + Math.sin(wa) * wd;
+      const mx = (ax + tx) * 0.5;
+      const mz = (az + tz) * 0.5;
+      if (isClearPoint(tx, tz) && isClearPoint(mx, mz)) {
+        bx = tx; bz = tz; canWalk = true;
+        break;
+      }
+    }
+
+    const idx = villagers.length;
+    const isWoman = (idx % 2 === 1);
+    const mesh = buildVillagerMesh({
+      isWoman,
+      isHeavenly,
+      scale: 0.94 + srand(attempt * 7 + 3) * 0.11,
+      skin: skins[idx % skins.length],
+      hair: hairs[idx % hairs.length],
+      tunic: tunicPal[idx % tunicPal.length],
+      cloak: cloakPal[idx % cloakPal.length],
+      veil: tunicPal[(idx + 1) % tunicPal.length],
+      hasBeard: !isWoman && !isHeavenly && (idx % 3 !== 0),
+    });
+
+    const ay = getTerrainHeight(ax, az);
+    mesh.root.position.set(ax, ay, az);
+    mesh.root.rotation.y = Math.atan2(bx - ax, bz - az);
+    scene.add(mesh.root);
+
+    villagers.push({
+      ax, az, bx, bz, canWalk,
+      x: ax, z: az,
+      t: srand(attempt * 13 + 2),
+      dir: 1,
+      pauseTimer: srand(attempt * 13 + 4) * 2.0,
+      speed: 0.95 + srand(attempt * 13 + 5) * 0.35,
+      walkCycle: idx * 1.1,
+      phase: idx * 1.63,
+      ...mesh,
+    });
+  }
+
+  function update(dt, elapsed) {
+    for (const v of villagers) {
+      let moving = false;
+      if (v.canWalk) {
+        if (v.pauseTimer > 0) {
+          v.pauseTimer -= dt;
+        } else {
+          const segLen = Math.hypot(v.bx - v.ax, v.bz - v.az) || 1;
+          v.t += (v.dir * v.speed * dt) / segLen;
+          if (v.t >= 1) {
+            v.t = 1; v.dir = -1; v.pauseTimer = 1.6 + (v.phase % 1.4);
+          } else if (v.t <= 0) {
+            v.t = 0; v.dir = 1; v.pauseTimer = 1.6 + ((v.phase * 1.7) % 1.4);
+          } else {
+            moving = true;
+          }
+          v.x = v.ax + (v.bx - v.ax) * v.t;
+          v.z = v.az + (v.bz - v.az) * v.t;
+          const vy = getTerrainHeight(v.x, v.z);
+          v.root.position.set(v.x, vy, v.z);
+
+          const dx = (v.bx - v.ax) * v.dir;
+          const dz = (v.bz - v.az) * v.dir;
+          const targetYaw = Math.atan2(dx, dz);
+          let diff = targetYaw - v.root.rotation.y;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          v.root.rotation.y += diff * Math.min(1, dt * 4.5);
+        }
+      }
+
+      if (moving) {
+        v.walkCycle += dt * 5.2;
+        const sw = Math.sin(v.walkCycle) * 0.42;
+        v.leftLegPivot.rotation.x = sw;
+        v.rightLegPivot.rotation.x = -sw;
+        v.leftArmPivot.rotation.x = -sw * 0.6;
+        v.rightArmPivot.rotation.x = sw * 0.6;
+        v.upper.position.y = 0.94 + Math.abs(Math.sin(v.walkCycle)) * 0.032;
+      } else {
+        v.leftLegPivot.rotation.x *= 0.85;
+        v.rightLegPivot.rotation.x *= 0.85;
+        v.leftArmPivot.rotation.x = Math.sin(elapsed * 1.2 + v.phase) * 0.04;
+        v.rightArmPivot.rotation.x = -Math.sin(elapsed * 1.2 + v.phase) * 0.04;
+        v.upper.position.y = 0.94 + Math.sin(elapsed * 1.8 + v.phase) * 0.015;
+        v.headGroup.rotation.y = Math.sin(elapsed * 0.75 + v.phase) * 0.16;
+      }
+    }
+  }
+
+  return { villagers, update };
+}
