@@ -44,12 +44,12 @@ export const CHAPTERS = [
   { id: 22, roman: 'XXII', era: 'conquest', title: 'The Call of Samuel', ref: '1 Samuel 1–7', subtitle: 'Shiloh Lamp, Ark Returned & Ebenezer', url: 'play.html?level=22', implemented: true },
 
   // Era V: The Kingdom of Israel (Levels 23-28)
-  { id: 23, roman: 'XXIII', era: 'kingdom', title: 'King Saul & Young David', ref: '1 Samuel 8–16', subtitle: 'Anointing at Bethlehem & Harp of Peace', url: 'play.html?level=23', implemented: false },
-  { id: 24, roman: 'XXIV', era: 'kingdom', title: 'David & Goliath', ref: '1 Samuel 17–24', subtitle: 'Valley of Elah, Five Stones & Cave of Adullam', url: 'play.html?level=24', implemented: false },
-  { id: 25, roman: 'XXV', era: 'kingdom', title: 'King David & The Psalms', ref: '2 Samuel & Psalms', subtitle: 'City of David, Ark of Joy & Shepherd Psalm', url: 'play.html?level=25', implemented: false },
-  { id: 26, roman: 'XXVI', era: 'kingdom', title: 'Solomon & The Great Temple', ref: '1 Kings 1–10', subtitle: 'Gift of Wisdom, Golden Temple & Queen of Sheba', url: 'play.html?level=26', implemented: false },
-  { id: 27, roman: 'XXVII', era: 'kingdom', title: 'Proverbs & Ecclesiastes', ref: 'Proverbs–Song of Songs', subtitle: 'Paths of Wisdom & A Time for Everything', url: 'play.html?level=27', implemented: false },
-  { id: 28, roman: 'XXVIII', era: 'kingdom', title: 'The Divided Kingdom', ref: '1 Kings 11–16', subtitle: 'Judah & Israel, Rehoboam & Jeroboam', url: 'play.html?level=28', implemented: false },
+  { id: 23, roman: 'XXIII', era: 'kingdom', title: 'King Saul & Young David', ref: '1 Samuel 8–16', subtitle: 'Anointing at Bethlehem & Harp of Peace', url: 'play.html?level=23', implemented: true },
+  { id: 24, roman: 'XXIV', era: 'kingdom', title: 'David & Goliath', ref: '1 Samuel 17–24', subtitle: 'Valley of Elah, Five Stones & Cave of Adullam', url: 'play.html?level=24', implemented: true },
+  { id: 25, roman: 'XXV', era: 'kingdom', title: 'King David & The Psalms', ref: '2 Samuel & Psalms', subtitle: 'City of David, Ark of Joy & Shepherd Psalm', url: 'play.html?level=25', implemented: true },
+  { id: 26, roman: 'XXVI', era: 'kingdom', title: 'Solomon & The Great Temple', ref: '1 Kings 1–10', subtitle: 'Gift of Wisdom, Golden Temple & Queen of Sheba', url: 'play.html?level=26', implemented: true },
+  { id: 27, roman: 'XXVII', era: 'kingdom', title: 'Proverbs & Ecclesiastes', ref: 'Proverbs–Song of Songs', subtitle: 'Paths of Wisdom & A Time for Everything', url: 'play.html?level=27', implemented: true },
+  { id: 28, roman: 'XXVIII', era: 'kingdom', title: 'The Divided Kingdom', ref: '1 Kings 11–16', subtitle: 'Judah & Israel, Rehoboam & Jeroboam', url: 'play.html?level=28', implemented: true },
 
   // Era VI: Prophets & Exile (Levels 29-34)
   { id: 29, roman: 'XXIX', era: 'prophets', title: 'Elijah on Mount Carmel', ref: '1 Kings 17–2 Kings 2', subtitle: 'Fire from Heaven, Still Small Voice & Chariot', url: 'play.html?level=29', implemented: false },

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight, getRiverCenterX } from './level4_world.js?v=29';
+import { getTerrainHeight, getRiverCenterX } from './level4_world.js?v=30';
 
 // ============================================================================
 // THE BOOK — Level 4 Story & Unified Map (Genesis 10–11, 100% BSB)
@@ -371,7 +371,7 @@ export function buildLevel4Story(scene, audio, onModalChange) {
     };
 
     if (audio && audio.playVoice) {
-      audio.playVoice(`${VOICE_BASE}${pt.file}?v=29`, onVoiceEnd, pt.id);
+      audio.playVoice(`${VOICE_BASE}${pt.file}?v=30`, onVoiceEnd, pt.id);
     } else {
       captionTimer = setTimeout(onVoiceEnd, 9000);
     }
