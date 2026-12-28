@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=28';
-import { createAudioEngine } from './audio.js?v=28';
-import { createMobileControls } from './mobile.js?v=28';
-import { buildLevel4World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level4_world.js?v=28';
-import { buildLevel4Story, createLevel4Map } from './level4_story.js?v=28';
-import { createBabelScatterEpilogue } from './level4_epilogue.js?v=28';
-import { createUnlocksSystem } from './unlocks.js?v=28';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=29';
+import { createAudioEngine } from './audio.js?v=29';
+import { createMobileControls } from './mobile.js?v=29';
+import { buildLevel4World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level4_world.js?v=29';
+import { buildLevel4Story, createLevel4Map } from './level4_story.js?v=29';
+import { createBabelScatterEpilogue } from './level4_epilogue.js?v=29';
+import { createUnlocksSystem } from './unlocks.js?v=29';
 
 // ============================================================================
 // THE BOOK — Chapter IV: The Tower of Babel (Genesis 10–11)
@@ -24,8 +24,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 460);
 
 const audio = createAudioEngine({
-  epilogueSrc: 'audio/level4/epilogue_babel_scatter.mp3?v=28',
-  primeVoiceSrc: 'audio/level4/p1_nations.mp3?v=28',
+  epilogueSrc: 'audio/level4/epilogue_babel_scatter.mp3?v=29',
+  primeVoiceSrc: 'audio/level4/p1_nations.mp3?v=29',
   skipProloguePreload: true,
 });
 

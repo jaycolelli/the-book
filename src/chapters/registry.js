@@ -36,12 +36,12 @@ export const CHAPTERS = [
   { id: 16, roman: 'XVI', era: 'exodus', title: 'Wilderness & Mount Nebo', ref: 'Numbers–Deuteronomy', subtitle: 'Twelve Spies, Bronze Serpent & Farewell', url: 'play.html?level=16', implemented: true },
 
   // Era IV: Promised Land & Judges (Levels 17-22)
-  { id: 17, roman: 'XVII', era: 'conquest', title: 'Crossing the Jordan & Jericho', ref: 'Joshua 1–6', subtitle: 'Twelve Stones & Walls Tumbling Down', url: 'play.html?level=17', implemented: false },
-  { id: 18, roman: 'XVIII', era: 'conquest', title: 'The Sun Stands Still', ref: 'Joshua 7–24', subtitle: 'Gibeon Valley & Choose This Day', url: 'play.html?level=18', implemented: false },
-  { id: 19, roman: 'XIX', era: 'conquest', title: 'Deborah & Gideon', ref: 'Judges 1–8', subtitle: 'Palm of Deborah & Three Hundred Torches', url: 'play.html?level=19', implemented: false },
-  { id: 20, roman: 'XX', era: 'conquest', title: 'Samson of Israel', ref: 'Judges 13–16', subtitle: 'Vow of Strength & Pillars of Gaza', url: 'play.html?level=20', implemented: false },
-  { id: 21, roman: 'XXI', era: 'conquest', title: 'Ruth & Boaz in Bethlehem', ref: 'Book of Ruth', subtitle: 'Fields of Barley & Kinsman-Redeemer', url: 'play.html?level=21', implemented: false },
-  { id: 22, roman: 'XXII', era: 'conquest', title: 'The Call of Samuel', ref: '1 Samuel 1–7', subtitle: 'Shiloh Lamp, Ark Returned & Ebenezer', url: 'play.html?level=22', implemented: false },
+  { id: 17, roman: 'XVII', era: 'conquest', title: 'Crossing the Jordan & Jericho', ref: 'Joshua 1–6', subtitle: 'Twelve Stones & Walls Tumbling Down', url: 'play.html?level=17', implemented: true },
+  { id: 18, roman: 'XVIII', era: 'conquest', title: 'The Sun Stands Still', ref: 'Joshua 7–24', subtitle: 'Gibeon Valley & Choose This Day', url: 'play.html?level=18', implemented: true },
+  { id: 19, roman: 'XIX', era: 'conquest', title: 'Deborah & Gideon', ref: 'Judges 1–8', subtitle: 'Palm of Deborah & Three Hundred Torches', url: 'play.html?level=19', implemented: true },
+  { id: 20, roman: 'XX', era: 'conquest', title: 'Samson of Israel', ref: 'Judges 13–16', subtitle: 'Vow of Strength & Pillars of Gaza', url: 'play.html?level=20', implemented: true },
+  { id: 21, roman: 'XXI', era: 'conquest', title: 'Ruth & Boaz in Bethlehem', ref: 'Book of Ruth', subtitle: 'Fields of Barley & Kinsman-Redeemer', url: 'play.html?level=21', implemented: true },
+  { id: 22, roman: 'XXII', era: 'conquest', title: 'The Call of Samuel', ref: '1 Samuel 1–7', subtitle: 'Shiloh Lamp, Ark Returned & Ebenezer', url: 'play.html?level=22', implemented: true },
 
   // Era V: The Kingdom of Israel (Levels 23-28)
   { id: 23, roman: 'XXIII', era: 'kingdom', title: 'King Saul & Young David', ref: '1 Samuel 8–16', subtitle: 'Anointing at Bethlehem & Harp of Peace', url: 'play.html?level=23', implemented: false },

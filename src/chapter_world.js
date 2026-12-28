@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadBlessings, saveBlessings } from './unlocks.js?v=28';
+import { loadBlessings, saveBlessings } from './unlocks.js?v=29';
 
 // ============================================================================
 // THE BOOK — Reusable 3D Biblical Biome & Set-Piece World Generator
@@ -942,6 +942,379 @@ function addSetPiece(scene, sp, getTerrainHeight, animatedList) {
     );
     beam.position.set(0, 14, 0);
     g.add(beam);
+  } else if (type === 'jordan_crossing') {
+    // Parted Jordan River walls + dry stone causeway + Golden Ark + 12 Memorial Stones
+    const waterWallMat = new THREE.MeshStandardMaterial({
+      color: 0x2a8fb3, roughness: 0.18, metalness: 0.15, transparent: true, opacity: 0.78
+    });
+    const path = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.35, 16), sandBrickMat);
+    path.position.y = 0.18;
+    path.receiveShadow = true;
+    g.add(path);
+    const wallN = new THREE.Mesh(new THREE.BoxGeometry(11, 5.2, 1.4), waterWallMat);
+    wallN.position.set(0, 2.6, -7.8);
+    g.add(wallN);
+    const wallS = new THREE.Mesh(new THREE.BoxGeometry(11, 4.6, 1.4), waterWallMat);
+    wallS.position.set(0, 2.3, 7.8);
+    g.add(wallS);
+    // Golden Ark of the Covenant on carrying poles
+    const ark = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 1.5), goldMat);
+    ark.position.set(0, 1.3, 0);
+    ark.castShadow = true;
+    g.add(ark);
+    for (const pz of [-0.85, 0.85]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 5.6, 8), goldMat);
+      pole.rotation.z = Math.PI * 0.5;
+      pole.position.set(0, 0.9, pz);
+      g.add(pole);
+    }
+    // Twelve Memorial Stones stacked in a circle beside the crossing
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), stoneMat);
+      st.position.set(-4.6 + Math.cos(a) * 1.9, 0.55 + (i % 2) * 0.35, Math.sin(a) * 1.9);
+      st.castShadow = true;
+      g.add(st);
+    }
+    const arkLight = new THREE.PointLight(0xffdf80, 2.2, 18);
+    arkLight.position.set(0, 3.2, 0);
+    g.add(arkLight);
+    animatedList.push((el) => {
+      wallN.position.y = 2.6 + Math.sin(el * 2.2) * 0.14;
+      wallS.position.y = 2.3 + Math.cos(el * 2.0) * 0.14;
+    });
+  } else if (type === 'jericho_walls') {
+    // Massive Fortified Walls of Jericho + Towers + Rahab's Scarlet Cord Window + Golden Shofars
+    const wallA = new THREE.Mesh(new THREE.BoxGeometry(16, 7.6, 2.8), sandBrickMat);
+    wallA.position.set(0, 3.8, -3.5);
+    wallA.castShadow = true;
+    wallA.receiveShadow = true;
+    g.add(wallA);
+    for (const tx of [-7.8, 0, 7.8]) {
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(3.8, 10.2, 3.8), stoneMat);
+      tower.position.set(tx, 5.1, -3.5);
+      tower.castShadow = true;
+      g.add(tower);
+      for (let c = -1; c <= 1; c++) {
+        const crenel = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), sandBrickMat);
+        crenel.position.set(tx + c * 1.2, 10.6, -1.9);
+        g.add(crenel);
+      }
+    }
+    // Rahab's upper window + Scarlet Cord draping down the wall
+    const win = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.4, 0.3), darkStoneMat);
+    win.position.set(4.1, 6.0, -2.05);
+    g.add(win);
+    const scarletMat = makeMat(0xc91e24, 0.5, 0.1, 0x6e0a0e, 0.35);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 5.4, 8), scarletMat);
+    cord.position.set(4.1, 3.2, -1.92);
+    g.add(cord);
+    // Golden Ram's Horn Shofar Altar before the gate
+    const altar = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 2.0), stoneMat);
+    altar.position.set(0, 0.55, 2.6);
+    g.add(altar);
+    for (const hx of [-0.7, 0, 0.7]) {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.3, 8), goldMat);
+      horn.rotation.z = -0.55;
+      horn.position.set(hx, 1.45, 2.6);
+      g.add(horn);
+    }
+    const glow = new THREE.PointLight(0xffd27a, 1.8, 18);
+    glow.position.set(0, 5.0, 1.5);
+    g.add(glow);
+  } else if (type === 'sun_moon_arch') {
+    // Gibeon Monumental Arch with radiant Sun and silver Crescent Moon suspended above
+    for (const px of [-3.6, 3.6]) {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 7.2, 10), stoneMat);
+      pillar.position.set(px, 3.6, 0);
+      pillar.castShadow = true;
+      g.add(pillar);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(9.2, 1.1, 1.8), sandBrickMat);
+    lintel.position.set(0, 7.4, 0);
+    g.add(lintel);
+    const sunOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(1.75, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffe066 })
+    );
+    sunOrb.position.set(-1.7, 10.6, 0);
+    g.add(sunOrb);
+    const moonOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(1.15, 14, 14),
+      new THREE.MeshBasicMaterial({ color: 0xdceeff })
+    );
+    moonOrb.position.set(2.4, 9.8, 0);
+    g.add(moonOrb);
+    const sunBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.2, 3.4, 11, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffe88a, transparent: true, opacity: 0.2, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    sunBeam.position.set(-1.7, 5.4, 0);
+    g.add(sunBeam);
+    const sunLight = new THREE.PointLight(0xffdf70, 2.8, 26);
+    sunLight.position.set(-1.7, 10.6, 0);
+    g.add(sunLight);
+    animatedList.push((el) => {
+      sunOrb.scale.setScalar(1 + Math.sin(el * 2.1) * 0.06);
+      moonOrb.position.y = 9.8 + Math.sin(el * 1.4) * 0.22;
+    });
+  } else if (type === 'shechem_covenant') {
+    // Great Witness Stone under the Covenant Oak at Shechem
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.05, 5.8, 8), timberMat);
+    trunk.position.set(-2.4, 2.9, -1.8);
+    trunk.castShadow = true;
+    g.add(trunk);
+    const leafMat = makeMat(0x3f6b2e, 0.85);
+    for (const [cx, cy, cz, r] of [[-2.4, 6.8, -1.8, 3.4], [-0.4, 6.1, -0.8, 2.4], [-4.2, 6.0, -2.4, 2.3]]) {
+      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), leafMat);
+      crown.position.set(cx, cy, cz);
+      crown.castShadow = true;
+      g.add(crown);
+    }
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.1, 0.8, 8), stoneMat);
+    base.position.set(1.2, 0.4, 1.2);
+    g.add(base);
+    const witnessStone = new THREE.Mesh(new THREE.BoxGeometry(1.7, 4.4, 1.1), darkStoneMat);
+    witnessStone.position.set(1.2, 2.9, 1.2);
+    witnessStone.castShadow = true;
+    g.add(witnessStone);
+    const plaque = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.6, 0.14), goldMat);
+    plaque.position.set(1.2, 3.3, 1.78);
+    g.add(plaque);
+    const glow = new THREE.PointLight(0xffdd88, 1.8, 16);
+    glow.position.set(1.2, 4.6, 2.2);
+    g.add(glow);
+  } else if (type === 'deborah_palm') {
+    // Tall Palm of Deborah over carved limestone judgment seat & Israelite banners
+    const dais = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.9, 0.7, 10), sandBrickMat);
+    dais.position.y = 0.35;
+    g.add(dais);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.3, 1.4), stoneMat);
+    seat.position.set(0, 1.3, 0.5);
+    g.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.2, 0.45), stoneMat);
+    back.position.set(0, 2.2, -0.05);
+    g.add(back);
+    const palmTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55, 8.5, 8), timberMat);
+    palmTrunk.position.set(0, 4.6, -1.6);
+    palmTrunk.castShadow = true;
+    g.add(palmTrunk);
+    const frondMat = makeMat(0x477832, 0.8);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const frond = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.14, 3.6), frondMat);
+      frond.position.set(Math.cos(a) * 1.5, 8.7, -1.6 + Math.sin(a) * 1.5);
+      frond.rotation.y = -a + Math.PI * 0.5;
+      frond.rotation.x = 0.32;
+      g.add(frond);
+    }
+    const bannerMat = makeMat(0x2d5ca8, 0.65);
+    for (const bx of [-3.2, 3.2]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.5, 6), goldMat);
+      pole.position.set(bx, 2.5, 1.6);
+      g.add(pole);
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.85, 0.08), bannerMat);
+      flag.position.set(bx + 0.65, 4.1, 1.6);
+      g.add(flag);
+    }
+  } else if (type === 'gideon_torches') {
+    // Gideon's 300 Torches & Shattered Clay Jars + White Wool Fleece on Threshing Floor
+    const floor = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 5.2, 0.35, 12), stoneMat);
+    floor.position.y = 0.18;
+    floor.receiveShadow = true;
+    g.add(floor);
+    const fleeceMat = makeMat(0xf5f2e6, 0.85, 0.05, 0xaad8ff, 0.2);
+    const fleece = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.28, 1.6), fleeceMat);
+    fleece.position.set(0, 0.48, 0);
+    g.add(fleece);
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xffa62b });
+    const jarMat = makeMat(0xa65c3a, 0.85);
+    const flames = [];
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const r = 4.1;
+      const tx = Math.cos(a) * r, tz = Math.sin(a) * r;
+      const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 2.6, 6), timberMat);
+      stake.position.set(tx, 1.3, tz);
+      g.add(stake);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 7), flameMat);
+      flame.position.set(tx, 2.95, tz);
+      g.add(flame);
+      flames.push(flame);
+      // Shattered clay jar at base
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.55, 7), jarMat);
+      jar.rotation.z = 1.1;
+      jar.position.set(tx * 0.82, 0.38, tz * 0.82);
+      g.add(jar);
+    }
+    const fireLight = new THREE.PointLight(0xff9b30, 3.2, 26);
+    fireLight.position.set(0, 3.6, 0);
+    g.add(fireLight);
+    animatedList.push((el) => {
+      flames.forEach((f, idx) => {
+        f.scale.set(1, 0.85 + Math.sin(el * 9 + idx) * 0.22, 1);
+      });
+    });
+  } else if (type === 'sorek_vineyard') {
+    // Terraced Vineyards of Timnah & Sorek + Stone Winepress + Honey Rock Cleft
+    const grapeMat = makeMat(0x5d2c85, 0.55);
+    const vineMat = makeMat(0x477330, 0.85);
+    for (const rz of [-2.8, 0, 2.8]) {
+      for (const px of [-4.2, 0, 4.2]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 2.2, 6), timberMat);
+        post.position.set(px, 1.1, rz);
+        g.add(post);
+      }
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.12, 0.12), timberMat);
+      rail.position.set(0, 1.85, rz);
+      g.add(rail);
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.65, 0.7), vineMat);
+      canopy.position.set(0, 1.75, rz);
+      g.add(canopy);
+      for (let gx = -3.2; gx <= 3.2; gx += 1.6) {
+        const cluster = new THREE.Mesh(new THREE.SphereGeometry(0.24, 7, 7), grapeMat);
+        cluster.position.set(gx, 1.35, rz + 0.35);
+        g.add(cluster);
+      }
+    }
+    const press = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.0, 0.85, 10), stoneMat);
+    press.position.set(0, 0.42, 5.2);
+    g.add(press);
+    const honeyGlow = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8), goldMat);
+    honeyGlow.position.set(3.2, 0.7, 4.8);
+    g.add(honeyGlow);
+  } else if (type === 'samson_pillars') {
+    // Colossal Twin Stone Pillars of Gaza + Massive Lintel + Golden Light Shaft
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(11, 0.7, 7.5), sandBrickMat);
+    floor.position.y = 0.35;
+    floor.receiveShadow = true;
+    g.add(floor);
+    for (const px of [-2.4, 2.4]) {
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 2.2), darkStoneMat);
+      base.position.set(px, 1.1, 0);
+      g.add(base);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 1.05, 9.2, 12), stoneMat);
+      col.position.set(px, 5.8, 0);
+      col.castShadow = true;
+      g.add(col);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.9, 2.4), sandBrickMat);
+      cap.position.set(px, 10.6, 0);
+      g.add(cap);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(9.6, 1.5, 2.8), darkStoneMat);
+    lintel.position.set(0, 11.7, 0);
+    lintel.castShadow = true;
+    g.add(lintel);
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.1, 3.0, 16, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffe49a, transparent: true, opacity: 0.2, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    beam.position.set(0, 8.2, 0);
+    g.add(beam);
+    const light = new THREE.PointLight(0xffd67a, 2.2, 22);
+    light.position.set(0, 6.5, 1.5);
+    g.add(light);
+  } else if (type === 'barley_fields') {
+    // Boaz's Golden Barley Fields & Stone Threshing Floor
+    const floor = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.1, 0.28, 12), sandBrickMat);
+    floor.position.set(0, 0.14, 0);
+    floor.receiveShadow = true;
+    g.add(floor);
+    const barleyMat = makeMat(0xdfb245, 0.78);
+    const sheaves = [];
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      const r = 4.6 + (i % 3) * 1.4;
+      const sheaf = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 2.1, 7), barleyMat);
+      sheaf.position.set(Math.cos(a) * r, 1.05, Math.sin(a) * r);
+      sheaf.castShadow = true;
+      g.add(sheaf);
+      sheaves.push(sheaf);
+    }
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.1, 1.8, 8), barleyMat);
+    band.position.set(0, 1.1, 0);
+    g.add(band);
+    animatedList.push((el) => {
+      sheaves.forEach((s, idx) => {
+        s.rotation.z = Math.sin(el * 1.6 + idx) * 0.05;
+      });
+    });
+  } else if (type === 'bethlehem_gate') {
+    // Arched Stone City Gate of Bethlehem + Elders' Benches
+    for (const px of [-3.4, 3.4]) {
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(3.2, 6.8, 3.2), sandBrickMat);
+      tower.position.set(px, 3.4, 0);
+      tower.castShadow = true;
+      g.add(tower);
+    }
+    const archTop = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.8, 3.0), stoneMat);
+    archTop.position.set(0, 6.0, 0);
+    g.add(archTop);
+    for (const bx of [-2.4, 2.4]) {
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.65, 1.0), stoneMat);
+      bench.position.set(bx, 0.35, 2.6);
+      g.add(bench);
+    }
+    const lantern = new THREE.PointLight(0xffcf70, 2.0, 18);
+    lantern.position.set(0, 4.6, 1.6);
+    g.add(lantern);
+  } else if (type === 'shiloh_sanctuary') {
+    // Shiloh Sanctuary Tent & Glowing Golden 7-Branched Lamp of God
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.4, 8), sandBrickMat);
+    floor.position.y = 0.2;
+    g.add(floor);
+    const curtainMat = makeMat(0x4b3b8c, 0.75);
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(9.2, 4.6, 0.4), curtainMat);
+    backWall.position.set(0, 2.5, -3.6);
+    g.add(backWall);
+    for (const sx of [-4.6, 4.6]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.6, 7.2), curtainMat);
+      side.position.set(sx, 2.5, 0);
+      g.add(side);
+    }
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.35, 8.2), makeMat(0x7c3333, 0.8));
+    roof.position.set(0, 4.9, 0);
+    g.add(roof);
+    // Golden 7-branched Lamp of God (Menorah)
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.28, 2.6, 8), goldMat);
+    stem.position.set(0, 1.6, 0.4);
+    g.add(stem);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 0.14), goldMat);
+    bar.position.set(0, 2.6, 0.4);
+    g.add(bar);
+    const lampFlameMat = new THREE.MeshBasicMaterial({ color: 0xffe46b });
+    for (let i = -3; i <= 3; i++) {
+      const wick = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.38, 6), lampFlameMat);
+      wick.position.set(i * 0.36, 2.95, 0.4);
+      g.add(wick);
+    }
+    const lampLight = new THREE.PointLight(0xffd86b, 3.0, 24);
+    lampLight.position.set(0, 3.4, 0.8);
+    g.add(lampLight);
+  } else if (type === 'ebenezer_stone') {
+    // Raised Memorial Terrace with Tall Standing Stone of Ebenezer ("Stone of Help")
+    const step1 = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.9, 0.65, 10), sandBrickMat);
+    step1.position.y = 0.32;
+    g.add(step1);
+    const step2 = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 3.2, 0.65, 10), stoneMat);
+    step2.position.y = 0.95;
+    g.add(step2);
+    const mon = new THREE.Mesh(new THREE.BoxGeometry(1.9, 5.4, 1.3), darkStoneMat);
+    mon.position.set(0, 3.9, 0);
+    mon.castShadow = true;
+    g.add(mon);
+    const goldBand = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.2, 0.16), goldMat);
+    goldBand.position.set(0, 4.2, 0.68);
+    g.add(goldBand);
+    const halo = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.9, 2.6, 18, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffe596, transparent: true, opacity: 0.2, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    halo.position.set(0, 10, 0);
+    g.add(halo);
+    const light = new THREE.PointLight(0xffdc80, 2.4, 22);
+    light.position.set(0, 5.2, 1.5);
+    g.add(light);
   } else {
     // Generic fallback monument
     const mon = new THREE.Mesh(new THREE.BoxGeometry(4, 3, 4), stoneMat);

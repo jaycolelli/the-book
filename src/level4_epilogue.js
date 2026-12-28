@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight } from './level4_world.js?v=28';
+import { getTerrainHeight } from './level4_world.js?v=29';
 
 // ============================================================================
 // THE BOOK — Level 4 Cinematic Epilogue Movie: The Scattering of the Nations

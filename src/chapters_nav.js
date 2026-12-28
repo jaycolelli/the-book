@@ -3,7 +3,7 @@
 // Replaces the small dropdown on Levels 1-4 and powers play.html?level=N
 // ============================================================================
 
-import { ERAS, CHAPTERS } from './chapters/registry.js?v=28';
+import { ERAS, CHAPTERS } from './chapters/registry.js?v=29';
 
 export function initChaptersNav(currentLevelId, { onToggle } = {}) {
   const btn = document.getElementById('btn-chapters');
