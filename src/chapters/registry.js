@@ -52,12 +52,12 @@ export const CHAPTERS = [
   { id: 28, roman: 'XXVIII', era: 'kingdom', title: 'The Divided Kingdom', ref: '1 Kings 11–16', subtitle: 'Judah & Israel, Rehoboam & Jeroboam', url: 'play.html?level=28', implemented: true },
 
   // Era VI: Prophets & Exile (Levels 29-34)
-  { id: 29, roman: 'XXIX', era: 'prophets', title: 'Elijah on Mount Carmel', ref: '1 Kings 17–2 Kings 2', subtitle: 'Fire from Heaven, Still Small Voice & Chariot', url: 'play.html?level=29', implemented: false },
-  { id: 30, roman: 'XXX', era: 'prophets', title: 'Elisha, Jonah & Nineveh', ref: '2 Kings 4–Jonah', subtitle: 'Naaman Healed & Three Days in the Deep', url: 'play.html?level=30', implemented: false },
-  { id: 31, roman: 'XXXI', era: 'prophets', title: 'Isaiah & King Hezekiah', ref: 'Isaiah & 2 Kings 18–20', subtitle: 'Throne Vision, Immanuel & Jerusalem Saved', url: 'play.html?level=31', implemented: false },
-  { id: 32, roman: 'XXXII', era: 'prophets', title: 'Jeremiah & Fall of Jerusalem', ref: 'Jeremiah–Lamentations', subtitle: 'Potter’s House, New Covenant & Exile', url: 'play.html?level=32', implemented: false },
-  { id: 33, roman: 'XXXIII', era: 'prophets', title: 'Daniel in Babylon', ref: 'Daniel & Ezekiel', subtitle: 'Fiery Furnace, Lions’ Den & Ancient of Days', url: 'play.html?level=33', implemented: false },
-  { id: 34, roman: 'XXXIV', era: 'prophets', title: 'Esther, Ezra & Nehemiah', ref: 'Esther–Malachi', subtitle: 'For Such a Time, Rebuilt Temple & City Walls', url: 'play.html?level=34', implemented: false },
+  { id: 29, roman: 'XXIX', era: 'prophets', title: 'Elijah on Mount Carmel', ref: '1 Kings 17–2 Kings 2', subtitle: 'Fire from Heaven, Still Small Voice & Chariot', url: 'play.html?level=29', implemented: true },
+  { id: 30, roman: 'XXX', era: 'prophets', title: 'Elisha, Jonah & Nineveh', ref: '2 Kings 4–Jonah', subtitle: 'Naaman Healed & Three Days in the Deep', url: 'play.html?level=30', implemented: true },
+  { id: 31, roman: 'XXXI', era: 'prophets', title: 'Isaiah & King Hezekiah', ref: 'Isaiah & 2 Kings 18–20', subtitle: 'Throne Vision, Immanuel & Jerusalem Saved', url: 'play.html?level=31', implemented: true },
+  { id: 32, roman: 'XXXII', era: 'prophets', title: 'Jeremiah & Fall of Jerusalem', ref: 'Jeremiah–Lamentations', subtitle: 'Potter’s House, New Covenant & Exile', url: 'play.html?level=32', implemented: true },
+  { id: 33, roman: 'XXXIII', era: 'prophets', title: 'Daniel in Babylon', ref: 'Daniel & Ezekiel', subtitle: 'Fiery Furnace, Lions’ Den & Ancient of Days', url: 'play.html?level=33', implemented: true },
+  { id: 34, roman: 'XXXIV', era: 'prophets', title: 'Esther, Ezra & Nehemiah', ref: 'Esther–Malachi', subtitle: 'For Such a Time, Rebuilt Temple & City Walls', url: 'play.html?level=34', implemented: true },
 
   // Era VII: The Gospels, Acts & Revelation (Levels 35-40)
   { id: 35, roman: 'XXXV', era: 'gospels', title: 'Bethlehem & Galilee', ref: 'Matthew–Luke', subtitle: 'Star of Nativity, Baptism & Sermon on the Mount', url: 'play.html?level=35', implemented: false },

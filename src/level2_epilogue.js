@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight } from './level2_world.js?v=30';
+import { getTerrainHeight } from './level2_world.js?v=31';
 
 // ============================================================================
 // THE BOOK — Level 2 Cinematic Epilogue Movie:

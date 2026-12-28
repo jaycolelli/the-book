@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadBlessings, saveBlessings } from './unlocks.js?v=30';
+import { loadBlessings, saveBlessings } from './unlocks.js?v=31';
 
 // ============================================================================
 // THE BOOK — Reusable 3D Biblical Biome & Set-Piece World Generator
@@ -1809,6 +1809,471 @@ function addSetPiece(scene, sp, getTerrainHeight, animatedList) {
     }
     const light = new THREE.PointLight(0xff7d30, 2.5, 18);
     light.position.set(0, 2.6, 0.8);
+    g.add(light);
+  } else if (type === 'carmel_altar') {
+    // SHOWPIECE (L29): Mount Carmel Water-Trench Stone Altar & Descending Pillar of Fire
+    const trenchWater = new THREE.Mesh(
+      new THREE.RingGeometry(3.4, 5.2, 28),
+      makeMat(0x2a88c2, 0.16, 0.35, 0x164a6e, 0.45)
+    );
+    trenchWater.rotation.x = -Math.PI * 0.5;
+    trenchWater.position.y = 0.08;
+    g.add(trenchWater);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(5.25, 0.28, 8, 28), darkStoneMat);
+    rim.rotation.x = Math.PI * 0.5;
+    rim.position.y = 0.22;
+    g.add(rim);
+    // 12 stacked limestone altar stones (for the 12 tribes of Israel)
+    for (let i = 0; i < 12; i++) {
+      const layer = Math.floor(i / 4);
+      const idx = i % 4;
+      const a = (idx / 4) * Math.PI * 2 + layer * 0.4;
+      const blk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.72, 1.1), i % 2 === 0 ? stoneMat : darkStoneMat);
+      blk.position.set(Math.cos(a) * 1.15, 0.38 + layer * 0.7, Math.sin(a) * 1.15);
+      blk.rotation.y = a;
+      blk.castShadow = true;
+      g.add(blk);
+    }
+    // Charred timber & blazing descending Pillar of Fire
+    for (let i = 0; i < 4; i++) {
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 2.5, 6), makeMat(0x3a2414, 0.95));
+      log.position.set(0, 2.32, 0);
+      log.rotation.z = Math.PI * 0.5;
+      log.rotation.y = (i / 4) * Math.PI;
+      g.add(log);
+    }
+    const fireCol = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.75, 1.55, 14.0, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xff8c1a, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+    );
+    fireCol.position.y = 9.2;
+    g.add(fireCol);
+    const fireCore = new THREE.Mesh(
+      new THREE.ConeGeometry(1.15, 6.2, 10),
+      makeMat(0xffe178, 0.3, 0, 0xffaa22, 2.2)
+    );
+    fireCore.position.y = 5.2;
+    g.add(fireCore);
+    const light = new THREE.PointLight(0xff8e2b, 4.2, 34);
+    light.position.set(0, 6.2, 0);
+    g.add(light);
+    animatedList.push((el) => {
+      fireCol.scale.set(1 + Math.sin(el * 7) * 0.1, 1 + Math.cos(el * 5) * 0.05, 1 + Math.sin(el * 7) * 0.1);
+      fireCore.scale.y = 0.9 + Math.sin(el * 11) * 0.18;
+      light.intensity = 3.8 + Math.sin(el * 9) * 0.8;
+    });
+  } else if (type === 'fiery_chariot') {
+    // SHOWPIECE (L29): Chariot of Fire & Flaming Horses Rising in a Whirlwind
+    const chariotGroup = new THREE.Group();
+    chariotGroup.position.y = 3.2;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, 3.2), goldMat);
+    body.castShadow = true;
+    chariotGroup.add(body);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.14, 8, 16, Math.PI), emberMat);
+    rim.position.set(0, 0.85, 1.55);
+    chariotGroup.add(rim);
+    const wheels = [];
+    for (const sx of [-1.48, 1.48]) {
+      const w = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.14, 8, 16), emberMat);
+      w.rotation.y = Math.PI * 0.5;
+      w.position.set(sx, -0.35, -0.1);
+      chariotGroup.add(w);
+      wheels.push(w);
+    }
+    // Two glowing fiery steeds in front
+    for (const sx of [-0.95, 0.95]) {
+      const steed = new THREE.Group();
+      steed.position.set(sx, 0.25, 3.6);
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.85, 2.0), makeMat(0xffa436, 0.35, 0.2, 0xff6a00, 1.4));
+      steed.add(torso);
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.1, 0.55), makeMat(0xffc952, 0.3, 0.2, 0xff7b14, 1.6));
+      neck.position.set(0, 0.75, 0.85);
+      neck.rotation.x = 0.35;
+      steed.add(neck);
+      chariotGroup.add(steed);
+    }
+    g.add(chariotGroup);
+    // Golden whirlwind rings beneath
+    const rings = [];
+    for (let i = 0; i < 4; i++) {
+      const r = new THREE.Mesh(
+        new THREE.TorusGeometry(1.6 + i * 0.65, 0.12, 8, 22),
+        new THREE.MeshBasicMaterial({ color: 0xffc857, transparent: true, opacity: 0.55 })
+      );
+      r.rotation.x = Math.PI * 0.5;
+      r.position.y = 0.9 + i * 1.1;
+      g.add(r);
+      rings.push(r);
+    }
+    const light = new THREE.PointLight(0xff9c33, 3.8, 30);
+    light.position.set(0, 5.2, 1.2);
+    g.add(light);
+    animatedList.push((el) => {
+      chariotGroup.position.y = 3.2 + Math.sin(el * 2.2) * 0.55;
+      chariotGroup.rotation.x = -0.14 + Math.sin(el * 1.7) * 0.05;
+      wheels.forEach((w) => { w.rotation.x = el * 3.5; });
+      rings.forEach((r, i) => { r.rotation.z = el * (1.5 + i * 0.4); });
+    });
+  } else if (type === 'great_fish_arch') {
+    // SHOWPIECE (L30): Joppa Pier & Giant Stylized Whale/Great Fish Tail Rising from the Deep
+    const seaPool = new THREE.Mesh(
+      new THREE.CircleGeometry(6.8, 28),
+      makeMat(0x165a85, 0.15, 0.35, 0x0d3654, 0.4)
+    );
+    seaPool.rotation.x = -Math.PI * 0.5;
+    seaPool.position.y = 0.08;
+    g.add(seaPool);
+    // Wooden Joppa dock pier
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.32, 6.4), timberMat);
+    deck.position.set(-4.2, 1.15, 2.2);
+    deck.castShadow = true;
+    g.add(deck);
+    for (const px of [-5.4, -3.0]) {
+      for (const pz of [0.2, 4.2]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 1.8, 7), timberMat);
+        post.position.set(px, 0.75, pz);
+        g.add(post);
+      }
+    }
+    // Stylized Great Fish arching back & tail fluke
+    const fishMat = makeMat(0x284e6b, 0.38, 0.25, 0x10283d, 0.2);
+    const fishGroup = new THREE.Group();
+    const archBack = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.95, 10, 20, Math.PI), fishMat);
+    archBack.position.set(0.8, 0.2, -0.5);
+    archBack.castShadow = true;
+    fishGroup.add(archBack);
+    const tailStem = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.85, 3.6, 8), fishMat);
+    tailStem.position.set(3.4, 2.2, -0.5);
+    tailStem.rotation.z = -0.35;
+    fishGroup.add(tailStem);
+    for (const side of [-1, 1]) {
+      const fluke = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.28, 1.25), fishMat);
+      fluke.position.set(4.1 + side * 0.8, 3.85, -0.5 + side * 0.55);
+      fluke.rotation.y = side * 0.45;
+      fluke.rotation.z = side * 0.22;
+      fishGroup.add(fluke);
+    }
+    g.add(fishGroup);
+    animatedList.push((el) => {
+      fishGroup.position.y = Math.sin(el * 1.4) * 0.35;
+      fishGroup.rotation.z = Math.sin(el * 1.1) * 0.06;
+    });
+  } else if (type === 'nineveh_harbor') {
+    // SHOWPIECE (L30): Monumental Nineveh Winged-Bull Gate & Repentance Braziers
+    const assyrBrick = makeMat(0xc49562, 0.9);
+    const lapisMat = makeMat(0x234c82, 0.55, 0.25);
+    for (const sx of [-4.2, 4.2]) {
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(3.8, 8.2, 3.8), assyrBrick);
+      tower.position.set(sx, 4.1, 0);
+      tower.castShadow = true;
+      g.add(tower);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.75, 4.0), lapisMat);
+      band.position.set(sx, 6.8, 0);
+      g.add(band);
+      // Stylized stone guardian lamassu beside each tower
+      const bull = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 2.6), stoneMat);
+      bull.position.set(sx * 0.55, 1.1, 2.1);
+      g.add(bull);
+      const brazier = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.95, 7), emberMat);
+      brazier.position.set(sx, 8.65, 0);
+      g.add(brazier);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.4, 3.4), assyrBrick);
+    lintel.position.set(0, 6.4, 0);
+    g.add(lintel);
+    const light = new THREE.PointLight(0xff9b40, 2.6, 26);
+    light.position.set(0, 7.5, 2.0);
+    g.add(light);
+  } else if (type === 'isaiah_throne') {
+    // SHOWPIECE (L31): Isaiah's Radiant Throne Vision — Golden Dais, Seraphim Wings & Burning Coal
+    const dais1 = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.2, 0.7, 16), stoneMat);
+    dais1.position.y = 0.35;
+    g.add(dais1);
+    const dais2 = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.3, 0.7, 16), sandBrickMat);
+    dais2.position.y = 1.05;
+    g.add(dais2);
+    // High & Lifted Up Golden Throne
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.4, 2.2), goldMat);
+    seat.position.set(0, 2.1, -0.4);
+    g.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(2.8, 4.6, 0.5), goldMat);
+    back.position.set(0, 4.3, -1.35);
+    back.castShadow = true;
+    g.add(back);
+    // Radiant Seraphim Wings of Light flanking the throne
+    const wingMat = makeMat(0xfff1c2, 0.25, 0.2, 0xffd566, 1.6);
+    const wings = [];
+    for (const sx of [-1, 1]) {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.8, 0.22), wingMat);
+      w.position.set(sx * 3.1, 4.9, -0.6);
+      w.rotation.z = sx * 0.28;
+      g.add(w);
+      wings.push(w);
+    }
+    // Floating Glowing Coal Brazier in front
+    const brazier = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.45, 1.1, 10), goldMat);
+    brazier.position.set(0, 1.95, 2.1);
+    g.add(brazier);
+    const coal = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), emberMat);
+    coal.position.set(0, 2.75, 2.1);
+    g.add(coal);
+    const light = new THREE.PointLight(0xffe08a, 4.0, 32);
+    light.position.set(0, 6.2, 0.8);
+    g.add(light);
+    animatedList.push((el) => {
+      wings.forEach((w, i) => {
+        const sx = i === 0 ? -1 : 1;
+        w.rotation.z = sx * (0.24 + Math.sin(el * 2.5) * 0.12);
+      });
+      coal.position.y = 2.75 + Math.sin(el * 3.0) * 0.15;
+    });
+  } else if (type === 'hezekiah_conduit') {
+    // SHOWPIECE (L31): Hezekiah's Broad Wall & Shimmering Pool of Siloam
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.6, 2.6), stoneMat);
+    wall.position.set(0, 2.3, -2.5);
+    wall.castShadow = true;
+    g.add(wall);
+    const tunnelArch = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 2.8, 12, 1, false, 0, Math.PI), darkStoneMat);
+    tunnelArch.rotation.z = Math.PI * 0.5;
+    tunnelArch.rotation.y = Math.PI * 0.5;
+    tunnelArch.position.set(0, 1.1, -2.3);
+    g.add(tunnelArch);
+    const pool = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 0.25, 4.8),
+      makeMat(0x2884b0, 0.15, 0.35, 0x124d6e, 0.35)
+    );
+    pool.position.set(0, 0.15, 1.8);
+    g.add(pool);
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.45, 5.4), sandBrickMat);
+    curb.position.set(0, 0.05, 1.8);
+    g.add(curb);
+    for (const sx of [-4.4, 4.4]) {
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 8), goldMat);
+      lamp.position.set(sx, 4.9, -2.5);
+      g.add(lamp);
+    }
+  } else if (type === 'potters_house') {
+    // SHOWPIECE (L32): Jeremiah's Potter's House with Spinning Wooden Wheel & Terracotta Jars
+    const hut = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.6, 5.2), mudBrickMat);
+    hut.position.set(0, 1.8, -1.8);
+    hut.castShadow = true;
+    g.add(hut);
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.24, 3.4), timberMat);
+    canopy.position.set(0, 3.2, 2.2);
+    g.add(canopy);
+    for (const sx of [-2.8, 2.8]) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 3.2, 7), timberMat);
+      p.position.set(sx, 1.6, 3.6);
+      g.add(p);
+    }
+    // Animated Spinning Potter's Wheel & Wet Clay Vessel
+    const wheelGroup = new THREE.Group();
+    wheelGroup.position.set(0, 0.95, 2.1);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.18, 16), timberMat);
+    wheelGroup.add(disc);
+    const clayMat = makeMat(0xb5633f, 0.62);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.52, 0.85, 12), clayMat);
+    pot.position.y = 0.52;
+    wheelGroup.add(pot);
+    g.add(wheelGroup);
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.95, 8), timberMat);
+    axle.position.set(0, 0.48, 2.1);
+    g.add(axle);
+    // Drying terracotta jars beside the workshop
+    for (let i = 0; i < 4; i++) {
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.72, 9), clayMat);
+      jar.position.set(-2.4 + i * 0.75, 0.36, 1.2 + (i % 2) * 0.6);
+      g.add(jar);
+    }
+    animatedList.push((el) => {
+      wheelGroup.rotation.y = el * 3.8;
+    });
+  } else if (type === 'exile_ruins') {
+    // SHOWPIECE (L32): Broken Columns of Jerusalem & Single Hopeful Dawn Lantern
+    for (const [cx, cz, ch, tilt] of [[-3.4, -1.2, 4.8, 0.08], [3.4, -1.2, 3.4, -0.14], [-1.6, 2.0, 2.2, 0.18], [2.2, 1.8, 1.9, -0.22]]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, ch, 10), stoneMat);
+      col.position.set(cx, ch * 0.5, cz);
+      col.rotation.z = tilt;
+      col.castShadow = true;
+      g.add(col);
+    }
+    const fallen = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 4.2, 10), darkStoneMat);
+    fallen.rotation.z = Math.PI * 0.5;
+    fallen.rotation.y = 0.4;
+    fallen.position.set(0.4, 0.55, 0.5);
+    g.add(fallen);
+    // Hopeful golden morning lantern ("His mercies never fail")
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 2.8, 8), goldMat);
+    stand.position.set(0, 1.4, -1.8);
+    g.add(stand);
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), makeMat(0xffe082, 0.2, 0.2, 0xffbe3b, 1.9));
+    lantern.position.set(0, 3.05, -1.8);
+    g.add(lantern);
+    const light = new THREE.PointLight(0xffcb66, 3.0, 24);
+    light.position.set(0, 3.4, -1.8);
+    g.add(light);
+  } else if (type === 'babylon_gate') {
+    // SHOWPIECE (L33): Glazed Blue Ishtar Gate & Hanging Garden Vines of Babylon
+    const ishtarBlue = makeMat(0x1b5299, 0.42, 0.35, 0x0b2a54, 0.25);
+    const vineMat = makeMat(0x367d42, 0.85);
+    for (const sx of [-4.2, 4.2]) {
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(3.6, 8.6, 3.8), ishtarBlue);
+      tower.position.set(sx, 4.3, 0);
+      tower.castShadow = true;
+      g.add(tower);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.55, 4.0), goldMat);
+      trim.position.set(sx, 7.6, 0);
+      g.add(trim);
+      const vine = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.6, 0.35), vineMat);
+      vine.position.set(sx, 6.2, 2.0);
+      g.add(vine);
+    }
+    const archBridge = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.8, 3.4), ishtarBlue);
+    archBridge.position.set(0, 6.6, 0);
+    g.add(archBridge);
+    const goldBand = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.45, 3.6), goldMat);
+    goldBand.position.set(0, 8.05, 0);
+    g.add(goldBand);
+  } else if (type === 'fiery_furnace') {
+    // SHOWPIECE (L33): Nebuchadnezzar's Blazing Fiery Furnace & Four Unharmed Figures
+    const dome = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.4, 5.8, 14), mudBrickMat);
+    dome.position.y = 2.9;
+    dome.castShadow = true;
+    g.add(dome);
+    const chimney = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.6, 2.2, 12), darkStoneMat);
+    chimney.position.y = 6.8;
+    g.add(chimney);
+    // Glowing arched furnace doorway facing player
+    const opening = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 3.2, 1.4),
+      makeMat(0xff6a14, 0.3, 0, 0xff5500, 2.1)
+    );
+    opening.position.set(0, 1.65, 3.5);
+    g.add(opening);
+    // Four serene glowing silhouettes standing unbound in the fire
+    for (let i = 0; i < 4; i++) {
+      const fig = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.32, 1.85, 8),
+        makeMat(i === 3 ? 0xfff8d6 : 0xffe49e, 0.2, 0.1, 0xffd25a, i === 3 ? 2.4 : 1.5)
+      );
+      fig.position.set(-1.05 + i * 0.7, 1.15, 3.9);
+      g.add(fig);
+    }
+    const flameTop = new THREE.Mesh(new THREE.ConeGeometry(1.45, 3.6, 9), emberMat);
+    flameTop.position.y = 9.2;
+    g.add(flameTop);
+    const light = new THREE.PointLight(0xff741c, 4.2, 30);
+    light.position.set(0, 3.2, 5.2);
+    g.add(light);
+    animatedList.push((el) => {
+      flameTop.scale.set(1 + Math.sin(el * 9) * 0.14, 0.9 + Math.cos(el * 11) * 0.2, 1);
+      light.intensity = 3.8 + Math.sin(el * 8) * 0.7;
+    });
+  } else if (type === 'lions_den') {
+    // SHOWPIECE (L33): Daniel's Lions' Den — Stone Pit, 3 Peaceful Stylized Lions & Angelic Light
+    const pitFloor = new THREE.Mesh(new THREE.CircleGeometry(5.6, 24), darkStoneMat);
+    pitFloor.rotation.x = -Math.PI * 0.5;
+    pitFloor.position.y = 0.06;
+    g.add(pitFloor);
+    // Low circular stone parapet wall with front viewing gap
+    const parapet = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.62, 8, 28, Math.PI * 1.68), stoneMat);
+    parapet.rotation.x = Math.PI * 0.5;
+    parapet.rotation.z = 0.5;
+    parapet.position.y = 0.62;
+    g.add(parapet);
+    // 3 Peaceful Resting Stylized Lions (golden-tawny bodies + manes)
+    const lionBodyMat = makeMat(0xc99248, 0.85);
+    const lionManeMat = makeMat(0x7a471d, 0.9);
+    for (const [lx, lz, rot] of [[-2.4, 1.0, 0.5], [2.5, 0.8, -0.6], [0.2, -2.5, 0.1]]) {
+      const lion = new THREE.Group();
+      lion.position.set(lx, 0.45, lz);
+      lion.rotation.y = rot;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.72, 0.85), lionBodyMat);
+      body.castShadow = true;
+      lion.add(body);
+      const mane = new THREE.Mesh(new THREE.SphereGeometry(0.55, 9, 8), lionManeMat);
+      mane.position.set(0.75, 0.25, 0);
+      lion.add(mane);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.45, 0.45), lionBodyMat);
+      head.position.set(1.05, 0.2, 0);
+      lion.add(head);
+      g.add(lion);
+    }
+    // Radiant Descending Beam of Angelic Golden Light
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.3, 2.4, 14.0, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffe9a6, transparent: true, opacity: 0.38, side: THREE.DoubleSide })
+    );
+    beam.position.y = 7.0;
+    g.add(beam);
+    const light = new THREE.PointLight(0xffe8a3, 4.0, 30);
+    light.position.set(0, 5.5, 0);
+    g.add(light);
+    animatedList.push((el) => {
+      beam.material.opacity = 0.32 + Math.sin(el * 2.4) * 0.1;
+      light.intensity = 3.6 + Math.sin(el * 2.4) * 0.6;
+    });
+  } else if (type === 'susa_courtyard') {
+    // SHOWPIECE (L34): Susa Royal Courtyard of Queen Esther — Marble Columns, Purple Drapery & Golden Scepter
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.42, 8.8), makeMat(0xe5dfd0, 0.5));
+    floor.position.y = 0.21;
+    g.add(floor);
+    const purpleMat = makeMat(0x6e2b82, 0.82);
+    for (const sx of [-4.4, -1.8, 1.8, 4.4]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 6.2, 10), makeMat(0xf0eadc, 0.45));
+      col.position.set(sx, 3.3, -3.2);
+      col.castShadow = true;
+      g.add(col);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.45, 1.05), goldMat);
+      cap.position.set(sx, 6.5, -3.2);
+      g.add(cap);
+    }
+    const drape = new THREE.Mesh(new THREE.BoxGeometry(9.6, 1.2, 0.3), purpleMat);
+    drape.position.set(0, 5.8, -3.0);
+    g.add(drape);
+    // Royal Throne & Extended Golden Scepter
+    const throne = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.2, 1.6), goldMat);
+    throne.position.set(0, 1.8, -1.6);
+    g.add(throne);
+    const scepter = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.8, 8), goldMat);
+    scepter.rotation.x = Math.PI * 0.42;
+    scepter.position.set(0, 2.2, 0.2);
+    g.add(scepter);
+    const light = new THREE.PointLight(0xffdd88, 2.8, 24);
+    light.position.set(0, 5.2, 0.5);
+    g.add(light);
+  } else if (type === 'nehemiah_wall') {
+    // SHOWPIECE (L34): Nehemiah's Rebuilt Walls, Water Gate & Ezra's Wooden Reading Podium
+    for (const sx of [-4.8, 4.8]) {
+      const wallSeg = new THREE.Mesh(new THREE.BoxGeometry(4.8, 5.2, 2.4), stoneMat);
+      wallSeg.position.set(sx, 2.6, -1.5);
+      wallSeg.castShadow = true;
+      g.add(wallSeg);
+    }
+    // Water Gate Archway in center
+    const gateTop = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.8, 2.6), sandBrickMat);
+    gateTop.position.set(0, 4.8, -1.5);
+    g.add(gateTop);
+    // Wooden Builder Scaffolding on right wall
+    for (const px of [3.2, 6.4]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 5.8, 6), timberMat);
+      pole.position.set(px, 2.9, 0.2);
+      g.add(pole);
+    }
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.16, 0.9), timberMat);
+    plank.position.set(4.8, 3.6, 0.2);
+    g.add(plank);
+    // Ezra's Raised Wooden Reading Podium & Open Torah Scroll in front of Water Gate
+    const podium = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.35, 2.0), timberMat);
+    podium.position.set(-1.6, 0.68, 2.2);
+    podium.castShadow = true;
+    g.add(podium);
+    const scroll = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 0.72), makeMat(0xf5ead0, 0.75));
+    scroll.position.set(-1.6, 1.5, 2.2);
+    scroll.rotation.x = 0.25;
+    g.add(scroll);
+    const light = new THREE.PointLight(0xffd98a, 2.6, 24);
+    light.position.set(-1.6, 3.8, 2.2);
     g.add(light);
   } else {
     // Generic fallback monument
