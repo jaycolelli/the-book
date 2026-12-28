@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadBlessings, saveBlessings } from './unlocks.js?v=26';
+import { loadBlessings, saveBlessings } from './unlocks.js?v=27';
 
 // ============================================================================
 // THE BOOK — Reusable 3D Biblical Biome & Set-Piece World Generator
@@ -462,6 +462,482 @@ function addSetPiece(scene, sp, getTerrainHeight, animatedList) {
       dome.position.set(ox, 5.4, oz);
       g.add(dome);
     }
+  } else if (type === 'nile_basket') {
+    const reedMat = makeMat(0x4b7f36, 0.88);
+    const basketMat = makeMat(0x8a5e32, 0.9);
+    const tarMat = makeMat(0x3a2c22, 0.95);
+    const pool = new THREE.Mesh(
+      new THREE.CircleGeometry(6.2, 20),
+      new THREE.MeshStandardMaterial({ color: 0x2a7fa0, roughness: 0.25, metalness: 0.15, transparent: true, opacity: 0.82 })
+    );
+    pool.rotation.x = -Math.PI * 0.5;
+    pool.position.y = 0.08;
+    g.add(pool);
+    const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.72, 0.55, 12), tarMat);
+    hull.scale.set(1.45, 1, 0.85);
+    hull.position.set(0, 0.34, 0);
+    g.add(hull);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.96, 0.12, 8, 16), basketMat);
+    rim.rotation.x = Math.PI * 0.5;
+    rim.scale.set(1.45, 0.85, 1);
+    rim.position.set(0, 0.62, 0);
+    g.add(rim);
+    const blanket = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), makeMat(0xf5eedc, 0.92));
+    blanket.scale.set(1.3, 0.55, 0.85);
+    blanket.position.set(0, 0.56, 0);
+    g.add(blanket);
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      const rad = 2.4 + (i % 3) * 1.1;
+      const h = 2.2 + (i % 4) * 0.55;
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, h, 5), reedMat);
+      stalk.position.set(Math.cos(a) * rad, h * 0.5, Math.sin(a) * rad);
+      stalk.rotation.z = Math.cos(a) * 0.12;
+      g.add(stalk);
+    }
+    animatedList.push((el) => {
+      hull.position.y = 0.34 + Math.sin(el * 2.1) * 0.05;
+      rim.position.y = 0.62 + Math.sin(el * 2.1) * 0.05;
+      blanket.position.y = 0.56 + Math.sin(el * 2.1) * 0.05;
+    });
+  } else if (type === 'burning_bush') {
+    const mound = new THREE.Mesh(new THREE.DodecahedronGeometry(3.2, 0), darkStoneMat);
+    mound.scale.set(1.4, 0.42, 1.3);
+    mound.position.y = 0.45;
+    mound.receiveShadow = true;
+    g.add(mound);
+    const bushMat = makeMat(0x3f6e2d, 0.88);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.18, 2.6, 6), timberMat);
+      branch.position.set(Math.cos(a) * 0.65, 1.6, Math.sin(a) * 0.65);
+      branch.rotation.z = Math.cos(a) * 0.42;
+      branch.rotation.x = Math.sin(a) * 0.42;
+      g.add(branch);
+      const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 0), bushMat);
+      leaf.position.set(Math.cos(a) * 1.15, 2.6 + (i % 2) * 0.45, Math.sin(a) * 1.15);
+      g.add(leaf);
+    }
+    const flames = [];
+    const flameColors = [0xff5500, 0xff9911, 0xffe055];
+    for (let i = 0; i < 9; i++) {
+      const fm = new THREE.MeshBasicMaterial({
+        color: flameColors[i % 3], transparent: true, opacity: 0.78,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      });
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.55 + (i % 3) * 0.25, 2.6 + (i % 3) * 1.1, 7), fm);
+      const a = (i / 9) * Math.PI * 2;
+      const r = i === 0 ? 0 : 0.75 + (i % 2) * 0.55;
+      cone.position.set(Math.cos(a) * r, 2.7 + (i % 3) * 0.45, Math.sin(a) * r);
+      g.add(cone);
+      flames.push({ mesh: cone, baseY: cone.position.y, phase: i * 1.1 });
+    }
+    const glow = new THREE.PointLight(0xff8c24, 3.2, 24);
+    glow.position.set(0, 3.4, 0);
+    g.add(glow);
+    const halo = new THREE.Mesh(
+      new THREE.RingGeometry(3.8, 4.4, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffc857, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+    );
+    halo.rotation.x = -Math.PI * 0.5;
+    halo.position.y = 0.12;
+    g.add(halo);
+    animatedList.push((el) => {
+      flames.forEach((f) => {
+        const s = 0.85 + Math.sin(el * 7.5 + f.phase) * 0.22;
+        f.mesh.scale.set(0.9 + Math.cos(el * 6 + f.phase) * 0.12, s, 0.9);
+        f.mesh.position.y = f.baseY + Math.sin(el * 5.2 + f.phase) * 0.18;
+      });
+      glow.intensity = 2.8 + Math.sin(el * 9.0) * 0.65;
+    });
+  } else if (type === 'passover_doorway') {
+    const facade = new THREE.Mesh(new THREE.BoxGeometry(11, 6.2, 5.8), sandBrickMat);
+    facade.position.set(0, 3.1, -1.2);
+    facade.castShadow = true; facade.receiveShadow = true;
+    g.add(facade);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.55, 6.4), timberMat);
+    roof.position.set(0, 6.3, -1.2);
+    g.add(roof);
+    const recess = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.4, 0.6), makeMat(0x2a1c14, 0.96));
+    recess.position.set(0, 2.2, 1.55);
+    g.add(recess);
+    const postL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.6, 0.7), stoneMat);
+    postL.position.set(-1.85, 2.3, 1.85);
+    g.add(postL);
+    const postR = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.6, 0.7), stoneMat);
+    postR.position.set(1.85, 2.3, 1.85);
+    g.add(postR);
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.65, 0.8), stoneMat);
+    lintel.position.set(0, 4.75, 1.85);
+    g.add(lintel);
+    // Crimson Passover blood mark on top lintel and both side doorposts
+    const crimsonMat = makeMat(0x9e0b0f, 0.45, 0.1, 0x6b0408, 0.55);
+    const bloodTop = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.42, 0.18), crimsonMat);
+    bloodTop.position.set(0, 4.75, 2.28);
+    g.add(bloodTop);
+    const bloodL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 4.1, 0.18), crimsonMat);
+    bloodL.position.set(-1.85, 2.3, 2.24);
+    g.add(bloodL);
+    const bloodR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 4.1, 0.18), crimsonMat);
+    bloodR.position.set(1.85, 2.3, 2.24);
+    g.add(bloodR);
+    const hearth = new THREE.PointLight(0xff9944, 2.2, 16);
+    hearth.position.set(0, 2.4, 2.8);
+    g.add(hearth);
+    const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.35, 0.42, 10), darkStoneMat);
+    basin.position.set(2.9, 0.21, 2.6);
+    g.add(basin);
+  } else if (type === 'red_sea_walls') {
+    const seaLen = sp.length || 52;
+    const wallH = sp.height || 14.5;
+    const gap = sp.gap || 18;
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: 0x0f75a8, emissive: 0x083d5e, emissiveIntensity: 0.45,
+      roughness: 0.18, metalness: 0.15, transparent: true, opacity: 0.78,
+    });
+    const innerGlowMat = new THREE.MeshBasicMaterial({
+      color: 0x45d3f5, transparent: true, opacity: 0.34, side: THREE.DoubleSide,
+    });
+    const foamMat = new THREE.MeshStandardMaterial({
+      color: 0xeaf8ff, emissive: 0x8ad8f0, emissiveIntensity: 0.35, roughness: 0.5,
+    });
+    const walls = [];
+    for (const side of [-1, 1]) {
+      const wx = side * (gap * 0.5 + 3.8);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(7.6, wallH, seaLen), wallMat);
+      wall.position.set(wx, wallH * 0.5 - 0.5, 0);
+      wall.castShadow = true; wall.receiveShadow = true;
+      g.add(wall);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(seaLen, wallH), innerGlowMat);
+      face.position.set(side * (gap * 0.5 + 0.02), wallH * 0.5 - 0.5, 0);
+      face.rotation.y = side === -1 ? Math.PI * 0.5 : -Math.PI * 0.5;
+      g.add(face);
+      // Billowing curled wave crest along the top edge
+      for (let i = 0; i < 8; i++) {
+        const cz = -seaLen * 0.44 + (i / 7) * seaLen * 0.88;
+        const crest = new THREE.Mesh(new THREE.SphereGeometry(2.6, 10, 8), foamMat);
+        crest.scale.set(0.95, 0.75, 1.5);
+        crest.position.set(side * (gap * 0.5 + 0.6), wallH - 0.8, cz);
+        g.add(crest);
+        walls.push({ mesh: crest, baseY: wallH - 0.8, phase: i * 0.9 + side });
+      }
+      // Translucent outer sea shelf extending away from the corridor
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(28, 3.2, seaLen + 8), wallMat);
+      shelf.position.set(side * (gap * 0.5 + 19), 1.1, 0);
+      g.add(shelf);
+    }
+    // Dry seabed path between the walls
+    const seabed = new THREE.Mesh(
+      new THREE.PlaneGeometry(gap + 1.5, seaLen + 4),
+      makeMat(0xd4b57e, 0.95)
+    );
+    seabed.rotation.x = -Math.PI * 0.5;
+    seabed.position.y = 0.08;
+    seabed.receiveShadow = true;
+    g.add(seabed);
+    animatedList.push((el) => {
+      walls.forEach((w) => {
+        w.mesh.position.y = w.baseY + Math.sin(el * 2.4 + w.phase) * 0.35;
+      });
+    });
+  } else if (type === 'pillar_of_fire') {
+    const core = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.8, 1.6, 28, 14, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xff9433, transparent: true, opacity: 0.48,
+        side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
+      })
+    );
+    core.position.y = 14;
+    g.add(core);
+    const cloudRings = [];
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: 0xfff0d4, emissive: 0xff8c2b, emissiveIntensity: 0.85,
+      transparent: true, opacity: 0.58, roughness: 0.6,
+    });
+    for (let i = 0; i < 8; i++) {
+      const r = 1.6 + Math.sin((i / 7) * Math.PI) * 1.4;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.45, 8, 18), ringMat);
+      ring.rotation.x = Math.PI * 0.5;
+      ring.position.y = 2.2 + i * 3.1;
+      g.add(ring);
+      cloudRings.push(ring);
+    }
+    const pLight = new THREE.PointLight(0xff9933, 3.5, 40);
+    pLight.position.set(0, 10, 0);
+    g.add(pLight);
+    animatedList.push((el) => {
+      cloudRings.forEach((r, i) => {
+        r.rotation.z = el * (1.2 + i * 0.15) * (i % 2 === 0 ? 1 : -1);
+        const s = 0.92 + Math.sin(el * 2.8 + i) * 0.1;
+        r.scale.set(s, s, 1);
+      });
+    });
+  } else if (type === 'sinai_summit') {
+    const peakMat = makeMat(0x5a4c42, 0.96);
+    const peak = new THREE.Mesh(new THREE.ConeGeometry(14, 17, 7), peakMat);
+    peak.position.set(0, 8.2, -7);
+    peak.castShadow = true; peak.receiveShadow = true;
+    g.add(peak);
+    const crag = new THREE.Mesh(new THREE.ConeGeometry(8.5, 11.5, 6), darkStoneMat);
+    crag.position.set(-7, 5.5, -5);
+    g.add(crag);
+    const cloudMat = new THREE.MeshStandardMaterial({
+      color: 0x3b3544, emissive: 0xd98a2b, emissiveIntensity: 0.42,
+      transparent: true, opacity: 0.85, roughness: 0.9,
+    });
+    const clouds = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const cl = new THREE.Mesh(new THREE.DodecahedronGeometry(3.6 + (i % 2) * 1.1, 1), cloudMat);
+      cl.scale.set(1.4, 0.65, 1.3);
+      cl.position.set(Math.cos(a) * 4.5, 16.5 + (i % 2) * 1.2, -7 + Math.sin(a) * 3.8);
+      g.add(cl);
+      clouds.push(cl);
+    }
+    const bolt = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.45, 15, 6),
+      new THREE.MeshBasicMaterial({ color: 0xfff0a8, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
+    );
+    bolt.position.set(0, 14, -5.5);
+    bolt.rotation.z = 0.14;
+    g.add(bolt);
+    const boltLight = new THREE.PointLight(0xffcf6e, 3.0, 38);
+    boltLight.position.set(0, 16, -4);
+    g.add(boltLight);
+    // Two Stone Tablets of the Ten Commandments at the foreground pedestal
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.1, 2.2), stoneMat);
+    ped.position.set(0, 0.55, 5.2);
+    g.add(ped);
+    const tabletMat = makeMat(0x888177, 0.88);
+    const scriptMat = makeMat(0xffd66b, 0.3, 0.5, 0xffb324, 1.2);
+    for (const sx of [-0.95, 0.95]) {
+      const tab = new THREE.Mesh(new THREE.BoxGeometry(1.45, 2.4, 0.32), tabletMat);
+      tab.position.set(sx, 2.25, 5.2);
+      tab.rotation.y = sx < 0 ? 0.12 : -0.12;
+      tab.castShadow = true;
+      g.add(tab);
+      const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.32, 12, 1, false, 0, Math.PI), tabletMat);
+      arch.rotation.x = Math.PI * 0.5;
+      arch.rotation.z = Math.PI * 0.5;
+      arch.position.set(sx, 3.45, 5.2);
+      g.add(arch);
+      for (let ln = 0; ln < 5; ln++) {
+        const line = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.09, 0.06), scriptMat);
+        line.position.set(sx, 3.0 - ln * 0.34, 5.38);
+        g.add(line);
+      }
+    }
+    animatedList.push((el) => {
+      const flash = Math.sin(el * 4.7) > 0.82 ? 1.0 : 0.15;
+      bolt.material.opacity = flash;
+      boltLight.intensity = 1.6 + flash * 3.8;
+      clouds.forEach((c, i) => {
+        c.position.y = 16.5 + (i % 2) * 1.2 + Math.sin(el * 1.3 + i) * 0.4;
+      });
+    });
+  } else if (type === 'horeb_rock') {
+    const rockL = new THREE.Mesh(new THREE.DodecahedronGeometry(3.4, 0), darkStoneMat);
+    rockL.scale.set(1.0, 1.5, 1.1);
+    rockL.position.set(-1.9, 2.8, 0);
+    rockL.castShadow = true;
+    g.add(rockL);
+    const rockR = new THREE.Mesh(new THREE.DodecahedronGeometry(3.2, 0), stoneMat);
+    rockR.scale.set(0.95, 1.4, 1.05);
+    rockR.position.set(2.1, 2.6, 0.2);
+    rockR.castShadow = true;
+    g.add(rockR);
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: 0x3ac8f2, emissive: 0x16789c, emissiveIntensity: 0.45,
+      roughness: 0.15, transparent: true, opacity: 0.86,
+    });
+    const fall = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.95, 4.4, 10), waterMat);
+    fall.position.set(0.1, 2.1, 1.35);
+    fall.rotation.x = 0.28;
+    g.add(fall);
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(4.6, 18), waterMat);
+    pool.rotation.x = -Math.PI * 0.5;
+    pool.position.set(0.1, 0.1, 3.8);
+    g.add(pool);
+    animatedList.push((el) => {
+      const s = 0.92 + Math.sin(el * 6.5) * 0.08;
+      fall.scale.set(s, 1, s);
+    });
+  } else if (type === 'tabernacle_courtyard') {
+    const linenMat = makeMat(0xf4efe3, 0.92);
+    const crimsonCurtain = makeMat(0x9e1b24, 0.88);
+    const royalBlue = makeMat(0x1f4d91, 0.88);
+    const purpleMat = makeMat(0x632b7a, 0.88);
+    const bronzeMat = makeMat(0xa86b32, 0.42, 0.55);
+    // Courtyard white linen perimeter walls (28m x 18m) with open eastern gate
+    const wallN = new THREE.Mesh(new THREE.BoxGeometry(28, 2.6, 0.35), linenMat);
+    wallN.position.set(0, 1.3, -9);
+    g.add(wallN);
+    const wallS = new THREE.Mesh(new THREE.BoxGeometry(28, 2.6, 0.35), linenMat);
+    wallS.position.set(0, 1.3, 9);
+    g.add(wallS);
+    const wallW = new THREE.Mesh(new THREE.BoxGeometry(0.35, 2.6, 18), linenMat);
+    wallW.position.set(-14, 1.3, 0);
+    g.add(wallW);
+    for (const ez of [-6.2, 6.2]) {
+      const wallE = new THREE.Mesh(new THREE.BoxGeometry(0.35, 2.6, 5.6), linenMat);
+      wallE.position.set(14, 1.3, ez);
+      g.add(wallE);
+    }
+    // Colorful East Gate banners (blue, purple, scarlet)
+    for (let i = 0; i < 4; i++) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 3.2, 8), bronzeMat);
+      p.position.set(14, 1.6, -3.2 + i * 2.13);
+      g.add(p);
+    }
+    const gateBanner = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.9, 6.4), royalBlue);
+    gateBanner.position.set(14, 2.8, 0);
+    g.add(gateBanner);
+    // Brazen Altar of Burnt Offering (east court)
+    const altar = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 3.2), bronzeMat);
+    altar.position.set(8.2, 0.9, 0);
+    altar.castShadow = true;
+    g.add(altar);
+    const altarFire = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.8, 7), emberMat);
+    altarFire.position.set(8.2, 2.5, 0);
+    g.add(altarFire);
+    // Bronze Laver
+    const laverBase = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 1.1, 10), bronzeMat);
+    laverBase.position.set(3.4, 0.55, 0);
+    g.add(laverBase);
+    const laverBowl = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 0.75, 0.75, 12), bronzeMat);
+    laverBowl.position.set(3.4, 1.35, 0);
+    g.add(laverBowl);
+    // Tent of Meeting (Holy Place & Most Holy Place)
+    const tentBody = new THREE.Mesh(new THREE.BoxGeometry(11.5, 4.8, 6.8), crimsonCurtain);
+    tentBody.position.set(-5.8, 2.4, 0);
+    tentBody.castShadow = true;
+    g.add(tentBody);
+    const tentRoof = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.7, 7.6), purpleMat);
+    tentRoof.position.set(-5.8, 5.05, 0);
+    g.add(tentRoof);
+    // Golden entry pillars
+    for (let i = 0; i < 4; i++) {
+      const gp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 5.0, 8), goldMat);
+      gp.position.set(0.1, 2.5, -2.55 + i * 1.7);
+      g.add(gp);
+    }
+    // Golden Menorah (7-branched lampstand) displayed beside the Holy Place entrance
+    const menStem = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.35, 2.2, 8), goldMat);
+    menStem.position.set(1.6, 1.1, -3.6);
+    g.add(menStem);
+    for (let b = -3; b <= 3; b++) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9 + Math.abs(b) * 0.08, 0.08), goldMat);
+      arm.position.set(1.6, 2.1, -3.6 + b * 0.24);
+      g.add(arm);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), emberMat);
+      lamp.position.set(1.6, 2.65, -3.6 + b * 0.24);
+      g.add(lamp);
+    }
+    // Ark of the Covenant (displayed on golden dais in front of the Veil so players can admire it!)
+    const arkDais = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.45, 2.8), goldMat);
+    arkDais.position.set(1.4, 0.22, 3.6);
+    g.add(arkDais);
+    const arkChest = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.25, 1.35), goldMat);
+    arkChest.position.set(1.4, 1.08, 3.6);
+    arkChest.castShadow = true;
+    g.add(arkChest);
+    for (const pz of [3.05, 4.15]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.2, 6), goldMat);
+      pole.rotation.z = Math.PI * 0.5;
+      pole.position.set(1.4, 0.92, pz);
+      g.add(pole);
+    }
+    // Two Golden Cherubim facing each other above the Mercy Seat
+    for (const cx of [-0.65, 0.65]) {
+      const body = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.85, 7), goldMat);
+      body.position.set(1.4 + cx, 2.1, 3.6);
+      g.add(body);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.12, 0.45), goldMat);
+      wing.position.set(1.4 + cx * 0.55, 2.45, 3.6);
+      wing.rotation.z = cx < 0 ? 0.35 : -0.35;
+      g.add(wing);
+    }
+    // Hovering Cloud of Glory above the Tabernacle
+    const gloryMat = new THREE.MeshStandardMaterial({
+      color: 0xfff8e0, emissive: 0xffd26a, emissiveIntensity: 0.95,
+      transparent: true, opacity: 0.72, roughness: 0.4,
+    });
+    const gloryCloud = new THREE.Group();
+    gloryCloud.position.set(-5.8, 10.5, 0);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(2.4 + (i % 2) * 0.8, 1), gloryMat);
+      puff.scale.set(1.3, 0.75, 1.2);
+      puff.position.set(Math.cos(a) * 2.2, (i % 2) * 1.1, Math.sin(a) * 1.8);
+      gloryCloud.add(puff);
+    }
+    g.add(gloryCloud);
+    const gloryBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.8, 4.2, 16, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffe89a, transparent: true, opacity: 0.24, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    gloryBeam.position.set(-5.8, 9.5, 0);
+    g.add(gloryBeam);
+    const gloryLight = new THREE.PointLight(0xffdd88, 3.2, 34);
+    gloryLight.position.set(-2, 7.5, 1);
+    g.add(gloryLight);
+    animatedList.push((el) => {
+      gloryCloud.position.y = 10.5 + Math.sin(el * 1.4) * 0.55;
+      gloryCloud.rotation.y = el * 0.22;
+      altarFire.scale.set(1, 0.85 + Math.sin(el * 8.2) * 0.2, 1);
+    });
+  } else if (type === 'bronze_serpent') {
+    const bronzeMat = makeMat(0xc48a3a, 0.35, 0.7, 0x7a4e10, 0.35);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 9.2, 8), timberMat);
+    pole.position.y = 4.6;
+    pole.castShadow = true;
+    g.add(pole);
+    const cross = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 3.4, 8), timberMat);
+    cross.rotation.z = Math.PI * 0.5;
+    cross.position.y = 7.8;
+    g.add(cross);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.9;
+      const seg = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), bronzeMat);
+      seg.position.set(Math.cos(a) * 0.55, 6.2 + i * 0.32, Math.sin(a) * 0.55);
+      g.add(seg);
+    }
+    const halo = new THREE.Mesh(
+      new THREE.RingGeometry(1.4, 1.85, 18),
+      new THREE.MeshBasicMaterial({ color: 0xffe28a, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+    );
+    halo.position.set(0, 7.8, 0);
+    g.add(halo);
+    const glow = new THREE.PointLight(0xffd26a, 2.2, 20);
+    glow.position.set(0, 7.8, 0);
+    g.add(glow);
+    animatedList.push((el) => {
+      halo.rotation.z = el * 0.8;
+    });
+  } else if (type === 'nebo_overlook') {
+    const ridge = new THREE.Mesh(new THREE.CylinderGeometry(9.5, 13.5, 4.2, 10), stoneMat);
+    ridge.position.y = 1.9;
+    ridge.receiveShadow = true;
+    g.add(ridge);
+    // Memorial stone cairn on Mount Nebo summit
+    for (let i = 0; i < 5; i++) {
+      const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95 - i * 0.12, 0), darkStoneMat);
+      st.position.set(0, 4.3 + i * 0.65, 0);
+      st.castShadow = true;
+      g.add(st);
+    }
+    // Golden horizon compass stone pointing west toward the Promised Land
+    const marker = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.2, 4), goldMat);
+    marker.rotation.z = Math.PI * 0.5;
+    marker.position.set(-4.2, 4.6, 0);
+    g.add(marker);
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.8, 2.6, 22, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffe6a3, transparent: true, opacity: 0.22, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    beam.position.set(0, 14, 0);
+    g.add(beam);
   } else {
     // Generic fallback monument
     const mon = new THREE.Mesh(new THREE.BoxGeometry(4, 3, 4), stoneMat);
@@ -880,12 +1356,12 @@ export function buildChapterWorld(scene, player, audio, cfg) {
     const pulse = 0.2 + Math.sin(progress * Math.PI) * 0.28;
     epilogueBeam.material.opacity = pulse;
     epilogueBeam.rotation.y = progress * Math.PI * 3;
-    if (mood === 'starry_covenant' || mood === 'jacobs_ladder') {
+    if (mood === 'starry_covenant' || mood === 'jacobs_ladder' || mood === 'passover_night') {
       scene.background.lerpColors(new THREE.Color(skyColor), new THREE.Color(0x0c1733), Math.min(1, progress * 1.4));
       scene.fog.color.copy(scene.background);
       starMat.opacity = Math.min(0.95, progress * 1.6);
       sun.intensity = Math.max(0.5, 1.5 - progress * 0.9);
-    } else if (mood === 'nile_sunset' || mood === 'egypt_caravan') {
+    } else if (mood === 'nile_sunset' || mood === 'egypt_caravan' || mood === 'sinai_thunder' || mood === 'burning_gold') {
       scene.background.lerpColors(new THREE.Color(skyColor), new THREE.Color(0xc96c38), Math.sin(progress * Math.PI));
       scene.fog.color.copy(scene.background);
       starMat.opacity = Math.max(0, (progress - 0.55) * 1.5);

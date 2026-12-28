@@ -28,12 +28,12 @@ export const CHAPTERS = [
   { id: 10, roman: 'X', era: 'patriarchs', title: "Pharaoh's Dreams & Egypt", ref: 'Genesis 41–50', subtitle: 'Grain Silos, Reunion & Land of Goshen', url: 'play.html?level=10', implemented: true },
 
   // Era III: Exodus & The Law (Levels 11-16)
-  { id: 11, roman: 'XI', era: 'exodus', title: 'Moses & The Burning Bush', ref: 'Exodus 1–4', subtitle: 'Basket on the Nile & Holy Ground', url: 'play.html?level=11', implemented: false },
-  { id: 12, roman: 'XII', era: 'exodus', title: 'Plagues & The Passover', ref: 'Exodus 5–12', subtitle: 'Let My People Go & Night of Deliverance', url: 'play.html?level=12', implemented: false },
-  { id: 13, roman: 'XIII', era: 'exodus', title: 'Parting of the Red Sea', ref: 'Exodus 13–15', subtitle: 'Pillar of Fire & Song of Triumph', url: 'play.html?level=13', implemented: false },
-  { id: 14, roman: 'XIV', era: 'exodus', title: 'Manna, Water & Mount Sinai', ref: 'Exodus 16–24', subtitle: 'Bread from Heaven & Ten Commandments', url: 'play.html?level=14', implemented: false },
-  { id: 15, roman: 'XV', era: 'exodus', title: 'The Tabernacle & Leviticus', ref: 'Exodus 25–Leviticus', subtitle: 'Ark of the Covenant & Cloud of Glory', url: 'play.html?level=15', implemented: false },
-  { id: 16, roman: 'XVI', era: 'exodus', title: 'Wilderness & Mount Nebo', ref: 'Numbers–Deuteronomy', subtitle: 'Twelve Spies, Bronze Serpent & Farewell', url: 'play.html?level=16', implemented: false },
+  { id: 11, roman: 'XI', era: 'exodus', title: 'Moses & The Burning Bush', ref: 'Exodus 1–4', subtitle: 'Basket on the Nile & Holy Ground', url: 'play.html?level=11', implemented: true },
+  { id: 12, roman: 'XII', era: 'exodus', title: 'Plagues & The Passover', ref: 'Exodus 5–12', subtitle: 'Let My People Go & Night of Deliverance', url: 'play.html?level=12', implemented: true },
+  { id: 13, roman: 'XIII', era: 'exodus', title: 'Parting of the Red Sea', ref: 'Exodus 13–15', subtitle: 'Pillar of Fire & Song of Triumph', url: 'play.html?level=13', implemented: true },
+  { id: 14, roman: 'XIV', era: 'exodus', title: 'Manna, Water & Mount Sinai', ref: 'Exodus 16–24', subtitle: 'Bread from Heaven & Ten Commandments', url: 'play.html?level=14', implemented: true },
+  { id: 15, roman: 'XV', era: 'exodus', title: 'The Tabernacle & Leviticus', ref: 'Exodus 25–Leviticus', subtitle: 'Ark of the Covenant & Cloud of Glory', url: 'play.html?level=15', implemented: true },
+  { id: 16, roman: 'XVI', era: 'exodus', title: 'Wilderness & Mount Nebo', ref: 'Numbers–Deuteronomy', subtitle: 'Twelve Spies, Bronze Serpent & Farewell', url: 'play.html?level=16', implemented: true },
 
   // Era IV: Promised Land & Judges (Levels 17-22)
   { id: 17, roman: 'XVII', era: 'conquest', title: 'Crossing the Jordan & Jericho', ref: 'Joshua 1–6', subtitle: 'Twelve Stones & Walls Tumbling Down', url: 'play.html?level=17', implemented: false },

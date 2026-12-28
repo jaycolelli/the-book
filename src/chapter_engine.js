@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=26';
-import { createAudioEngine } from './audio.js?v=26';
-import { createMobileControls } from './mobile.js?v=26';
-import { buildChapterWorld, WORLD_RADIUS, WALK_RADIUS, WATER_LEVEL } from './chapter_world.js?v=26';
-import { buildChapterStory, createChapterMap } from './chapter_story.js?v=26';
-import { createChapterEpilogue } from './chapter_epilogue.js?v=26';
-import { createUnlocksSystem } from './unlocks.js?v=26';
-import { getChapterMeta, getNextChapterMeta } from './chapters/registry.js?v=26';
-import { initChaptersNav } from './chapters_nav.js?v=26';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=27';
+import { createAudioEngine } from './audio.js?v=27';
+import { createMobileControls } from './mobile.js?v=27';
+import { buildChapterWorld, WORLD_RADIUS, WALK_RADIUS, WATER_LEVEL } from './chapter_world.js?v=27';
+import { buildChapterStory, createChapterMap } from './chapter_story.js?v=27';
+import { createChapterEpilogue } from './chapter_epilogue.js?v=27';
+import { createUnlocksSystem } from './unlocks.js?v=27';
+import { getChapterMeta, getNextChapterMeta } from './chapters/registry.js?v=27';
+import { initChaptersNav } from './chapters_nav.js?v=27';
 
 // ============================================================================
 // THE BOOK — Universal 3D Chapter Engine (play.html?level=N)
@@ -24,7 +24,7 @@ async function boot() {
 
   let mod;
   try {
-    mod = await import(`./chapters/level${pad}.js?v=26`);
+    mod = await import(`./chapters/level${pad}.js?v=27`);
   } catch (err) {
     console.error('Failed to load chapter module:', err);
     document.getElementById('title-heading').textContent = `Level ${levelId} Coming Soon`;
@@ -85,14 +85,14 @@ async function boot() {
 
   const audioBase = cfg.audioBase || `audio/ch${pad}/`;
   const audio = createAudioEngine({
-    epilogueSrc: `${audioBase}epilogue.mp3?v=26`,
-    primeVoiceSrc: `${audioBase}s1.mp3?v=26`,
+    epilogueSrc: `${audioBase}epilogue.mp3?v=27`,
+    primeVoiceSrc: `${audioBase}s1.mp3?v=27`,
     skipProloguePreload: true,
   });
 
   // Build world first to get exact terrain sampler
   // We need player reference for world harvests, so build player with terrain sampler
-  const { createTerrainSampler } = await import('./chapter_world.js?v=26');
+  const { createTerrainSampler } = await import('./chapter_world.js?v=27');
   const sampler = createTerrainSampler(cfg);
 
   const spawn = cfg.spawn || { x: -18, z: 26, facing: Math.PI * 0.8 };

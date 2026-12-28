@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight, getRiverCenterX } from './terrain.js?v=25';
+import { getTerrainHeight, getRiverCenterX } from './terrain.js?v=27';
 
 function makeStepBadgeTexture(num) {
   const c = document.createElement('canvas');
@@ -541,7 +541,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     speakingSince = performance.now();
     speakingFallback = !(audio && audio.playVoice);
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=25';
+    const url = VOICE_BASE + line.file + '?v=27';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
         if (interrupted) return;
