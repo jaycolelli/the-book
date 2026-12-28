@@ -457,8 +457,8 @@ export function buildLevel4World(scene, player, audio) {
   scene.add(sunLight);
 
   // ---- 2. Sunlit Plain of Shinar Terrain ----
-  const tSize = 180;
-  const tSegs = 128;
+  const tSize = 340; // v25: extended so the wider walkable area (radius 132) stays on solid terrain
+  const tSegs = 200;
   const tGeo = new THREE.PlaneGeometry(tSize, tSize, tSegs, tSegs);
   tGeo.rotateX(-Math.PI * 0.5);
   const pos = tGeo.attributes.position;
@@ -503,7 +503,7 @@ export function buildLevel4World(scene, player, audio) {
   scene.add(terrainMesh);
 
   // ---- 3. Euphrates River Water Plane ----
-  const waterGeo = new THREE.PlaneGeometry(180, 180, 1, 1);
+  const waterGeo = new THREE.PlaneGeometry(340, 340, 1, 1);
   waterGeo.rotateX(-Math.PI * 0.5);
   const waterMat = new THREE.MeshStandardMaterial({
     color: 0x2b86a8,

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { WATER_LEVEL, getRiverCenterX, getTerrainHeight } from './terrain.js';
-import { getHeadwaterBranches } from './headwaters.js?v=24';
+import { getHeadwaterBranches } from './headwaters.js?v=25';
 
 export function buildWater(scene) {
   const wfX = getRiverCenterX(-60);
@@ -112,14 +112,14 @@ export function buildWater(scene) {
   scene.add(waterMesh);
 
   // Southern fork: the River of Eden branches into four sparkling headwaters (Genesis 2:10–14)
-  // Lightweight ribbons draped just above the existing terrain (terrain itself is untouched).
+  // Flat ribbons lying on the real river surface inside the carved delta basin and valley passes,
+  // flowing level (a hair lower outward, never uphill) between the southern mountains.
   const forkGroup = new THREE.Group();
   forkGroup.name = 'edenHeadwaters';
   {
     const positions = [];
     const indices = [];
-    const LIFT = 1.0;
-    const COLS = 6; // cross-ribbon subdivisions so the strip hugs the terrain between its edges
+    const COLS = 6;
     for (const br of getHeadwaterBranches()) {
       const pts = br.pts;
       const base = positions.length / 3;
@@ -130,11 +130,11 @@ export function buildWater(scene) {
         const tl = Math.hypot(tx, tz) || 1;
         tx /= tl; tz /= tl;
         const nx = -tz, nz = tx;
+        const tAlong = i / (pts.length - 1);
+        const vy = WATER_LEVEL + 0.03 - 0.05 * tAlong; // level, gently descending outward
         for (let c = 0; c <= COLS; c++) {
-          const off = -hw + (2 * hw * c) / COLS;
+          const off = -hw * 1.25 + (2 * hw * 1.25 * c) / COLS;
           const vx = x + nx * off, vz = z + nz * off;
-          // Never sink below the river surface where the branch still runs inside the main channel
-          const vy = Math.max(getTerrainHeight(vx, vz) + LIFT, WATER_LEVEL + 0.08);
           positions.push(vx, vy, vz);
         }
       }

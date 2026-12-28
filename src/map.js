@@ -3,9 +3,9 @@ import {
   getTerrainHeight, getRiverCenterX, getRiverHalfWidth, getStreamCenterZ,
   noise2D, WATER_LEVEL, WORLD_RADIUS,
 } from './terrain.js';
-import { getHeadwaterBranches, branchDistance, MAIN_RIVER_END_Z } from './headwaters.js?v=24';
+import { getHeadwaterBranches, branchDistance, MAIN_RIVER_END_Z } from './headwaters.js?v=25';
 
-const MAP_EXTENT = 112; // world units from center to each map edge
+const MAP_EXTENT = 140; // v25: show the wider walkable area incl. the southern four-river delta (was 112) // world units from center to each map edge
 
 export function createLevelMap({ story, player, wildlife, characters, canOpen, onOpenChange }) {
   const modal = document.getElementById('map-modal');
@@ -233,10 +233,10 @@ export function createLevelMap({ story, player, wildlife, characters, canOpen, o
     ctx.lineJoin = 'round';
     // Fixed anchors in open ground beside each branch (world x, z), kept clear of the bottom frame
     const labelAnchors = [
-      ['Pishon', -50, 93],
-      ['Gihon', -35, 105.5],
-      ['Tigris', 30, 105.5],
-      ['Euphrates', 43, 93],
+      ['Pishon', -47, 104],
+      ['Gihon', -27, 119],
+      ['Tigris', 21, 119],
+      ['Euphrates', 42, 104],
     ];
     for (const [name, wx, wz] of labelAnchors) {
       const w = ctx.measureText(name).width;

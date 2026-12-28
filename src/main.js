@@ -7,19 +7,19 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTerrain, getRiverFactor, getTerrainHeight } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildSkyAndLighting } from './sky.js';
-import { buildVegetation } from './vegetation.js?v=24';
-import { buildWildlife } from './wildlife.js?v=24';
-import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=24';
-import { buildEdenCharacters } from './characters.js?v=24';
-import { createAudioEngine } from './audio.js?v=24';
-import { buildStorySystem } from './story.js?v=24';
+import { buildVegetation } from './vegetation.js?v=25';
+import { buildWildlife } from './wildlife.js?v=25';
+import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=25';
+import { buildEdenCharacters } from './characters.js?v=25';
+import { createAudioEngine } from './audio.js?v=25';
+import { buildStorySystem } from './story.js?v=25';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js?v=24';
-import { createFallEpilogue } from './epilogue.js?v=24';
-import { createMobileControls } from './mobile.js?v=24';
-import { createLevelMap } from './map.js?v=24';
-import { buildFruitSystem } from './fruits.js?v=24';
-import { createUnlocksSystem } from './unlocks.js?v=24';
+import { createCreationPrologue } from './prologue.js?v=25';
+import { createFallEpilogue } from './epilogue.js?v=25';
+import { createMobileControls } from './mobile.js?v=25';
+import { createLevelMap } from './map.js?v=25';
+import { buildFruitSystem } from './fruits.js?v=25';
+import { createUnlocksSystem } from './unlocks.js?v=25';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -67,7 +67,7 @@ if (water.forkGroup) terrainMesh.add(water.forkGroup);
 const vegetation = buildVegetation(scene);
 const wildlife = buildWildlife(scene);
 const characters = buildEdenCharacters(scene);
-const player = buildPlayer(scene, camera, canvas);
+const player = buildPlayer(scene, camera, canvas, { walkRadius: 132 }); // v25: roam farther, out into the southern four-river delta (was 97)
 player.setWildlife(wildlife);
 const audio = createAudioEngine();
 // Unlock the shared voice element on the very first tap/click/key so encounter

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight } from './level4_world.js?v=24';
+import { getTerrainHeight } from './level4_world.js?v=25';
 
 // ============================================================================
 // THE BOOK — Level 4 Cinematic Epilogue Movie: The Scattering of the Nations
@@ -8,42 +8,42 @@ import { getTerrainHeight } from './level4_world.js?v=24';
 // ============================================================================
 
 const DURATION = 66.17;
-const ENDCARD_START = 58.6;
+const ENDCARD_START = 60.0;
 const FADE_START = 63.8;
 
 // Exact measured BSB timestamps matching audio/level4/epilogue_babel_scatter.mp3
 const SUBTITLES = [
   {
     start: 1.8,
-    end: 16.9,
+    end: 17.2,
     tag: 'THE LORD COMES DOWN · GENESIS 11:5–6',
     verse: '“Then the LORD came down to see the city and the tower that the sons of men were building. And the LORD said, ‘If they have begun to do this as one people speaking the same language, then nothing they devise will be beyond them.’”',
     ref: 'Genesis 11:5–6 (BSB)',
   },
   {
-    start: 18.5,
-    end: 23.2,
+    start: 18.3,
+    end: 26.0,
     tag: 'THE CONFUSION OF TONGUES · GENESIS 11:7',
     verse: '“Come, let Us go down and confuse their language, so that they will not understand one another’s speech.”',
     ref: 'Genesis 11:7 (BSB)',
   },
   {
-    start: 25.2,
-    end: 32.5,
+    start: 27.7,
+    end: 35.2,
     tag: 'SCATTERED OVER ALL THE EARTH · GENESIS 11:8',
     verse: '“So the LORD scattered them from there over the face of all the earth, and they stopped building the city.”',
     ref: 'Genesis 11:8 (BSB)',
   },
   {
-    start: 34.2,
-    end: 44.8,
+    start: 36.5,
+    end: 47.3,
     tag: 'BABEL · GENESIS 11:9',
     verse: '“That is why it is called Babel, for there the LORD confused the language of the whole world, and from that place the LORD scattered them over the face of all the earth.”',
     ref: 'Genesis 11:9 (BSB)',
   },
   {
-    start: 47.4,
-    end: 57.8,
+    start: 49.6,
+    end: 59.9,
     tag: 'NEXT CHAPTER · THE LAND OF UZ · JOB 1:1',
     verse: '“There was a man in the land of Uz whose name was Job. And this man was blameless and upright, fearing God and shunning evil.”',
     ref: 'Job 1:1 (BSB)',

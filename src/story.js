@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight, getRiverCenterX } from './terrain.js?v=24';
+import { getTerrainHeight, getRiverCenterX } from './terrain.js?v=25';
 
 function makeStepBadgeTexture(num) {
   const c = document.createElement('canvas');
@@ -433,6 +433,21 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   let captionChunkTimers = [];
   let pillTimer = null;
   let speakingKey = null;
+  let speakingSince = 0;
+  let speakingFallback = false; // true when no voice clip is driving the end (10s fallback timer)
+
+  // True while a story narration is still being read aloud. Never sticks: clears when the clip
+  // (or its fallback) ends, or if the voice was stopped without a callback.
+  function isStoryReading() {
+    if (!speakingKey) return false;
+    const elapsed = performance.now() - speakingSince;
+    if (elapsed > 90000) { speakingKey = null; return false; }
+    if (!speakingFallback && elapsed > 1500 && audio && typeof audio.isVoicePlaying === 'function' && !audio.isVoicePlaying()) {
+      speakingKey = null;
+      return false;
+    }
+    return true;
+  }
   let climaxRunning = false;
   let climaxToken = 0;
   const greeted = new Set();
@@ -523,8 +538,10 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     const line = LINES[key];
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
+    speakingSince = performance.now();
+    speakingFallback = !(audio && audio.playVoice);
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=24';
+    const url = VOICE_BASE + line.file + '?v=25';
     if (audio.playVoice) {
       audio.playVoice(url, (name, interrupted) => {
         if (interrupted) return;
@@ -632,6 +649,8 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     const idx = getStepIndex(lm.id);
     // Strict sequential lock: block future steps
     if (idx > completedSteps) return false;
+    // Don't start the next story step while the previous Scripture is still being read aloud
+    if (idx === completedSteps && isStoryReading()) return false;
 
     if (lm.id === 'tree_of_knowledge') {
       if (idx === completedSteps) {
@@ -667,6 +686,8 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     const idx = getStepIndex(ch.id);
     // Strict sequential lock: block future steps
     if (idx > completedSteps) return false;
+    // Don't start the next story step while the previous Scripture is still being read aloud
+    if (idx === completedSteps && isStoryReading()) return false;
 
     const key = characterLineKey(ch);
     if (!key) return false;
@@ -883,6 +904,11 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     hasStoryTarget() { return !!(activeLandmark || activeCharacter); },
     getActivePrompt() {
       if (modalOpen) return null;
+      {
+        const st = getActiveStep();
+        const nextTarget = st && ((activeLandmark && activeLandmark.id === st.id) || (activeCharacter && activeCharacter.id === st.id));
+        if (nextTarget && isStoryReading()) return 'Listening to current Scripture…';
+      }
       if (activeLandmark) return activeLandmark.prompt;
       if (activeCharacter) return activeCharacter.prompt;
       if (lockedNearbyStep) {
@@ -1019,11 +1045,11 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       // 7. Auto-voice on arrival: ONLY for the current active step (Steps 1-9); Step 10 waits for E/Interact
       if (!modalOpen && !climaxRunning && activeStep) {
         if (activeLandmark && activeLandmark.id === activeStep.id && activeLandmark.id !== 'tree_of_knowledge' && !greeted.has(activeLandmark.id)) {
-          if (!speakingKey) interactWith(activeLandmark);
+          if (!isStoryReading()) interactWith(activeLandmark);
         } else if (!activeLandmark && activeCharacter && activeCharacter.id === activeStep.id) {
           const gk = activeCharacter.id + (currentStage >= 4 ? ':after' : '');
           const d = Math.hypot(playerPos.x - activeCharacter.pos.x, playerPos.z - activeCharacter.pos.z);
-          if (!greeted.has(gk) && d < Math.min(4.6, activeCharacter.radius) && !speakingKey) {
+          if (!greeted.has(gk) && d < Math.min(4.6, activeCharacter.radius) && !isStoryReading()) {
             interactWithCharacter(activeCharacter, false);
           }
         }
@@ -1034,6 +1060,12 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       let promptRide = false;
       let promptFruit = false;
       let promptLocked = false;
+      // Next step reached while the previous Scripture is still being read: gentle dimmed hint, no [E] action
+      const nextStepIsTarget = activeStep && ((activeLandmark && activeLandmark.id === activeStep.id) || (activeCharacter && activeCharacter.id === activeStep.id));
+      if (nextStepIsTarget && isStoryReading()) {
+        promptText = 'Listening to current Scripture…';
+        promptLocked = true;
+      }
       if (!promptText && lockedNearbyStep && activeStep) {
         promptText = `Complete Step ${completedSteps + 1} first (${activeStep.title})`;
         promptLocked = true;

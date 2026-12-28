@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight, getStreamCenterX, WORLD_RADIUS } from './level2_world.js?v=24';
+import { getTerrainHeight, getStreamCenterX, WORLD_RADIUS } from './level2_world.js?v=25';
 
 // ============================================================================
 // THE BOOK — Level 2 Story, Strict Sequential BSB Encounters (1 -> 8) & Map
@@ -202,6 +202,22 @@ export function buildLevel2Story(scene, audio, onModalChange) {
   let nearestPoint = null;
   let lockedNearbyPoint = null;
   let captionTimer = null;
+  let storyReading = false;      // true while the current step's Scripture narration is playing
+  let storyReadingSince = 0;
+  let storyReadingFallback = false;
+
+  // Never sticks: clears when the clip ends, when the fallback timer ends (muted/blocked audio),
+  // or if the voice was stopped without a callback.
+  function isStoryReading() {
+    if (!storyReading) return false;
+    const elapsed = performance.now() - storyReadingSince;
+    if (elapsed > 90000) { storyReading = false; return false; }
+    if (!storyReadingFallback && elapsed > 1500 && audio && typeof audio.isVoicePlaying === 'function' && !audio.isVoicePlaying()) {
+      storyReading = false;
+      return false;
+    }
+    return true;
+  }
   let pillTimer = null;
   let epiloguePending = false;
   let beaconsEnabled = true;
@@ -359,6 +375,8 @@ export function buildLevel2Story(scene, audio, onModalChange) {
     const idx = getStepIndex(pt.id);
     // Strict sequential lock: future steps CANNOT be triggered out of order!
     if (idx > completedSteps) return false;
+    // Don't start the next story step while the previous Scripture is still being read aloud
+    if (idx === completedSteps && isStoryReading()) return false;
 
     const isCurrent = idx === completedSteps;
     if (isCurrent) {
@@ -377,12 +395,18 @@ export function buildLevel2Story(scene, audio, onModalChange) {
     // Play BSB voiced MP3 + show non-blocking subtitle
     showCaption(pt.speaker, pt.verse);
     if (captionTimer) { clearTimeout(captionTimer); captionTimer = null; }
+    storyReading = true;
+    storyReadingSince = performance.now();
+    storyReadingFallback = !(audio && audio.playVoice);
 
     const shouldLaunchEpilogue = isCurrent && completedSteps === LEVEL2_POINTS.length && !epilogueLaunched;
     if (shouldLaunchEpilogue) epiloguePending = true;
 
-    const onVoiceEnd = () => {
+    const onVoiceEnd = (name, interrupted) => {
+      // Interrupted = another narration just started; that new narration owns the reading lock
+      if (interrupted) return;
       hideCaption();
+      storyReading = false;
       if (epiloguePending && !epilogueLaunched && epilogueLauncher) {
         epiloguePending = false;
         epilogueLaunched = true;
@@ -391,7 +415,7 @@ export function buildLevel2Story(scene, audio, onModalChange) {
     };
 
     if (audio && audio.playVoice) {
-      audio.playVoice(`${VOICE_BASE}${pt.file}?v=24`, onVoiceEnd, pt.id);
+      audio.playVoice(`${VOICE_BASE}${pt.file}?v=25`, onVoiceEnd, pt.id);
     } else {
       captionTimer = setTimeout(onVoiceEnd, 9000);
     }
@@ -528,7 +552,10 @@ export function buildLevel2Story(scene, audio, onModalChange) {
       let promptStr = null;
       let isLocked = false;
       if (!modalOpen) {
-        if (nearestPoint) {
+        if (nearestPoint && nearestPoint === activeStep && isStoryReading()) {
+          promptStr = 'Listening to current Scripture…';
+          isLocked = true;
+        } else if (nearestPoint) {
           promptStr = nearestPoint.prompt;
         } else if (lockedNearbyPoint && activeStep) {
           promptStr = `Complete Step ${completedSteps + 1} first (${activeStep.title})`;
@@ -597,6 +624,7 @@ export function buildLevel2Story(scene, audio, onModalChange) {
     }),
     getActivePrompt() {
       if (modalOpen) return null;
+      if (nearestPoint && nearestPoint === getActiveStep() && isStoryReading()) return 'Listening to current Scripture…';
       if (nearestPoint) return nearestPoint.prompt;
       if (lockedNearbyPoint) {
         const cur = getActiveStep();
@@ -639,7 +667,7 @@ export function createLevel2Map({ story, player, mounts, onToggle }) {
   let terrainCache = null;
 
   function worldToMap(x, z, w, h) {
-    const span = 148;
+    const span = 280; // v25: show the wider walkable area (was 148)
     return [
       ((x + span / 2) / span) * w,
       ((z + span / 2) / span) * h,
@@ -651,7 +679,7 @@ export function createLevel2Map({ story, player, mounts, onToggle }) {
     off.width = w;
     off.height = h;
     const ctx = off.getContext('2d');
-    const span = 148;
+    const span = 280; // v25: show the wider walkable area (was 148)
     const step = 4;
     for (let py = 0; py < h; py += step) {
       for (let px = 0; px < w; px += step) {

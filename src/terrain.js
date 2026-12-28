@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getDeltaCarve, FORK_START_Z } from './headwaters.js';
 
 // Deterministic hash & smooth 2D value noise
 function hash2(ix, iz) {
@@ -60,6 +61,8 @@ export function getRiverFactor(x, z) {
     mainF = Math.max(0, 1 - dist / (hw + 4.5));
     mainF = mainF * mainF * (3 - 2 * mainF);
   }
+  // Southern delta basin + four headwater passes count as river too (keeps trees/rocks out of the water)
+  if (z > FORK_START_Z - 12) mainF = Math.max(mainF, getDeltaCarve(x, z));
   return mainF;
 }
 
@@ -96,7 +99,7 @@ export function getTerrainHeight(x, z) {
     h += Math.pow(ringT, 1.65) * 44.0 * ridgeNoise;
   }
 
-  // Carve the River of Eden channel
+  // Carve the River of Eden channel (south of the delta split the single channel gives way to the four headwaters)
   const rx = getRiverCenterX(z);
   const hw = getRiverHalfWidth(z);
   const rDist = Math.abs(x - rx);
@@ -107,6 +110,16 @@ export function getTerrainHeight(x, z) {
       const smooth = t * t * (3 - 2 * t);
       const bedDepth = rDist < hw ? -2.2 : THREE.MathUtils.lerp(h, -1.6, smooth);
       h = THREE.MathUtils.lerp(h, bedDepth, smooth);
+    }
+  }
+
+  // Southern delta: open basin where the River of Eden splits, plus four level valley passes
+  // carrying Pishon, Gihon, Tigris and Euphrates BETWEEN the southern mountains (never uphill).
+  if (z > FORK_START_Z - 12) {
+    const delta = getDeltaCarve(x, z);
+    if (delta > 0) {
+      const bedY = -1.7;
+      if (h > bedY) h = THREE.MathUtils.lerp(h, bedY, delta);
     }
   }
 

@@ -2648,3 +2648,22 @@ a.btn-primary, a.btn-secondary {
   .unlocks-grid { grid-template-columns: 1fr; gap: 11px; }
   .unlocks-balance { font-size: 12px; padding: 5px 11px; }
 }
+
+
+/* v25: keep the [E] interact prompt fully above the voice caption (speaker name + verse) on every level */
+body.voice-speaking #interact-prompt,
+body:has(#voice-caption.visible) #interact-prompt {
+  bottom: 292px;
+}
+@media (max-width: 900px) {
+  body.voice-speaking #interact-prompt,
+  body:has(#voice-caption.visible) #interact-prompt {
+    bottom: 318px;
+  }
+}
+@media (max-height: 520px) {
+  body.voice-speaking #interact-prompt,
+  body:has(#voice-caption.visible) #interact-prompt {
+    bottom: 250px;
+  }
+}

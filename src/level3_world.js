@@ -567,7 +567,7 @@ export function buildLevel3World(scene, player, audio) {
   scene.add(cloudGroup);
 
   // ---- 2. Valley Terrain ----
-  const tGeo = new THREE.PlaneGeometry(180, 180, 120, 120);
+  const tGeo = new THREE.PlaneGeometry(340, 340, 200, 200); // v25: extended so the wider walkable area (radius 132) stays on solid terrain
   tGeo.rotateX(-Math.PI * 0.5);
   const pos = tGeo.attributes.position;
   const colors = new Float32Array(pos.count * 3);

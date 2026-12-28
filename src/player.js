@@ -484,6 +484,8 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
   const getTerrainHeight = opts.getTerrainHeight || defaultTerrainHeight;
   const WATER_LEVEL = typeof opts.waterLevel === 'number' ? opts.waterLevel : DEFAULT_WATER_LEVEL;
   const WORLD_RADIUS = typeof opts.worldRadius === 'number' ? opts.worldRadius : DEFAULT_WORLD_RADIUS;
+  // v25: walkable boundary radius (defaults to the old WORLD_RADIUS - 38 circle when not given)
+  const WALK_RADIUS = typeof opts.walkRadius === 'number' ? opts.walkRadius : WORLD_RADIUS - 38;
   const root = new THREE.Group();
   const startX = typeof opts.startX === 'number' ? opts.startX : 14;
   const startZ = typeof opts.startZ === 'number' ? opts.startZ : 24;
@@ -765,7 +767,7 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
     let px = m.position.x + rx * side;
     let pz = m.position.z + rz * side;
     const dist = Math.hypot(px, pz);
-    if (dist > WORLD_RADIUS - 38) {
+    if (dist > WALK_RADIUS) {
       px = m.position.x - rx * side;
       pz = m.position.z - rz * side;
     }
@@ -821,8 +823,8 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
       m.position.z += moveVec.z * speed * dt;
 
       const dist = Math.hypot(m.position.x, m.position.z);
-      if (dist > WORLD_RADIUS - 38) {
-        const clampR = WORLD_RADIUS - 38;
+      if (dist > WALK_RADIUS) {
+        const clampR = WALK_RADIUS;
         m.position.x = (m.position.x / dist) * clampR;
         m.position.z = (m.position.z / dist) * clampR;
       }
@@ -1065,8 +1067,8 @@ export function buildPlayer(scene, camera, domElement, opts = {}) {
 
         // Keep explorer inside the Eden valley ring
         const dist = Math.hypot(root.position.x, root.position.z);
-        if (dist > WORLD_RADIUS - 38) {
-          const clampR = WORLD_RADIUS - 38;
+        if (dist > WALK_RADIUS) {
+          const clampR = WALK_RADIUS;
           root.position.x = (root.position.x / dist) * clampR;
           root.position.z = (root.position.z / dist) * clampR;
         }

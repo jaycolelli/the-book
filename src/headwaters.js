@@ -1,9 +1,13 @@
 // Genesis 2:10–14 (BSB): "Now a river flowed out of Eden to water the garden, and from there it branched into four headwaters."
-// Shared shapes for the four southern headwaters (Pishon, Gihon, Tigris, Euphrates), used by the 3D river fork and the Level 1 Map.
+// Shared shapes for the four southern headwaters (Pishon, Gihon, Tigris, Euphrates), used by the 3D river fork,
+// the carved delta basin + valley passes in terrain.js, and the Level 1 Map.
 import { getRiverCenterX } from './terrain.js';
 
-export const FORK_START_Z = 73;   // branches leave the River of Eden here
-export const MAIN_RIVER_END_Z = 80; // the single River of Eden is drawn up to here, then splits
+// The split sits at the southern end of the walkable River of Eden canyon (the pilgrim can now walk out to radius 132),
+// so standing at the end of the canyon you look straight into the open delta where the river divides.
+export const FORK_START_Z = 84;     // branches leave the River of Eden here
+export const MAIN_RIVER_END_Z = 90; // the single River of Eden is drawn up to here, then splits
+export const DELTA_CENTER_Z = 89;   // centre of the open delta basin
 
 function bez(p0, p1, p2, p3, t) {
   const u = 1 - t;
@@ -20,20 +24,21 @@ export function getHeadwaterBranches() {
   const p0 = [getRiverCenterX(z0), z0];
   const slope = (getRiverCenterX(z0 + 0.5) - getRiverCenterX(z0 - 0.5));
   const dl = Math.hypot(slope, 1);
-  const p1 = [p0[0] + (slope / dl) * 11, p0[1] + (1 / dl) * 11];
+  const p1 = [p0[0] + (slope / dl) * 9, p0[1] + (1 / dl) * 9];
+  // Fan gently southward so all four channels stay in view from the end of the canyon
   const specs = [
-    { name: 'Pishon', end: [-66, 117], ctrl: [-52, 99] },
-    { name: 'Gihon', end: [-30, 119], ctrl: [-24, 102] },
-    { name: 'Tigris', end: [17, 119], ctrl: [12, 102] },
-    { name: 'Euphrates', end: [62, 117], ctrl: [50, 99] },
+    { name: 'Pishon', end: [-36, 125], ctrl: [-26, 99] },
+    { name: 'Gihon', end: [-13, 127], ctrl: [-10, 101] },
+    { name: 'Tigris', end: [7, 127], ctrl: [5, 101] },
+    { name: 'Euphrates', end: [27, 125], ctrl: [19, 99] },
   ];
-  const N = 64;
+  const N = 72;
   cache = specs.map((s) => {
     const pts = [];
     for (let i = 0; i <= N; i++) {
       const t = i / N;
       const [x, z] = bez(p0, p1, s.ctrl, s.end, t);
-      const hw = 4.6 - 1.5 * Math.min(1, t * 1.6);
+      const hw = 4.0 - 0.6 * Math.min(1, t * 1.8);
       pts.push([x, z, hw]);
     }
     return { name: s.name, pts };
@@ -67,4 +72,30 @@ export function branchPointAt(branch, t) {
   const z = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u;
   const tx = pts[i + 1][0] - pts[i][0], tz = pts[i + 1][1] - pts[i][1];
   return { x, z, tx, tz, hw: pts[i][2] };
+}
+
+// How strongly (x, z) lies inside the southern delta: 0 = untouched land, 1 = carved riverbed.
+//  - an open, flat delta basin around the split junction
+//  - four shallow riverbeds following the headwater curves, with the mountain ridges left standing between them
+export function getDeltaCarve(x, z) {
+  if (z < FORK_START_Z - 14) return 0;
+  const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  // fade the whole delta in south of the canyon so nothing upstream changes
+  const fadeIn = smooth((z - (FORK_START_Z - 12)) / 10);
+
+  // Open basin at the junction: wide, reaching well south so the split into four channels is seen from the canyon end
+  const jx = getRiverCenterX(DELTA_CENTER_Z);
+  const dzs = z - DELTA_CENTER_Z;
+  const rz = dzs < 0 ? 12 : 15;
+  const ex = (x - jx) / 17, ez = dzs / rz;
+  const e = Math.hypot(ex, ez);
+  let basin = 1 - smooth((e - 0.66) / 0.34);
+
+  let chan = 0;
+  for (const br of getHeadwaterBranches()) {
+    const bd = branchDistance(br, x, z);
+    const bank = bd.hw + 2.8;
+    if (bd.dist < bank) chan = Math.max(chan, 1 - smooth((bd.dist - bd.hw * 0.8) / (bank - bd.hw * 0.8)));
+  }
+  return Math.max(basin, chan) * fadeIn;
 }
