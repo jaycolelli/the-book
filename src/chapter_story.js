@@ -47,6 +47,8 @@ export function buildChapterStory(scene, audio, cfg, getTerrainHeight, onModalCh
   let epiloguePending = false;
   let rideBridge = null;
   let fruitBridge = null;
+  let minigameBridge = null;
+  const heardSteps = new Set();
 
   let storyReading = false;
   let storyReadingSince = 0;
@@ -196,23 +198,52 @@ export function buildChapterStory(scene, audio, cfg, getTerrainHeight, onModalCh
     updateQuestHud();
   }
 
+  function completeCurrentStep(pt) {
+    if (!discovered.has(pt.id)) {
+      discovered.add(pt.id);
+      journalEntries.push(pt);
+    }
+    completedSteps = Math.min(POINTS.length, completedSteps + 1);
+    renderJournal();
+    updateQuestHud();
+    if (audio && audio.playDiscoveryChime) audio.playDiscoveryChime();
+    flashJournalPill(`✦ Step ${completedSteps}/${POINTS.length} · ${pt.ref}`);
+    if (completedSteps === POINTS.length && !epilogueLaunched && epilogueLauncher) {
+      epilogueLaunched = true;
+      setTimeout(() => epilogueLauncher(), 450);
+    }
+  }
+
+  function launchStepChallenge(pt, idx) {
+    if (!minigameBridge) {
+      completeCurrentStep(pt);
+      return;
+    }
+    minigameBridge.startForStep({
+      stepId: pt.id,
+      stepIndex: idx,
+      ref: pt.ref,
+      onWin: () => completeCurrentStep(pt),
+      onFail: () => {
+        flashJournalPill(`Return to Step ${idx + 1}’s golden beacon to try again`);
+      },
+    });
+  }
+
   function triggerPoint(pt) {
     if (!pt) return false;
+    if (minigameBridge && minigameBridge.isActive && minigameBridge.isActive()) return false;
     const idx = getStepIndex(pt.id);
     if (idx > completedSteps) return false;
     if (idx === completedSteps && isStoryReading()) return false;
 
     const isCurrent = idx === completedSteps;
-    if (isCurrent) {
-      discovered.add(pt.id);
-      journalEntries.push(pt);
-      completedSteps = Math.min(POINTS.length, completedSteps + 1);
-      renderJournal();
-      updateQuestHud();
-      if (audio && audio.playDiscoveryChime) audio.playDiscoveryChime();
-      flashJournalPill(`✦ Step ${completedSteps}/${POINTS.length} · ${pt.ref}`);
-    } else {
-      if (audio && audio.playDiscoveryChime) audio.playDiscoveryChime();
+    if (audio && audio.playDiscoveryChime) audio.playDiscoveryChime();
+
+    // If player already heard this step's verse (e.g. returning after being stopped), launch challenge directly
+    if (isCurrent && minigameBridge && heardSteps.has(pt.id)) {
+      launchStepChallenge(pt, idx);
+      return true;
     }
 
     showCaption(pt.speaker, pt.verse);
@@ -221,24 +252,20 @@ export function buildChapterStory(scene, audio, cfg, getTerrainHeight, onModalCh
     storyReadingSince = performance.now();
     storyReadingFallback = !(audio && audio.playVoice) || (audio && audio.isMuted && audio.isMuted());
 
-    const shouldLaunchEpilogue = isCurrent && completedSteps === POINTS.length && !epilogueLaunched;
-    if (shouldLaunchEpilogue) epiloguePending = true;
-
     const onVoiceEnd = (name, interrupted) => {
       if (interrupted) return;
       hideCaption();
       storyReading = false;
-      if (epiloguePending && !epilogueLaunched && epilogueLauncher) {
-        epiloguePending = false;
-        epilogueLaunched = true;
-        epilogueLauncher();
+      if (isCurrent) {
+        heardSteps.add(pt.id);
+        launchStepChallenge(pt, idx);
       }
     };
 
     if (audio && audio.playVoice && !storyReadingFallback) {
-      audio.playVoice(`${VOICE_BASE}${pt.file}?v=37`, onVoiceEnd, pt.id);
+      audio.playVoice(`${VOICE_BASE}${pt.file}?v=38`, onVoiceEnd, pt.id);
     } else {
-      captionTimer = setTimeout(() => onVoiceEnd(pt.id, false), 6500);
+      captionTimer = setTimeout(() => onVoiceEnd(pt.id, false), 3200);
     }
     return true;
   }
@@ -385,6 +412,8 @@ export function buildChapterStory(scene, audio, cfg, getTerrainHeight, onModalCh
     setEpilogueLauncher: (fn) => { epilogueLauncher = fn; },
     setRideBridge: (b) => { rideBridge = b; },
     setFruitBridge: (b) => { fruitBridge = b; },
+    setMinigameBridge: (b) => { minigameBridge = b; },
+    triggerPoint,
     getActiveStepPos: () => {
       const s = getActiveStep();
       if (!s) return null;
@@ -422,7 +451,7 @@ export function buildChapterStory(scene, audio, cfg, getTerrainHeight, onModalCh
 }
 
 // ---- Unified Chapter Map & Scripture (±140m) ----
-export function createChapterMap({ story, player, world, cfg, onToggle }) {
+export function createChapterMap({ story, player, world, cfg, minigames, onToggle }) {
   const modal = document.getElementById('map-modal');
   const canvas = document.getElementById('map-canvas');
   const listEl = document.getElementById('map-list');
@@ -451,8 +480,20 @@ export function createChapterMap({ story, player, world, cfg, onToggle }) {
         </div>
         <div class="map-item-ref">${it.ref}</div>
         ${verseHtml}
+        ${it.done && minigames ? `<button class="map-replay-btn" data-replay-id="${it.id}" data-replay-idx="${it.stepNum - 1}" data-replay-ref="${it.ref}" type="button">▶ Replay Challenge</button>` : ''}
       </li>`;
     }).join('');
+    if (minigames) {
+      listEl.querySelectorAll('.map-replay-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-replay-id');
+          const idx = Number(btn.getAttribute('data-replay-idx') || 0);
+          const ref = btn.getAttribute('data-replay-ref') || '';
+          close();
+          minigames.startForStep({ stepId: id, stepIndex: idx, ref, replay: true });
+        });
+      });
+    }
   }
 
   function drawMap(elapsed = 0) {

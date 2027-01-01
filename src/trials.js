@@ -10,7 +10,7 @@ import {
   playMasteryChime,
   showMasteryToast,
   formatStarsHtml,
-} from './mastery.js?v=37';
+} from './mastery.js?v=38';
 
 // Custom-named, story-matched Signature Playable Trial for every level 1..40
 export const LEVEL_TRIALS = {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildBackgroundTownsfolk } from './chapter_npcs.js?v=37';
+import { buildBackgroundTownsfolk } from './chapter_npcs.js?v=38';
 
 // ============================================================================
 // THE BOOK — Chapter III: Noah's Ark & the Great Flood (Genesis 6–9)

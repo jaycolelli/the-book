@@ -7,20 +7,21 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildTerrain, getRiverFactor, getTerrainHeight } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildSkyAndLighting } from './sky.js';
-import { buildVegetation } from './vegetation.js?v=37';
-import { buildWildlife } from './wildlife.js?v=37';
-import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=37';
-import { buildEdenCharacters } from './characters.js?v=37';
-import { createAudioEngine } from './audio.js?v=37';
-import { buildStorySystem } from './story.js?v=37';
+import { buildVegetation } from './vegetation.js?v=38';
+import { buildWildlife } from './wildlife.js?v=38';
+import { buildPlayer, loadSavedCharacter, saveCharacter, PRESETS, normalizeConfig } from './player.js?v=38';
+import { buildEdenCharacters } from './characters.js?v=38';
+import { createAudioEngine } from './audio.js?v=38';
+import { buildStorySystem } from './story.js?v=38';
 import { createCharacterCreator } from './creator.js';
-import { createCreationPrologue } from './prologue.js?v=37';
-import { createFallEpilogue } from './epilogue.js?v=37';
-import { createMobileControls } from './mobile.js?v=37';
-import { createLevelMap } from './map.js?v=37';
-import { buildFruitSystem } from './fruits.js?v=37';
-import { createUnlocksSystem } from './unlocks.js?v=37';
-import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=37';
+import { createCreationPrologue } from './prologue.js?v=38';
+import { createFallEpilogue } from './epilogue.js?v=38';
+import { createMobileControls } from './mobile.js?v=38';
+import { createLevelMap } from './map.js?v=38';
+import { buildFruitSystem } from './fruits.js?v=38';
+import { createUnlocksSystem } from './unlocks.js?v=38';
+import { createMinigameManager } from './minigames.js?v=38';
+import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=38';
 
 const canvas = document.getElementById('game-canvas');
 
@@ -349,6 +350,7 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
   composer.setSize(w, h);
+  if (typeof minigames !== 'undefined' && minigames) minigames.resize(w, h);
 });
 
 // Main animation loop
@@ -357,6 +359,11 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
+
+  if (typeof minigames !== 'undefined' && minigames && minigames.isActive()) {
+    minigames.updateAndRender(dt, renderer);
+    return;
+  }
 
   // Live cinematic orbiting camera behind Title Screen
   if (phase === 'title') {
@@ -397,8 +404,26 @@ function animate() {
 }
 
 // Interactive Level Map & Accomplished Checklist
+const mgHudEl = document.getElementById('hud');
+const mgMobileEl = document.getElementById('mobile-controls');
+const minigames = createMinigameManager({
+  levelId: 1,
+  audio,
+  onActiveChange: (isActive) => {
+    if (phase === 'playing') {
+      player.setControlsEnabled(!isActive && !story.isModalOpen() && !levelMap.isOpen() && !(unlocks && unlocks.isOpen()));
+    }
+    if (player.resetInput) player.resetInput();
+    if (mobile && mobile.reset) mobile.reset();
+    if (mgHudEl) mgHudEl.classList.toggle('hidden', isActive || phase !== 'playing');
+    if (mgMobileEl) mgMobileEl.classList.toggle('hidden', isActive);
+  },
+});
+story.setMinigameBridge(minigames);
+
 const levelMap = createLevelMap({
   story,
+  minigames,
   player,
   wildlife,
   characters,
@@ -481,3 +506,5 @@ window.__theBook = {
     if (e.key === 'Escape' && !menu.classList.contains('hidden')) close();
   });
 })();
+
+window.__LEVEL1__ = { story, player, levelMap, minigames, getPhase: () => phase };

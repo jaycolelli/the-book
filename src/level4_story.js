@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight, getRiverCenterX } from './level4_world.js?v=37';
+import { getTerrainHeight, getRiverCenterX } from './level4_world.js?v=38';
 
 // ============================================================================
 // THE BOOK — Level 4 Story & Unified Map (Genesis 10–11, 100% BSB)
@@ -158,6 +158,8 @@ export function buildLevel4Story(scene, audio, onModalChange) {
   let epiloguePending = false;
   let rideBridge = null;
   let fruitBridge = null;
+  let minigameBridge = null;
+  const heardSteps = new Set();
   let nearestPoint = null;
   let lockedNearbyPoint = null;
   let captionTimer = null;
@@ -328,52 +330,73 @@ export function buildLevel4Story(scene, audio, onModalChange) {
     updateQuestHud();
   }
 
+  function completeCurrentStep(pt) {
+    if (!discovered.has(pt.id)) {
+      discovered.add(pt.id);
+      journalEntries.push(pt);
+    }
+    completedSteps = Math.min(LEVEL4_POINTS.length, completedSteps + 1);
+    renderJournal();
+    updateQuestHud();
+    if (audio && audio.playDiscoveryChime) audio.playDiscoveryChime();
+    flashJournalPill(`✦ Step ${completedSteps}/${LEVEL4_POINTS.length} · ${pt.ref}`);
+    if (completedSteps === LEVEL4_POINTS.length && !epilogueLaunched && epilogueLauncher) {
+      epilogueLaunched = true;
+      setTimeout(() => epilogueLauncher(), 450);
+    }
+  }
+
+  function launchStepChallenge(pt, idx) {
+    if (!minigameBridge) {
+      completeCurrentStep(pt);
+      return;
+    }
+    minigameBridge.startForStep({
+      stepId: pt.id,
+      stepIndex: idx,
+      ref: pt.ref,
+      onWin: () => completeCurrentStep(pt),
+      onFail: () => {
+        flashJournalPill(`Return to Step ${idx + 1}’s golden beacon to try again`);
+      },
+    });
+  }
+
   function triggerPoint(pt) {
     if (!pt) return false;
+    if (minigameBridge && minigameBridge.isActive && minigameBridge.isActive()) return false;
     const idx = getStepIndex(pt.id);
-    // Strict sequential lock: future steps CANNOT be triggered out of order!
     if (idx > completedSteps) return false;
-    // Don't start the next story step while the previous Scripture is still being read aloud
     if (idx === completedSteps && isStoryReading()) return false;
 
     const isCurrent = idx === completedSteps;
-    if (isCurrent) {
-      discovered.add(pt.id);
-      journalEntries.push(pt);
-      completedSteps = Math.min(LEVEL4_POINTS.length, completedSteps + 1);
-      renderJournal();
-      updateQuestHud();
-      if (audio && audio.playDiscoveryChime) audio.playDiscoveryChime();
-      flashJournalPill(`✦ Step ${completedSteps}/${LEVEL4_POINTS.length} · ${pt.ref}`);
-    } else {
-      if (audio && audio.playDiscoveryChime) audio.playDiscoveryChime();
+    if (audio && audio.playDiscoveryChime) audio.playDiscoveryChime();
+
+    if (isCurrent && minigameBridge && heardSteps.has(pt.id)) {
+      launchStepChallenge(pt, idx);
+      return true;
     }
 
     showCaption(pt.speaker, pt.verse);
     if (captionTimer) { clearTimeout(captionTimer); captionTimer = null; }
     storyReading = true;
     storyReadingSince = performance.now();
-    storyReadingFallback = !(audio && audio.playVoice);
-
-    const shouldLaunchEpilogue = isCurrent && completedSteps === LEVEL4_POINTS.length && !epilogueLaunched;
-    if (shouldLaunchEpilogue) epiloguePending = true;
+    storyReadingFallback = !(audio && audio.playVoice) || (audio && audio.isMuted && audio.isMuted());
 
     const onVoiceEnd = (name, interrupted) => {
-      // Interrupted = another narration just started; that new narration owns the reading lock
       if (interrupted) return;
       hideCaption();
       storyReading = false;
-      if (epiloguePending && !epilogueLaunched && epilogueLauncher) {
-        epiloguePending = false;
-        epilogueLaunched = true;
-        epilogueLauncher();
+      if (isCurrent) {
+        heardSteps.add(pt.id);
+        launchStepChallenge(pt, idx);
       }
     };
 
-    if (audio && audio.playVoice) {
-      audio.playVoice(`${VOICE_BASE}${pt.file}?v=37`, onVoiceEnd, pt.id);
+    if (audio && audio.playVoice && !storyReadingFallback) {
+      audio.playVoice(`${VOICE_BASE}${pt.file}?v=38`, onVoiceEnd, pt.id);
     } else {
-      captionTimer = setTimeout(onVoiceEnd, 9000);
+      captionTimer = setTimeout(() => onVoiceEnd(pt.id, false), 3200);
     }
     return true;
   }
@@ -545,6 +568,8 @@ export function buildLevel4Story(scene, audio, onModalChange) {
     setEpilogueLauncher: (fn) => { epilogueLauncher = fn; },
     setRideBridge: (b) => { rideBridge = b; },
     setFruitBridge: (b) => { fruitBridge = b; },
+    setMinigameBridge: (b) => { minigameBridge = b; },
+    triggerPoint,
     getActiveStepPos: () => {
       const s = getActiveStep();
       if (!s) return null;
@@ -595,7 +620,7 @@ export function buildLevel4Story(scene, audio, onModalChange) {
 // ============================================================================
 // Level 4 Interactive Top-Down Map (8/8 Sequential Plain of Shinar & Babel Map)
 // ============================================================================
-export function createLevel4Map({ story, player, mounts, onToggle }) {
+export function createLevel4Map({ story, player, mounts, onToggle , minigames }) {
   const modal = document.getElementById('map-modal');
   const canvas = document.getElementById('map-canvas');
   const badge = document.getElementById('map-progress-badge');

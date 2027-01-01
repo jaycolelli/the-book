@@ -1,15 +1,16 @@
 import * as THREE from 'three';
-import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=37';
-import { createAudioEngine } from './audio.js?v=37';
-import { createMobileControls } from './mobile.js?v=37';
-import { buildChapterWorld, WORLD_RADIUS, WALK_RADIUS, WATER_LEVEL } from './chapter_world.js?v=37';
-import { buildChapterStory, createChapterMap } from './chapter_story.js?v=37';
-import { createChapterEpilogue } from './chapter_epilogue.js?v=37';
-import { createUnlocksSystem } from './unlocks.js?v=37';
-import { getChapterMeta, getNextChapterMeta } from './chapters/registry.js?v=37';
-import { initChaptersNav } from './chapters_nav.js?v=37';
-import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=37';
-import { createActionHazardsSystem } from './action_hazards.js?v=37';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=38';
+import { createAudioEngine } from './audio.js?v=38';
+import { createMobileControls } from './mobile.js?v=38';
+import { buildChapterWorld, WORLD_RADIUS, WALK_RADIUS, WATER_LEVEL } from './chapter_world.js?v=38';
+import { buildChapterStory, createChapterMap } from './chapter_story.js?v=38';
+import { createChapterEpilogue } from './chapter_epilogue.js?v=38';
+import { createUnlocksSystem } from './unlocks.js?v=38';
+import { getChapterMeta, getNextChapterMeta } from './chapters/registry.js?v=38';
+import { initChaptersNav } from './chapters_nav.js?v=38';
+import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=38';
+import { createActionHazardsSystem } from './action_hazards.js?v=38';
+import { createMinigameManager } from './minigames.js?v=38';
 
 // ============================================================================
 // THE BOOK — Universal 3D Chapter Engine (play.html?level=N)
@@ -26,7 +27,7 @@ async function boot() {
 
   let mod;
   try {
-    mod = await import(`./chapters/level${pad}.js?v=37`);
+    mod = await import(`./chapters/level${pad}.js?v=38`);
   } catch (err) {
     console.error('Failed to load chapter module:', err);
     document.getElementById('title-heading').textContent = `Level ${levelId} Coming Soon`;
@@ -92,14 +93,14 @@ async function boot() {
 
   const audioBase = cfg.audioBase || `audio/ch${pad}/`;
   const audio = createAudioEngine({
-    epilogueSrc: `${audioBase}epilogue.mp3?v=37`,
-    primeVoiceSrc: `${audioBase}s1.mp3?v=37`,
+    epilogueSrc: `${audioBase}epilogue.mp3?v=38`,
+    primeVoiceSrc: `${audioBase}s1.mp3?v=38`,
     skipProloguePreload: true,
   });
 
   // Build world first to get exact terrain sampler
   // We need player reference for world harvests, so build player with terrain sampler
-  const { createTerrainSampler } = await import('./chapter_world.js?v=37');
+  const { createTerrainSampler } = await import('./chapter_world.js?v=38');
   const sampler = createTerrainSampler(cfg);
 
   const spawn = cfg.spawn || { x: -18, z: 26, facing: Math.PI * 0.8 };
@@ -215,11 +216,28 @@ async function boot() {
     story.setModalOpen(false);
   }
 
+  const hudEl = document.getElementById('hud');
+  const mobileEl = document.getElementById('mobile-controls');
+  const minigames = createMinigameManager({
+    levelId,
+    audio,
+    onActiveChange: (isActive) => {
+      story.setModalOpen(isActive);
+      if (player.setControlsEnabled) player.setControlsEnabled(!isActive && phase === 'playing');
+      if (player.resetInput) player.resetInput();
+      if (mobile && mobile.reset) mobile.reset();
+      if (hudEl) hudEl.classList.toggle('hidden', isActive || phase !== 'playing');
+      if (mobileEl) mobileEl.classList.toggle('hidden', isActive);
+    },
+  });
+  story.setMinigameBridge(minigames);
+
   const levelMap = createChapterMap({
     story,
     player,
     world,
     cfg,
+    minigames,
     onToggle: (open) => {
       if (open && unlocks && unlocks.isOpen()) unlocks.close();
       if (open && chaptersNav && chaptersNav.isOpen()) chaptersNav.close();
@@ -324,6 +342,7 @@ async function boot() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    if (minigames) minigames.resize(window.innerWidth, window.innerHeight);
   });
 
   const clock = new THREE.Clock();
@@ -333,6 +352,11 @@ async function boot() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     elapsed += dt;
+
+    if (minigames && minigames.isActive()) {
+      minigames.updateAndRender(dt, renderer);
+      return;
+    }
 
     const isHarvestActive = phase === 'playing'
       && !story.isModalOpen()
@@ -375,6 +399,7 @@ async function boot() {
     unlocks,
     hiddenScrolls,
     actionHazards,
+    minigames,
     epilogue,
     camera,
     getPhase: () => phase,

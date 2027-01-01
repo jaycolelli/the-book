@@ -3,11 +3,11 @@ import {
   getTerrainHeight, getRiverCenterX, getRiverHalfWidth, getStreamCenterZ,
   noise2D, WATER_LEVEL, WORLD_RADIUS,
 } from './terrain.js';
-import { getHeadwaterBranches, branchDistance, MAIN_RIVER_END_Z } from './headwaters.js?v=37';
+import { getHeadwaterBranches, branchDistance, MAIN_RIVER_END_Z } from './headwaters.js?v=38';
 
 const MAP_EXTENT = 140; // v25: show the wider walkable area incl. the southern four-river delta (was 112) // world units from center to each map edge
 
-export function createLevelMap({ story, player, wildlife, characters, canOpen, onOpenChange }) {
+export function createLevelMap({ story, player, wildlife, characters, minigames, canOpen, onOpenChange }) {
   const modal = document.getElementById('map-modal');
   const canvas = document.getElementById('map-canvas');
   const listEl = document.getElementById('map-checklist');
@@ -155,6 +155,18 @@ export function createLevelMap({ story, player, wildlife, characters, canOpen, o
       li.addEventListener('pointerenter', () => { highlightId = p.id; syncHighlight(); });
       li.addEventListener('pointerleave', () => { if (highlightId === p.id) { highlightId = null; syncHighlight(); } });
       li.addEventListener('click', () => { highlightId = highlightId === p.id ? null : p.id; syncHighlight(); });
+      if (item.done && minigames) {
+        const rb = document.createElement('button');
+        rb.type = 'button';
+        rb.className = 'map-replay-btn';
+        rb.textContent = '▶ Replay Challenge';
+        rb.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          close();
+          minigames.startForStep({ stepId: item.id, stepIndex: (item.stepNum || 1) - 1, ref: item.ref || '', replay: true });
+        });
+        li.appendChild(rb);
+      }
       listEl.appendChild(li);
     });
     if (story && story.hasEpiloguePromise && story.hasEpiloguePromise()) {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTerrainHeight, getRiverCenterX } from './terrain.js?v=37';
+import { getTerrainHeight, getRiverCenterX } from './terrain.js?v=38';
 
 function makeStepBadgeTexture(num) {
   const c = document.createElement('canvas');
@@ -263,6 +263,8 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
   let ride = null;
   let fruit = null;
   let epilogueLauncher = null;
+  let minigameBridge = null;
+  const heardSteps = new Set();
   let epiloguePromiseUnlocked = false;
 
   function syncStageFromSteps() {
@@ -539,10 +541,10 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (!line) { if (onDone) onDone(false); return; }
     speakingKey = key;
     speakingSince = performance.now();
-    speakingFallback = !(audio && audio.playVoice);
+    speakingFallback = !(audio && audio.playVoice) || (audio && audio.isMuted && audio.isMuted());
     showCaption(line);
-    const url = VOICE_BASE + line.file + '?v=37';
-    if (audio.playVoice) {
+    const url = VOICE_BASE + line.file + '?v=38';
+    if (audio.playVoice && !speakingFallback) {
       audio.playVoice(url, (name, interrupted) => {
         if (interrupted) return;
         if (speakingKey === key) speakingKey = null;
@@ -550,7 +552,7 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
         if (onDone) onDone(interrupted);
       }, key);
     } else {
-      setTimeout(() => { speakingKey = null; hideCaption(); if (onDone) onDone(false); }, 10000);
+      setTimeout(() => { speakingKey = null; hideCaption(); if (onDone) onDone(false); }, 3200);
     }
   }
 
@@ -644,30 +646,69 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     if (characters && characters.setFallen) characters.setFallen(false, true);
   }
 
+  function launchStepChallenge(stepId, idx, ref, onWinComplete) {
+    if (!minigameBridge) {
+      onWinComplete();
+      return;
+    }
+    minigameBridge.startForStep({
+      stepId,
+      stepIndex: idx,
+      ref,
+      onWin: onWinComplete,
+      onFail: () => {
+        showJournalPill(`Return to Step ${idx + 1}’s golden beacon to try again`);
+      },
+    });
+  }
+
   function interactWith(lm) {
     if (!lm || climaxRunning) return false;
+    if (minigameBridge && minigameBridge.isActive && minigameBridge.isActive()) return false;
     const idx = getStepIndex(lm.id);
-    // Strict sequential lock: block future steps
     if (idx > completedSteps) return false;
-    // Don't start the next story step while the previous Scripture is still being read aloud
     if (idx === completedSteps && isStoryReading()) return false;
 
     if (lm.id === 'tree_of_knowledge') {
       if (idx === completedSteps) {
-        greeted.add(lm.id);
-        if (epilogueLauncher) epilogueLauncher();
-        else startClimax();
+        const winFinal = () => {
+          greeted.add(lm.id);
+          discoverLandmark(lm);
+          if (epilogueLauncher) epilogueLauncher();
+          else startClimax();
+        };
+        if (minigameBridge && heardSteps.has(lm.id)) {
+          launchStepChallenge(lm.id, idx, lm.ref, winFinal);
+          return true;
+        }
+        audio.playDiscoveryChime();
+        speak('climax_serpent', () => {
+          heardSteps.add(lm.id);
+          launchStepChallenge(lm.id, idx, lm.ref, winFinal);
+        });
         return true;
       }
-      // Free-roam revisit after completion
       audio.playDiscoveryChime();
       speak('climax_serpent');
       return true;
     }
 
-    greeted.add(lm.id);
     audio.playDiscoveryChime();
-    if (idx === completedSteps) discoverLandmark(lm);
+    if (idx === completedSteps) {
+      const winStep = () => {
+        greeted.add(lm.id);
+        discoverLandmark(lm);
+      };
+      if (minigameBridge && heardSteps.has(lm.id)) {
+        launchStepChallenge(lm.id, idx, lm.ref, winStep);
+        return true;
+      }
+      speak(lm.id, () => {
+        heardSteps.add(lm.id);
+        launchStepChallenge(lm.id, idx, lm.ref, winStep);
+      });
+      return true;
+    }
     speak(lm.id);
     return true;
   }
@@ -683,15 +724,13 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
 
   function interactWithCharacter(ch, manual = true) {
     if (!ch || climaxRunning) return false;
+    if (minigameBridge && minigameBridge.isActive && minigameBridge.isActive()) return false;
     const idx = getStepIndex(ch.id);
-    // Strict sequential lock: block future steps
     if (idx > completedSteps) return false;
-    // Don't start the next story step while the previous Scripture is still being read aloud
     if (idx === completedSteps && isStoryReading()) return false;
 
     const key = characterLineKey(ch);
     if (!key) return false;
-    greeted.add(ch.id + (currentStage >= 4 ? ':after' : ''));
     if (speakingKey === key && !manual) return false;
 
     if (ch.kind === 'divine') {
@@ -700,15 +739,28 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
       audio.playDiscoveryChime();
     }
 
-    if (ch.card && !journaledChars.has(key)) {
-      journaledChars.add(key);
-      charJournal.push({ key, title: ch.card.title, tag: ch.card.tag, verse: ch.card.verse, ref: ch.card.ref });
-    }
     if (idx === completedSteps) {
-      advanceStep(idx, STORY_SEQUENCE[idx].ref);
-    } else {
-      updateJournalUI();
+      const winChar = () => {
+        greeted.add(ch.id + (currentStage >= 4 ? ':after' : ''));
+        if (ch.card && !journaledChars.has(key)) {
+          journaledChars.add(key);
+          charJournal.push({ key, title: ch.card.title, tag: ch.card.tag, verse: ch.card.verse, ref: ch.card.ref });
+        }
+        advanceStep(idx, STORY_SEQUENCE[idx].ref);
+      };
+      if (minigameBridge && heardSteps.has(ch.id)) {
+        launchStepChallenge(ch.id, idx, STORY_SEQUENCE[idx].ref, winChar);
+        return true;
+      }
+      speak(key, () => {
+        heardSteps.add(ch.id);
+        launchStepChallenge(ch.id, idx, STORY_SEQUENCE[idx].ref, winChar);
+      });
+      return true;
     }
+
+    greeted.add(ch.id + (currentStage >= 4 ? ':after' : ''));
+    updateJournalUI();
     speak(key);
     return true;
   }
@@ -855,6 +907,15 @@ export function buildStorySystem(scene, audio, sky, characters, onModalToggle) {
     setRideBridge(bridge) { ride = bridge; },
     setFruitBridge(bridge) { fruit = bridge; },
     setEpilogueLauncher(fn) { epilogueLauncher = fn; },
+    setMinigameBridge(b) { minigameBridge = b; },
+    getCompletedSteps() { return completedSteps; },
+    triggerStepById(id) {
+      const lm = landmarks.find((l) => l.id === id);
+      if (lm) return interactWith(lm);
+      const ch = characters && characters.list ? characters.list.find((c) => c.id === id) : null;
+      if (ch) return interactWithCharacter(ch, true);
+      return false;
+    },
     completeChapterFromEpilogue,
     restoreBrightEden,
     hasEpiloguePromise() { return epiloguePromiseUnlocked; },

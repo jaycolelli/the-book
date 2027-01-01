@@ -5,7 +5,7 @@
 // ============================================================================
 
 import * as THREE from 'three';
-import { showMasteryToast } from './mastery.js?v=37';
+import { showMasteryToast } from './mastery.js?v=38';
 
 const LIGHTNING_LEVELS = new Set([5, 12, 13, 14, 29, 30, 39, 40]);
 const BOULDER_LEVELS = new Set([7, 16, 17, 18, 20, 24, 28, 32]);

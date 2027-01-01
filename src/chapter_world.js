@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadBlessings, saveBlessings } from './unlocks.js?v=37';
+import { loadBlessings, saveBlessings } from './unlocks.js?v=38';
 import {
   BIOME_PROFILES,
   resolveBiomeStyle,
@@ -9,8 +9,8 @@ import {
   buildBedouinRidgeTent,
   addBiomeHorizonAndClouds,
   addEraBuildings,
-} from './chapter_biomes.js?v=37';
-import { buildChapterNPCs, buildBackgroundTownsfolk } from './chapter_npcs.js?v=37';
+} from './chapter_biomes.js?v=38';
+import { buildChapterNPCs, buildBackgroundTownsfolk } from './chapter_npcs.js?v=38';
 
 // ============================================================================
 // THE BOOK — Reusable 3D Biblical Biome & Set-Piece World Generator

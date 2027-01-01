@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildBackgroundTownsfolk } from './chapter_npcs.js?v=37';
+import { buildBackgroundTownsfolk } from './chapter_npcs.js?v=38';
 
 // ============================================================================
 // THE BOOK — Level 2 World: "East of Eden — Cain & Abel" (Genesis 4–5)

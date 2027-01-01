@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=37';
-import { createAudioEngine } from './audio.js?v=37';
-import { createMobileControls } from './mobile.js?v=37';
-import { buildLevel4World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level4_world.js?v=37';
-import { buildLevel4Story, createLevel4Map } from './level4_story.js?v=37';
-import { createBabelScatterEpilogue } from './level4_epilogue.js?v=37';
-import { createUnlocksSystem } from './unlocks.js?v=37';
-import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=37';
+import { buildPlayer, loadSavedCharacter, PRESETS, normalizeConfig } from './player.js?v=38';
+import { createAudioEngine } from './audio.js?v=38';
+import { createMobileControls } from './mobile.js?v=38';
+import { buildLevel4World, getTerrainHeight, WATER_LEVEL, WORLD_RADIUS } from './level4_world.js?v=38';
+import { buildLevel4Story, createLevel4Map } from './level4_story.js?v=38';
+import { createBabelScatterEpilogue } from './level4_epilogue.js?v=38';
+import { createUnlocksSystem } from './unlocks.js?v=38';
+import { createMinigameManager } from './minigames.js?v=38';
+import { attachHiddenScrolls, bindCompleteModalMastery } from './mastery.js?v=38';
 
 // ============================================================================
 // THE BOOK — Chapter IV: The Tower of Babel (Genesis 10–11)
@@ -25,8 +26,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 460);
 
 const audio = createAudioEngine({
-  epilogueSrc: 'audio/level4/epilogue_babel_scatter.mp3?v=37',
-  primeVoiceSrc: 'audio/level4/p1_nations.mp3?v=37',
+  epilogueSrc: 'audio/level4/epilogue_babel_scatter.mp3?v=38',
+  primeVoiceSrc: 'audio/level4/p1_nations.mp3?v=38',
   skipProloguePreload: true,
 });
 
@@ -151,7 +152,24 @@ function closeControls() {
   story.setModalOpen(false);
 }
 
+const mgHudEl = document.getElementById('hud');
+const mgMobileEl = document.getElementById('mobile-controls');
+const minigames = createMinigameManager({
+  levelId: 4,
+  audio,
+  onActiveChange: (isActive) => {
+    story.setModalOpen(isActive);
+    if (player.setControlsEnabled) player.setControlsEnabled(!isActive && phase === 'playing');
+    if (player.resetInput) player.resetInput();
+    if (mobile && mobile.reset) mobile.reset();
+    if (mgHudEl) mgHudEl.classList.toggle('hidden', isActive || phase !== 'playing');
+    if (mgMobileEl) mgMobileEl.classList.toggle('hidden', isActive);
+  },
+});
+story.setMinigameBridge(minigames);
+
 const levelMap = createLevel4Map({
+  minigames,
   story,
   player,
   mounts: world.mounts,
@@ -294,6 +312,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  if (minigames) minigames.resize(window.innerWidth, window.innerHeight);
 });
 
 const clock = new THREE.Clock();
@@ -303,6 +322,11 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   elapsed += dt;
+
+  if (minigames && minigames.isActive()) {
+    minigames.updateAndRender(dt, renderer);
+    return;
+  }
 
   const isHarvestActive = phase === 'playing'
     && !story.isModalOpen()
@@ -341,6 +365,7 @@ window.__LEVEL4__ = {
   levelMap,
   unlocks,
   hiddenScrolls,
+  minigames,
   epilogue,
   camera,
   getPhase: () => phase,
